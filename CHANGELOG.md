@@ -1,5 +1,12 @@
 # Changelog
 
+## Polices
+
+**Polices intégrées** : le bouton « Aa » propose Cascadia Code, Inter, Lora, Caveat, Courier Prime et Bebas Neue,
+servies par Nodz (woff2 Fontsource, latin et latin étendu, licence OFL) : même rendu sur toute machine, hors ligne
+compris. Les nodes écrits avec les anciennes polices (Georgia, Segoe Script, Courier New, Impact) passent d'eux-mêmes
+à Lora, Caveat, Courier Prime et Bebas Neue ; l'ancienne « Sans » garde la police du système.
+
 ## Texte net
 
 **Texte des nodes** : il n'est plus flou après un zoom (Chromium, Brave). L'anneau des portails tournait par une

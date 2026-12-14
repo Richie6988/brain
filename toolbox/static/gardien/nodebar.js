@@ -121,14 +121,14 @@ const TOOLS = {
     ],
 };
 
-// Polices du bouton « Aa » : familles génériques avec repli, présentes sur toute machine.
+// Polices du bouton « Aa » : servies par Nodz (nodzapp/static/css/fonts.css), même rendu sur toute machine.
 const FAMILIES = [
     ['Cascadia Code', "'Cascadia Code', monospace"],
-    ['Sans', "system-ui, 'Segoe UI', Roboto, sans-serif"],
-    ['Serif', "Georgia, 'Times New Roman', serif"],
-    [t('nb.fontHand'), "'Segoe Script', 'Bradley Hand', 'Comic Sans MS', cursive"],
-    [t('nb.fontType'), "'Courier New', Courier, monospace"],
-    [t('nb.fontPoster'), "Impact, 'Arial Black', sans-serif"],
+    ['Inter', "Inter, system-ui, sans-serif"],
+    ['Lora', "Lora, serif"],
+    ['Caveat', "Caveat, cursive"],
+    ['Courier Prime', "'Courier Prime', monospace"],
+    ['Bebas Neue', "'Bebas Neue', sans-serif"],
 ];
 
 const img = name => `${NODZ_BASE}/static/img/${name}${typeof dark !== 'undefined' && !dark ? '-light' : ''}.svg`;
