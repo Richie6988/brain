@@ -134,6 +134,9 @@ const FAMILIES = [
 const img = name => `${NODZ_BASE}/static/img/${name}${typeof dark !== 'undefined' && !dark ? '-light' : ''}.svg`;
 const fire = (element, type) => element?.dispatchEvent(new MouseEvent(type, { bubbles: false, cancelable: true }));
 
+// Demi-taille à l'écran (px) sous laquelle un node ne porte pas de poignée de taille : vu de loin, la poignée de 28 px
+// couvrirait le node et le glisser l'attraperait à sa place. On zoome pour redimensionner.
+const KNOB_ROOM = 40;
 const ARROWS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>';
 
 function shapeOf(node) {
@@ -206,10 +209,10 @@ function createSizer() {
 
     (function follow() {
         node = candidate();
-        if (!node || (typeof admin !== 'undefined' && admin)) {
+        const [cx, cy, halfW, halfH] = node ? center(node) : [];
+        if (!node || (typeof admin !== 'undefined' && admin) || (!dragging && Math.max(halfW, halfH) < KNOB_ROOM)) {
             show(knob, false);
         } else {
-            const [cx, cy, halfW, halfH] = center(node);
             const square = node.getAttribute('shape') === 'square';  // bas droit du carré ou du rectangle, sinon du cercle
             const [dx, dy] = square ? [halfW, halfH] : [halfW * Math.SQRT1_2, halfH * Math.SQRT1_2];
             show(knob, true);

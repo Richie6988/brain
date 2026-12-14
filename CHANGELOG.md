@@ -1,5 +1,18 @@
 # Changelog
 
+## Gros volumes
+
+**Répulsion** : aucun lien ne passe plus sur un node. Au-delà de 40 nodes, la pose est calculée d'abord (arbre radial
+depuis le centre du graphe, puis physique fine) et jouée en une glissade de 1,4 s, puis la vue la cadre. Les voisins
+d'un node très relié se rangent sur un anneau à sa mesure, en quinconce s'il y a beaucoup de feuilles ; le lien du
+parent passe par une place laissée vide. 500 lignes CSV : 3,5 s, 0 chevauchement (avant : 9,5 s, la pose coupée en
+cours de route). Les places finales partent en requêtes groupées.
+
+**Import CSV** : même règle à la pose (un anneau par groupe, en quinconce, place vide face à la racine).
+
+**Poignée de taille** : cachée quand le node fait moins de 40 px de demi-taille à l'écran ; vu de loin, glisser un
+node attrape le node.
+
 ## Univers de démonstration
 
 **Accueil** : un univers vide (premier lancement, ou chaque entrée en invité) propose « Découvrir Nodz », qui apprend

@@ -96,6 +96,8 @@ La navigation de Nodz est la référence. **Aucune refonte ne doit dégrader la 
 
 **Avant toute refonte du frontend** (Phase 2), crée un banc de test Playwright qui enregistre un scénario de référence sur l'ancien code (pan, zoom avant et arrière centré, sélection au rectangle, drag, téléportation). Il capture les transformations du groupe `universe` et des screenshots. Après la refonte, le même scénario doit produire les mêmes transformations, à 1e-3 près.
 
+**Règle d'attrape** : à tous les zooms, glisser un node attrape le node. Une poignée ou un outil posé sur un node (poignée de taille, boutons) ne s'affiche que si le node est assez grand à l'écran pour ne pas être couvert (poignée de taille : 40 px de demi-taille au moins, `KNOB_ROOM` dans `nodebar.js`).
+
 Objectif de performance : **60 fps** en pan et zoom avec 2 000 nodes sur un plan (mesuré avec Playwright et `performance.now()`).
 
 ---
