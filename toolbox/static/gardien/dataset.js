@@ -120,15 +120,14 @@ export function shape(rows) {
 
 const escape = text => String(text).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
-// Anneaux autour d'un parent : 270 de place par node (un node de texte fait ~180 de large), chaque anneau plus large
-// que le précédent.
-const SLOT = 270;
-const ring = k => 240 + SLOT * k;
-const capacity = k => Math.max(6, Math.floor((2 * Math.PI * ring(k)) / SLOT));
-function rings(count) {  // rayon du dernier anneau pour `count` nodes
-    let k = 0;
-    for (let left = count; left > capacity(k); left -= capacity(k)) k += 1;
-    return ring(k);
+// Aucun lien ne passe sur un node. Autour d'un parent, un anneau aussi grand qu'il le faut (un node de texte grandit
+// avec son texte jusqu'à ~2 × KID de large) et une place laissée vide face à la racine ; à partir de STAGGER lignes,
+// deux anneaux en quinconce, plus serrés : chaque lien vers l'extérieur passe entre deux nodes de l'intérieur, à
+// CLEAR de chacun (la même règle que la Répulsion, physics.js).
+const KID = 175, CLEAR = 40, GAP = 50, STAGGER = 16;
+function rings(count) {  // rayons des anneaux de `count` nodes : [intérieur, extérieur]
+    const inner = Math.max(240, ((count + 1) * (count >= STAGGER ? KID + CLEAR : 2 * KID + GAP)) / (2 * Math.PI));
+    return [inner, count >= STAGGER ? inner + 2 * KID + GAP : inner];
 }
 
 // L'arbre posé dans la dimension, autour du centre de la vue : racine, groupes en cercle, lignes en anneaux.
@@ -149,8 +148,8 @@ export async function plant(rows, title, { bridge, center }) {
     await put('ds-root', center.x, center.y, `📊 <b>${escape(title)}</b><br>${taken.length} lignes${group ? ` · par ${escape(group)}` : ''}`, '#6848A6', 'square');
     const hubs = [...groups.keys()];
     // Groupes assez loin de la racine et les uns des autres pour que leurs anneaux ne se touchent pas.
-    const reach = Math.max(...[...groups.values()].map(items => rings(items.length)));
-    const spread = !group ? 0 : hubs.length < 2 ? reach + 320 : Math.max(reach + 320, (reach + 160) / Math.sin(Math.PI / hubs.length));
+    const reach = Math.max(...[...groups.values()].map(items => rings(items.length)[1]));
+    const spread = !group ? 0 : hubs.length < 2 ? reach + 420 : Math.max(reach + 420, (reach + 260) / Math.sin(Math.PI / hubs.length));
     let row = 0;
     for (const [g, key] of hubs.entries()) {
         const angle = (2 * Math.PI * g) / hubs.length - Math.PI / 2;
@@ -162,15 +161,17 @@ export async function plant(rows, title, { bridge, center }) {
             await put(parent, hub.x, hub.y, `<b>${escape(key)}</b><br>${groups.get(key).length}`, color, 'square');
             await bridge.perform({ op: 'link', source: 'ds-root', target: parent });
         }
-        let k = 0, slot = 0;
-        for (const item of groups.get(key)) {
-            const radius = ring(k), a = (2 * Math.PI * slot) / capacity(k) + k * 0.35;
+        const items = groups.get(key), around = rings(items.length);
+        for (const [slot, item] of items.entries()) {
+            // La place 0 (face à la racine) reste vide : le lien racine → groupe y passe, et en quinconce la première et
+            // la dernière ligne, toutes deux à l'intérieur, ne se touchent pas.
+            const a = angle + Math.PI + (2 * Math.PI * (slot + 1)) / (items.length + 1);
+            const radius = around[slot % 2];
             const ref = `ds-r${row++}`;
             const extra = details.filter(c => item[c]).map(c => `<br>${escape(c)} : ${escape(String(item[c]).slice(0, 60))}`).join('');
             await put(ref, hub.x + radius * Math.cos(a), hub.y + radius * Math.sin(a), `<b>${escape(String(item[label] ?? '').slice(0, 80) || '(vide)')}</b>${extra}`,
                 group ? color : COLORS[row % COLORS.length]);
             await bridge.perform({ op: 'link', source: parent, target: ref });
-            if (++slot >= capacity(k)) { k += 1; slot = 0; }
         }
     }
     return { refs, label, group, total: rows.length, placed: taken.length };

@@ -114,7 +114,10 @@ visitButton.addEventListener('click', () => {
     else say(t('g.visitPick'));
 });
 // Configs : la sélection rangée en arbre, nuage ou processus, en texte net, ou écartée par Répulsion (C)
-createCompact({ bridge, say, onRepel: nodes => { sfx.play('arrange'); physics.arrange(nodes); } });
+createCompact({ bridge, say, onRepel: nodes => {
+    sfx.play('arrange');
+    physics.arrange(nodes)?.then(() => bridge.perform({ op: 'frame', refs: nodes.map(node => node.id) }));  // gros ensemble : cadré une fois posé
+} });
 const room = createRoom({ bridge, say });  // salons multijoueur : bouton Inviter, curseurs, gestes en direct
 const dataset = createDataset({ bridge, say, onDone: refs => bridge.perform({ op: 'frame', refs }) });  // import de cartes et de tableaux
 createExchange({ dataset, filters });  // bouton Export du dock : tout l'import et l'export
