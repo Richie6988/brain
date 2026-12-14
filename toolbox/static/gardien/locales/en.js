@@ -135,7 +135,7 @@ export default {
     "login.register": "REGISTER",
     "login.saved": "Saved successfully",
     "login.username": "Choose username",
-    "login.welcome": "Welcome to Nod-Z",
+    "login.welcome": "Welcome to Nodz",
     "nb.bigger": "Bigger",
     "nb.bold": "Bold",
     "nb.branch": "Branch: tidy into a tree, fold",

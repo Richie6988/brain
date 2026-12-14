@@ -528,7 +528,7 @@ async function captureForeignObject(svgElement) {
     });  
 }
 
-async function exportSVGToPDF(svgElement, filename = 'Nod-Z.pdf') {
+async function exportSVGToPDF(svgElement, filename = 'Nodz.pdf') {
     // Get SVG dimensions
     const bbox = svgElement.getBBox();
     svgElement.setAttribute("transform", "scale(0.3)");

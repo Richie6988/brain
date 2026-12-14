@@ -10,7 +10,23 @@
 
 import { api } from './api.js';
 import { h } from './frames.js';
-import { locale, t } from './i18n.js';
+import { lang, locale, t } from './i18n.js';
+
+// Calendrier de Nodz (flatpickr, interface.js) en français : mois, jours, semaine du lundi, libellés d'accessibilité.
+const CALENDAR_FR = {
+    weekdays: { shorthand: ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'],
+        longhand: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'] },
+    months: { shorthand: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
+        longhand: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'] },
+    firstDayOfWeek: 1, ordinal: () => '', rangeSeparator: ' au ', weekAbbreviation: 'Sem.', scrollTitle: 'Défiler pour augmenter',
+    toggleTitle: 'Cliquer pour basculer', yearAriaLabel: 'Année', monthAriaLabel: 'Mois', hourAriaLabel: 'Heure', minuteAriaLabel: 'Minute',
+};
+function frenchCalendar() {
+    if (lang() !== 'fr' || typeof fp === 'undefined') return;
+    fp.set({ locale: CALENDAR_FR, ariaDateFormat: 'j F Y' });  // flatpickr refait les jours, les mois et les dates
+    [[fp.monthsDropdownContainer, 'Mois'], [fp.currentYearElement, 'Année'], [fp.hourElement, 'Heure'], [fp.minuteElement, 'Minute']]
+        .forEach(([el, label]) => el?.setAttribute('aria-label', label));
+}
 
 const TICK = 15000;        // ms entre deux vérifications des échéances
 const SOON = 3600e3;       // dernière heure : le badge pulse
@@ -39,6 +55,7 @@ export function countdown(date, now = Date.now()) {
 const when = date => date.toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 export function createReminders({ bridge, say, sfx }) {
+    frenchCalendar();
     let items = [];       // tous les rappels : { id, layer, dimension, at: Date, text }
     let seen = new Set();
     try {
