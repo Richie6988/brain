@@ -874,20 +874,23 @@ function login() {
     });
     buttonContainer.appendChild(loginButton);
 
-    const guestButton = document.createElement('button');
-    guestButton.id = 'guestButton';
-    guestButton.textContent = nodzT('login.guest');
-    guestButton.className = 'submit-button log-button secondary'; 
-    guestButton.style.padding = '5px';
+    // Mode privé (NODZ_PRIVATE) : pas de compte invité.
+    if (!log.dataset.private) {
+        const guestButton = document.createElement('button');
+        guestButton.id = 'guestButton';
+        guestButton.textContent = nodzT('login.guest');
+        guestButton.className = 'submit-button log-button secondary'; 
+        guestButton.style.padding = '5px';
 
-    guestButton.addEventListener('click', function() {
+        guestButton.addEventListener('click', function() {
     
-        guest();
-        document.body.removeChild(popup);
-    });
+            guest();
+            document.body.removeChild(popup);
+        });
 
 
-    buttonContainer.appendChild(guestButton);
+        buttonContainer.appendChild(guestButton);
+    }
     popup.appendChild(buttonContainer);
     popup.appendChild(iframe);
     document.body.appendChild(popup);

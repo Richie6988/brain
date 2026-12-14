@@ -1,7 +1,7 @@
 from io import StringIO
 
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from nodzapp.models import Layer, NodzUser, Param
 
@@ -89,3 +89,28 @@ class UniverseSessionTests(TestCase):
         self.client.force_login(user)
         self.assertEqual(self.client.get('/universe').status_code, 200)  # un autre onglet, un rechargement
         self.assertEqual(self.client.get('/api/v1/toolbox/dimensions').status_code, 200)
+
+
+class PrivateModeTests(TestCase):
+    """NODZ_PRIVATE=1 : ni invité, ni inscription, ni parrainage ; seul le compte de `bootstrap` se connecte."""
+
+    @override_settings(NODZ_PRIVATE=True)
+    def test_private_closes_guest_register_and_referral(self):
+        user = NodzUser.objects.create_user(email='p@nodz.local', password='x')
+        self.assertEqual(self.client.get('/guest/').status_code, 403)
+        self.assertEqual(self.client.post('/register/', {'username': 'a', 'email': 'a@b.c'}).status_code, 403)
+        self.assertEqual(self.client.get(f'/universe/r-{user.id}/').status_code, 403)
+        self.assertEqual(NodzUser.objects.count(), 1)
+
+    @override_settings(NODZ_PRIVATE=True)
+    def test_private_hides_guest_and_register(self):
+        self.assertContains(self.client.get('/universe'), 'data-private="1"')
+        login = self.client.get('/login/')
+        self.assertContains(login, 'id="loginForm"')
+        self.assertNotContains(login, 'id="registerForm"')
+        self.assertNotContains(login, 'id="toggle"')
+
+    def test_open_by_default(self):
+        self.assertContains(self.client.get('/universe'), 'data-private=""')
+        self.assertContains(self.client.get('/login/'), 'id="registerForm"')
+        self.assertEqual(self.client.get('/guest/').status_code, 200)

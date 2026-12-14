@@ -63,11 +63,13 @@
 
     <div class="col-8 offset-2" id="loginToggle">
         <label for="toggle">
+            {% if not NODZ_PRIVATE %}
             <input class="input" type="checkbox" id="toggle" onchange="switchLogin()" checked/>
             <div class="toggle-wrapper" data-login="LOGIN" data-register="REGISTER">
                 <span class="selector"></span>
             </div>
             <p class="notification"><span class="selected"></span></p>
+            {% endif %}
             <hr color="#440852">
             <div class="text-danger mt-2" id="err"></div>    
         </label>                
@@ -85,6 +87,7 @@
     </div>
     
     <div id="registerBlock" class="loginblock col-8 offset-2" style="display: none;">
+        {% if not NODZ_PRIVATE %}
         <form id="registerForm">
             {% csrf_token %}
             <input type="text" id="username" name="username" autocomplete="off" style="max-height: 15px;" placeholder="Choose username" data-i18n-placeholder="login.username" required>
@@ -94,6 +97,7 @@
             <input type="password" id="password2" name="password2" placeholder="Confirm password" data-i18n-placeholder="login.confirm" autocomplete="new-password" style="max-height: 15px;" required>
             <button class="submit-button reg-button" hx-post="{% url 'register' %}" hx-swap="outerhtml" hx-target="#err" data-i18n="login.register">REGISTER</button>
         </form>
+        {% endif %}
     </div>
 
 <script>
@@ -104,8 +108,10 @@
         document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
         document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
         const toggle = document.querySelector('#loginToggle .toggle-wrapper');
-        toggle.dataset.login = t('login.login');
-        toggle.dataset.register = t('login.register');
+        if (toggle) {
+            toggle.dataset.login = t('login.login');
+            toggle.dataset.register = t('login.register');
+        }
     }
     function loginView () {
         const loginBlock = document.getElementById('loginBlock');

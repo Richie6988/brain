@@ -63,7 +63,15 @@ class LoginView(LoginView):
 import random
 import string
 
+
+def closed():
+    """Nodz privé (NODZ_PRIVATE) : invité, inscription et parrainage sont fermés."""
+    return JsonResponse({'error': 'Nodz privé'}, status=403)
+
+
 def guest(request):
+    if settings.NODZ_PRIVATE:
+        return closed()
     if request.method == 'GET':  
         try:
             # Generate a random password
@@ -131,6 +139,8 @@ from django.core.exceptions import ValidationError
 from django.contrib.auth.hashers import make_password
 
 def register(request):
+    if settings.NODZ_PRIVATE:
+        return closed()
     if request.method == 'POST':
         pseudo = request.POST.get('username')
         email = request.POST.get('email')
@@ -1241,6 +1251,8 @@ def universe(request):
     return render(request, "universe.html", context)
 
 def referree(request, r_id):
+    if settings.NODZ_PRIVATE:
+        return closed()
     try:
         referrer = NodzUser.objects.get(id=r_id)        
         # Redirect the user to /you/ with the r_id as a query parameter
@@ -1255,6 +1267,8 @@ GUEST = re.compile(r'^guest\d+@nodz\.com$')  # comptes invités (sans vraie adre
 def referrer(request):
     """Le filleul vient de créer son compte avec le lien d'un parrain (/universe/r-<id>/) : un seul parrain par compte,
     pas soi-même, pas un compte invité, et seulement dans le jour de l'inscription. Le parrain gagne un point."""
+    if settings.NODZ_PRIVATE:
+        return closed()
     if request.method != 'POST' or not request.user.is_authenticated:
         return JsonResponse({'error': 'Invalid request'}, status=400)
     try:

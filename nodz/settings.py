@@ -38,6 +38,8 @@ ALLOWED_HOSTS = [h for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(','
 
 # Préfixe d'URL quand Nodz est servi sous un chemin (ex. /nodz derrière le nginx de paintit).
 FORCE_SCRIPT_NAME = os.environ.get('NODZ_URL_PREFIX', '').rstrip('/') or None
+# Nodz privé : ni compte invité ni inscription, seuls les comptes créés par `manage.py bootstrap` se connectent.
+NODZ_PRIVATE = os.environ.get('NODZ_PRIVATE', '0') == '1'
 # Noms propres à Nodz : sur un domaine partagé, sessionid/csrftoken entreraient en collision.
 SESSION_COOKIE_NAME = 'nodz_sessionid'
 CSRF_COOKIE_NAME = 'nodz_csrftoken'
