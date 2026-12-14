@@ -33,7 +33,9 @@ export function createLabels() {
         const room = window.innerHeight - box.bottom;
         const x = Math.min(Math.max(box.left + box.width / 2 - label.offsetWidth / 2, 4), window.innerWidth - label.offsetWidth - 4);
         label.style.left = `${x}px`;
-        label.style.top = `${room >= label.offsetHeight + 6 ? box.bottom + 4 : box.top - label.offsetHeight - 4}px`;
+        const dock = element.closest('#button-container')?.getBoundingClientRect();  // sous un bouton du dock, il serait caché
+        label.style.top = `${dock ? dock.top - label.offsetHeight - 6
+            : room >= label.offsetHeight + 6 ? box.bottom + 4 : box.top - label.offsetHeight - 4}px`;
     }
     const hide = () => { label.hidden = true; };
 
