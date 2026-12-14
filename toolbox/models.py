@@ -28,3 +28,11 @@ class Room(models.Model):
     closed = models.BooleanField(default=False)
     banned = models.JSONField(default=list, blank=True)  # comptes exclus par l'hôte
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class Visitor(models.Model):
+    """Compte jetable d'une personne entrée sans compte par le lien d'un salon (/r/<jeton>, visitors.py) : il ne voit
+    que ce salon et n'écrit rien sur le serveur ; désactivé à la fermeture du salon, supprimé quand l'hôte en rouvre un."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='visitor')
+    room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name='visitors')

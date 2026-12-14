@@ -1247,6 +1247,7 @@ def universe(request):
     user = request.user
     context = {'r': r_id, 'resume': user.is_authenticated,
                'guest': user.is_authenticated and bool(re.match(r'^guest\d+@nodz\.com$', user.email or '')),
+               'visitor': user.is_authenticated and hasattr(user, 'visitor'),  # entré sans compte par un salon (toolbox/visitors.py)
                'language': user.language if user.is_authenticated else ''}
     return render(request, "universe.html", context)
 

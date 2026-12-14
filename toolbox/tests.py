@@ -312,6 +312,76 @@ class RoomTests(TransactionTestCase):
 
         async_to_sync(scenario)()
 
+class VisitorTests(TransactionTestCase):
+    """Entrer sans compte par le lien d'un salon : un compte jetable, lié au salon, qui lit sans écrire."""
+
+    def setUp(self):
+        from .models import Room
+
+        self.host = NodzUser.objects.create_user(email='hote@nodz.local', password='pw-123456', username='Hote')
+        self.room = Room.objects.create(host=self.host, name='Atelier')
+
+    def enter(self, token=None):
+        return self.client.post(f'/r/{token or self.room.token}')
+
+    def test_the_door_creates_nothing_until_one_enters(self):
+        from django.test import override_settings
+
+        page = self.client.get(f'/r/{self.room.token}')
+        self.assertContains(page, 'Atelier')
+        self.assertEqual(NodzUser.objects.count(), 1)  # un aperçu de lien ne crée pas de compte
+        with override_settings(NODZ_PRIVATE=True):
+            response = self.enter()
+        self.assertRedirects(response, f'/universe?room={self.room.token}', fetch_redirect_response=False)
+        visitor = NodzUser.objects.get(visitor__room=self.room)
+        self.assertFalse(visitor.has_usable_password())
+        self.assertEqual(self.client.get('/universe').context['visitor'], True)
+        self.assertEqual(self.client.get('/r/inconnu').status_code, 404)
+
+    def test_a_visitor_reads_but_never_writes(self):
+        self.enter()
+        self.assertTrue(self.client.get(f'/api/v1/toolbox/rooms/{self.room.token}').json()['visitor'])
+        self.assertNotEqual(self.client.post('/loading/', json.dumps({'layer': 0}), content_type='application/json').status_code, 403)
+        for path in ('/save-node/', '/delete/', '/api/v1/toolbox/rooms', '/api/v1/toolbox/gallery'):
+            self.assertEqual(self.client.post(path, '{}', content_type='application/json').status_code, 403, path)
+        self.assertEqual(self.client.get('/admin/').status_code, 403)
+
+    def test_room_closed_then_reopened_retires_its_visitors(self):
+        self.enter()
+        visitor = NodzUser.objects.get(visitor__room=self.room)
+        host = self.client_class()
+        host.force_login(self.host)
+        host.delete('/api/v1/toolbox/rooms')
+        visitor.refresh_from_db()
+        self.assertFalse(visitor.is_active)
+        self.assertEqual(self.client.get('/api/v1/toolbox/dimensions').status_code, 401)  # sa session ne vaut plus
+        host.post('/api/v1/toolbox/rooms', {}, content_type='application/json')
+        self.assertFalse(NodzUser.objects.filter(pk=visitor.pk).exists())
+
+    def test_a_visitor_enters_only_its_room(self):
+        from asgiref.sync import async_to_sync
+        from channels.routing import URLRouter
+        from channels.testing import WebsocketCommunicator
+
+        from nodzapp.routing import websocket_urlpatterns
+
+        from .models import Room
+
+        self.enter()
+        visitor = NodzUser.objects.get(visitor__room=self.room)
+        other = Room.objects.create(host=NodzUser.objects.create_user(email='autre@nodz.local', password='pw-123456'))
+
+        async def knock(token):
+            socket = WebsocketCommunicator(URLRouter(websocket_urlpatterns), f'/ws/room/{token}/')
+            socket.scope['user'] = visitor
+            accepted = (await socket.connect())[0]
+            await socket.disconnect()
+            return accepted
+
+        self.assertTrue(async_to_sync(knock)(self.room.token))
+        self.assertFalse(async_to_sync(knock)(other.token))
+
+
 class ReferralTests(TestCase):
     """Parrainage : un filleul inscrit compte un point au parrain, une seule fois, jamais à soi-même ni par un compte
     invité ou ancien."""

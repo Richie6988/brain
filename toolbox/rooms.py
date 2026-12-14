@@ -11,7 +11,8 @@ from urllib.parse import parse_qs
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
-from .models import Room
+from .models import Room, Visitor
+from . import visitors
 
 RELAYED = {'hello', 'state', 'save', 'delete', 'type', 'cursor', 'view', 'kick', 'close', 'profile'}
 HOST_ONLY = {'state', 'kick', 'close'}
@@ -40,7 +41,8 @@ def enter(token, user):
     room = Room.objects.filter(token=token, closed=False).select_related('host').first()
     if room is None or (room.host_id != user.pk and user.pk in room.banned):
         return None
-    return room
+    guest_of = Visitor.objects.filter(user=user).values_list('room_id', flat=True).first()
+    return None if guest_of not in (None, room.pk) else room  # un visiteur : son salon seulement
 
 
 @database_sync_to_async
@@ -51,9 +53,7 @@ def ban(room_id, user_id):
         room.save(update_fields=['banned'])
 
 
-@database_sync_to_async
-def shut(room_id):
-    Room.objects.filter(pk=room_id).update(closed=True)
+shut = database_sync_to_async(visitors.shut)
 
 
 class RoomConsumer(AsyncJsonWebsocketConsumer):

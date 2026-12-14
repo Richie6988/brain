@@ -19,6 +19,8 @@ from django.db import connection
 from django.http import JsonResponse
 from django.urls import path, include
 
+from toolbox.visitors import door
+
 
 
 def healthz(request):
@@ -29,6 +31,7 @@ def healthz(request):
 
 urlpatterns = [
     path('healthz', healthz),
+    path('r/<str:token>', door),
     path('api/v1/toolbox/', include('toolbox.urls')),
     path('api/v1/', include('graph.urls')),
     path('admin/', admin.site.urls),

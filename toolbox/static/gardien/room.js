@@ -435,7 +435,7 @@ export function createRoom({ bridge, say }) {
     $('.gsal-name').value = profile.name;
     $('.gsal-name').addEventListener('change', event => choose({ name: event.target.value }));
     $('.gsal-name').addEventListener('keydown', event => { if (event.key === 'Enter') event.target.blur(); });
-    const link = () => room && `${location.origin}${BASE}/universe?room=${encodeURIComponent(room.token)}`;
+    const link = () => room && `${location.origin}${BASE}/r/${encodeURIComponent(room.token)}`;  // avec ou sans compte
     function render() {
         const live = !!socket, host = role !== 'member';
         const hostName = [...people.values()].find(p => p.host)?.name || room?.host || '';  // son pseudo dès qu'il est là
@@ -518,7 +518,7 @@ export function createRoom({ bridge, say }) {
         await api.request('DELETE', 'toolbox/rooms').catch(() => {});
         render();
     });
-    $('.gsal-leave').addEventListener('click', () => { location.href = `${BASE}/universe`; });
+    $('.gsal-leave').addEventListener('click', () => { location.href = `${BASE}/${room?.visitor ? '' : 'universe'}`; });  // un visiteur n'a pas d'univers
     document.addEventListener('click', event => {
         if (event.target.closest?.('#shareButton') && document.body.classList.contains('gardien-ready')) {
             event.preventDefault();
@@ -537,7 +537,7 @@ export function createRoom({ bridge, say }) {
             try {
                 if (token) {
                     const found = await api.request('GET', `toolbox/rooms/${encodeURIComponent(token)}`);
-                    room = { token, name: found.name, host: found.host };
+                    room = { token, name: found.name, host: found.host, visitor: found.visitor };
                     role = found.mine ? 'host' : 'member';
                     if (role === 'member') {
                         // Dans un salon, la dimension est celle de l'hôte : changer de dimension attend la sortie du salon.

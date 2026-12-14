@@ -815,9 +815,9 @@ function login() {
         resume = sessionStorage.getItem('nodz-resume') === '1';
         sessionStorage.removeItem('nodz-resume');
     } catch (error) { /* storage unavailable: the panel */ }
-    if (log.dataset.resume && (resume || log.dataset.auto) && !isLoggedIn) {  // auto : Nodz local, sans connexion
+    if (log.dataset.resume && (resume || log.dataset.auto || log.dataset.visitor) && !isLoggedIn) {  // auto : Nodz local, sans connexion ; visitor : entré par un salon
         log.dataset.resume = '';
-        if (log.dataset.guest) {
+        if (log.dataset.guest || log.dataset.visitor) {
             guestUser = true;
             document.getElementById('exportButton').className = 'save';
         }

@@ -1,5 +1,13 @@
 # Changelog
 
+## Collaboratif
+
+**Visiteur sans compte** : le lien d'un salon est maintenant `r/<jeton>`. Une personne sans compte y voit une porte
+(nom du salon, hôte) et entre d'un bouton : Nodz lui crée un accès temporaire, lié à ce salon seul, même quand Nodz est
+privé. Un visiteur lit (page, salon) mais n'écrit rien sur le serveur, l'administration lui est fermée. À la fermeture
+du salon son accès tombe aussitôt ; il est supprimé quand l'hôte ouvre un nouveau salon. Un aperçu de lien (messagerie)
+ne crée jamais de compte : il faut cliquer sur Entrer.
+
 ## Polices
 
 **Polices intégrées** : le bouton « Aa » propose Cascadia Code, Inter, Lora, Caveat, Courier Prime et Bebas Neue,

@@ -21,6 +21,7 @@ from . import demos as demo_store
 from . import reminders as reminder_store
 from .models import Preference, Room
 from .rooms import display_name
+from .visitors import shut, sweep, visitor_of
 
 
 @api('GET')
@@ -324,17 +325,18 @@ def outline(request, body):
 @api('GET', 'POST', 'DELETE')
 def rooms(request, body):
     """Le salon de l'humain (un seul à la fois) : GET le rend s'il est ouvert, POST l'ouvre (ou le renomme), DELETE
-    le ferme ; le lien d'accès est universe?room=<token>."""
+    le ferme ; le lien d'accès est r/<token> (visitors.py : avec ou sans compte)."""
     room = Room.objects.filter(host=request.user, closed=False).first()
     if request.method == 'POST':
         name = str(body.get('name') or '')[:120]
         if room is None:
+            sweep(request.user)
             room = Room.objects.create(host=request.user, name=name)
         elif name:
             Room.objects.filter(pk=room.pk).update(name=name)
             room.name = name
     elif request.method == 'DELETE' and room:
-        Room.objects.filter(pk=room.pk).update(closed=True)
+        shut(room.pk)
         room = None
     return JsonResponse({'room': room and {'token': room.token, 'name': room.name}})
 
@@ -345,4 +347,5 @@ def room(request, body, token):
     found = Room.objects.filter(token=token, closed=False).select_related('host').first()
     if found is None or (found.host_id != request.user.pk and request.user.pk in found.banned):
         return JsonResponse({'error': 'salon fermé ou introuvable'}, status=404)
-    return JsonResponse({'name': found.name, 'host': display_name(found.host), 'mine': found.host_id == request.user.pk})
+    return JsonResponse({'name': found.name, 'host': display_name(found.host), 'mine': found.host_id == request.user.pk,
+                         'visitor': visitor_of(request.user) is not None})
