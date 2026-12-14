@@ -1,6 +1,24 @@
 # Changelog
 
-## Phase 4 (en cours) : boîte à outils IA intégrée
+## Nodz sans IA
+
+**Toute l'IA est retirée** pour une application légère : Gardien (nodes-messages, chat, pastille, pensées, rêves,
+dimension « Gardien »), Agents & modèles (Hugging Face, moteur local, modèles par API), tour CPU/GPU, Console IA,
+outils d'iAqua (tâches, planifications, missions, espace de travail, web, images). Les filtres n'ont plus d'origine
+« IA / message » ; la visite affiche l'auteur sans origine ; l'IDE exécute JavaScript et Python dans le navigateur
+seulement ; la galerie de schémas ne se remplit plus par l'IA.
+
+**Premium retiré** : plus de Stripe, d'offres ni de plafonds (100 nodes, 5 dimensions) ; tout est illimité et les
+salons s'ouvrent depuis tout compte. Le parrainage compte des points, sans mois offert.
+
+**Base** : la migration `toolbox.0013_remove_ai` supprime la dimension « Gardien » de chaque compte (nodes et liens,
+vue et épingles ramenées sur Home), puis les tables de l'IA et les champs Stripe. Irréversible : sauvegarder la base
+avant (voir DEPLOY.md).
+
+Restent : barre du node, Configs et Répulsion, branches, filtres, import / export, salons, rappels, recherche, visite,
+vue de côté, galerie de schémas, IDE, sons, thème, guide, bilingue. Bancs du feel identiques.
+
+## Phase 4 : boîte à outils IA intégrée (retirée depuis, voir plus haut)
 
 **Le Gardien vit sur `/universe`**, par-dessus Nodz, sans rien changer à ses sensations (bancs du feel identiques). Pas de chat : **un node écrit est un message**. Quand l'utilisateur quitte un node qu'il vient d'écrire, son texte part au Gardien (le node pulse pendant la réflexion), qui répond dans l'univers : un node-réponse relié au message, plus ses actions exécutées avec les fonctions de Nodz (`createNode`, `checkExistingLinks`, `deleteNode`, `nodeSizing`, boutons forme et verrou, téléportation par Entrée, `load`), donc avec la sauvegarde et l'annulation de Nodz ; ses travellings rejouent les gestes de l'utilisateur (crans de molette, `dragUniverse`). Messages courts (légendes, erreurs) dans un toast au style de Nodz.
 

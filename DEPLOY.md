@@ -38,65 +38,34 @@ sudo -iu nodz /home/nodz/brain/deploy/update.sh
 
 Le script fait `git pull`, installe les dépendances, migre, collecte les statiques, lance `check --deploy`, redémarre le service et interroge `/healthz`.
 
-## IA locale (optionnelle)
+## Passage à Nodz sans IA (une fois)
 
-Texte (Gardien et agents), avec llama-cpp-python :
-
-```bash
-# Sur CPU (fonctionne partout, lent)
-sudo -iu nodz /home/nodz/brain/.venv/bin/pip install -r /home/nodz/brain/requirements-ai.txt
-# Sur GPU NVIDIA : vérifier la carte (nvidia-smi), installer le CUDA Toolkit (nvcc), puis recompiler
-sudo -iu nodz env CMAKE_ARGS="-DGGML_CUDA=on" CMAKE_BUILD_PARALLEL_LEVEL=2 \
-    /home/nodz/brain/.venv/bin/pip install --force-reinstall --no-cache-dir llama-cpp-python
-```
-
-Ou depuis l'interface : Agents & modèles, Réglages d'un modèle, bouton « Compiler avec CUDA » (administrateur).
-Il lance `deploy/cuda.sh` (vérifie la carte et nvcc, compile, contrôle que l'offload GPU est actif) et affiche
-son journal ; le bouton « Redémarrer Nodz » marche si le compte `nodz` peut redémarrer le service sans mot de
-passe :
+La migration `toolbox.0013_remove_ai` supprime la dimension « Gardien » de chaque compte (ses nodes et liens), puis
+les tables de l'IA et les champs Stripe. Elle est irréversible : sauvegarder la base avant la mise à jour.
 
 ```bash
-echo 'nodz ALL=(root) NOPASSWD: /usr/bin/systemctl restart nodz' | sudo tee /etc/sudoers.d/nodz-restart
-sudo chmod 440 /etc/sudoers.d/nodz-restart
+sudo -u nodz cp /home/nodz/brain/db.sqlite3 /home/nodz/brain/db.sqlite3.avant-sans-ia
+sudo -iu nodz /home/nodz/brain/deploy/update.sh
 ```
 
-Sans GPU NVIDIA, l'offload GPU des réglages n'a aucun effet. Avec peu de RAM, ajouter du swap avant de
-compiler (`fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile`).
-
-Images (Illustrateur), avec stable-diffusion.cpp :
+Puis le ménage de ce qui ne sert plus :
 
 ```bash
-sudo apt install -y cmake build-essential git
-git clone --recursive https://github.com/leejet/stable-diffusion.cpp /opt/stable-diffusion.cpp
-cd /opt/stable-diffusion.cpp && cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j2
-# GPU NVIDIA : ajouter -DSD_CUDA=ON à la première commande cmake
-echo "SD_BIN=$(find /opt/stable-diffusion.cpp/build/bin -maxdepth 1 -name 'sd*' -type f | head -1)" >> /home/nodz/brain/.env
-systemctl restart nodz
+sudo rm -f /etc/cron.d/nodz-schedules
+sudo -u nodz rm -rf /home/nodz/brain/var/models /home/nodz/brain/var/workspace /home/nodz/brain/var/pyenv /home/nodz/brain/var/sd
+sudo -u nodz /home/nodz/brain/.venv/bin/pip uninstall -y llama-cpp-python huggingface_hub stripe
+sudo -u nodz sed -i -E '/^(MODELS_DIR|HF_TOKEN|LLM_[A-Z_]+|GUARDIAN_[A-Z_]+|WORKSPACE_DIR|MCP_SERVERS|SD_BIN|BRAVE_API_KEY|SEARXNG_URL|STRIPE_[A-Z_]+|PREMIUM_PRICE_LABEL)=/d' /home/nodz/brain/.env
+sudo cp /home/nodz/brain/deploy/nginx-nodz-path.conf /etc/nginx/snippets/nodz.conf && sudo nginx -t && sudo systemctl reload nginx
+sudo systemctl restart nodz
 ```
 
-Puis, dans Agents & modèles, bouton « Installer FLUX.1 schnell » (modèle et fichiers compagnons : VAE,
-CLIP-L, T5-XXL) et choix du modèle de l'Illustrateur. FLUX demande environ 8 Go de RAM même en
-quantisation légère : sur un petit serveur, préférer un modèle SD-Turbo ou SD 1.5 en GGUF.
-
-## Tâches planifiées du Gardien
-
-Les tâches récurrentes (`schedule_task`) se déclenchent quand une page Nodz est ouverte. Pour qu'elles
-tournent aussi pages fermées, une ligne de cron :
-
-```bash
-echo '* * * * * nodz cd /home/nodz/brain && .venv/bin/python manage.py run_schedules >> var/schedules.log 2>&1' | sudo tee /etc/cron.d/nodz-schedules
-```
-
-## Outils administrateur du Gardien
-
-Shell, environnement Python, outils forgés et serveurs MCP exécutent du code sur le serveur : ils ne sont
-proposés qu'au compte administrateur, après `GUARDIAN_SHELL=1` dans `.env`, puis cochés un par un dans
-Agents & modèles, onglet Outils. Serveurs MCP : `MCP_SERVERS={"nom": {"url": "https://…/mcp", "headers": {}}}`.
+Côté Stripe (tableau de bord) : supprimer le webhook `…/nodz/api/v1/toolbox/premium/webhook` et résilier les
+abonnements encore actifs, que Nodz ne gère plus.
 
 ## Nodes de code (IDE)
 
-L'IDE des nodes de code exécute JavaScript et Python dans le navigateur, et Python, Bash ou Node sur le serveur
-(administrateur, `GUARDIAN_SHELL=1`, dans l'espace de travail de l'utilisateur).
+L'IDE des nodes de code exécute JavaScript et Python dans le navigateur, rien sur le serveur (Bash s'écrit mais ne
+s'exécute pas).
 
 Python dans le navigateur utilise Pyodide, chargé depuis le CDN jsdelivr au premier usage. Pour un serveur sans accès
 au CDN (ou pour ne rien charger d'ailleurs), installer une copie locale (14 Mo, hors dépôt), elle sera prise d'abord :
@@ -119,5 +88,4 @@ systemctl disable --now nodz && rm /etc/systemd/system/nodz.service /etc/sudoers
 - Un seul processus Daphne : le channel layer est en mémoire (suffisant pour les curseurs partagés sur une instance ; Redis sera nécessaire au-delà).
 - SQLite : sauvegarder `db.sqlite3` et `nodzapp/media/` (fichiers des utilisateurs, jamais exposés directement par nginx).
 - `GeoLite2-Country.mmdb` absent : la géolocalisation à l'inscription est inactive.
-- Stripe non configuré : les pages premium ne fonctionneront pas.
 - LibreOffice non installé par le script : `apt install libreoffice-core` pour la conversion docx/pptx.

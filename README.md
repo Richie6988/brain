@@ -1,6 +1,7 @@
 # Nodz Next
 
-Mind map multidimensionnel (Django + SVG), base de l'interface humain-IA spatiale. Voir `CLAUDE.md` pour la feuille de route.
+Mind map multidimensionnel (Django + SVG), léger : pas d'IA, tout se passe dans le navigateur et dans la base du
+serveur. Voir `CLAUDE.md` pour la feuille de route.
 
 ## Installation locale
 
