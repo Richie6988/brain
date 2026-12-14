@@ -304,10 +304,42 @@ class RoomTests(TransactionTestCase):
             # Changer de profil : un avatar inconnu est refusé, un pseudo trop long coupé, l'hôte ne s'usurpe pas.
             await guest.send_json_to({'t': 'profile', 'name': 'Hote' + 'x' * 40, 'avatar': '<img>', 'host': True, 'data': 'rien'})
             changed = await host.receive_json_from()
-            self.assertEqual(changed, {'t': 'profile', 'from': {'id': self.guest.pk, 'name': ('Hote' + 'x' * 40)[:24], 'host': False, 'avatar': None}})
+            self.assertEqual(changed, {'t': 'profile', 'from': {'id': self.guest.pk, 'name': ('Hote' + 'x' * 40)[:24], 'host': False, 'avatar': None,
+                                                                'reader': False}})
             await guest.send_json_to({'t': 'profile', 'name': '   ', 'avatar': 'owl'})  # pseudo vide : il garde le sien
             self.assertEqual((await host.receive_json_from())['from']['name'], ('Hote' + 'x' * 40)[:24])
             await guest.disconnect()
+            await host.disconnect()
+
+        async_to_sync(scenario)()
+
+    def test_the_read_link_only_shows_presence(self):
+        from asgiref.sync import async_to_sync
+
+        from .models import Room
+
+        room = Room.objects.create(host=self.host, name='Atelier')
+        self.client.force_login(self.guest)
+        self.assertTrue(self.client.get(f'/api/v1/toolbox/rooms/{room.view_token}').json()['reader'])
+        self.assertFalse(self.client.get(f'/api/v1/toolbox/rooms/{room.token}').json()['reader'])
+
+        async def scenario():
+            host, reader = self.connect(room.token, self.host), self.connect(room.view_token, self.guest)
+            await host.connect()
+            await host.receive_json_from()  # welcome
+            await reader.connect()
+            self.assertTrue((await reader.receive_json_from())['me']['reader'])
+            self.assertTrue((await host.receive_json_from())['from']['reader'])  # join
+            for kind in ('save', 'delete', 'type'):
+                await reader.send_json_to({'t': kind, 'data': [{'id': 7}], 'id': 'N-7', 'html': 'x'})
+            self.assertTrue(await host.receive_nothing(0.2))
+            await reader.send_json_to({'t': 'cursor', 'x': 1, 'y': 2})
+            self.assertEqual((await host.receive_json_from())['t'], 'cursor')
+            mirror = self.connect(room.view_token, self.host)  # l'hôte par le lien de lecture reste l'hôte
+            await mirror.connect()
+            self.assertFalse((await mirror.receive_json_from())['me']['reader'])
+            await mirror.disconnect()
+            await reader.disconnect()
             await host.disconnect()
 
         async_to_sync(scenario)()
@@ -337,6 +369,11 @@ class VisitorTests(TransactionTestCase):
         self.assertFalse(visitor.has_usable_password())
         self.assertEqual(self.client.get('/universe').context['visitor'], True)
         self.assertEqual(self.client.get('/r/inconnu').status_code, 404)
+
+    def test_the_read_link_enters_too(self):
+        page = self.client.get(f'/r/{self.room.view_token}')
+        self.assertContains(page, 'lecture seule')
+        self.assertRedirects(self.enter(self.room.view_token), f'/universe?room={self.room.view_token}', fetch_redirect_response=False)
 
     def test_a_visitor_reads_but_never_writes(self):
         self.enter()

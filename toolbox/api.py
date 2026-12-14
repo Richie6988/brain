@@ -325,7 +325,7 @@ def outline(request, body):
 @api('GET', 'POST', 'DELETE')
 def rooms(request, body):
     """Le salon de l'humain (un seul à la fois) : GET le rend s'il est ouvert, POST l'ouvre (ou le renomme), DELETE
-    le ferme ; le lien d'accès est r/<token> (visitors.py : avec ou sans compte)."""
+    le ferme ; les liens d'accès sont r/<token> et, en lecture seule, r/<view_token> (visitors.py : avec ou sans compte)."""
     room = Room.objects.filter(host=request.user, closed=False).first()
     if request.method == 'POST':
         name = str(body.get('name') or '')[:120]
@@ -338,14 +338,15 @@ def rooms(request, body):
     elif request.method == 'DELETE' and room:
         shut(room.pk)
         room = None
-    return JsonResponse({'room': room and {'token': room.token, 'name': room.name}})
+    return JsonResponse({'room': room and {'token': room.token, 'view_token': room.view_token, 'name': room.name}})
 
 
 @api('GET')
 def room(request, body, token):
     """Un salon, vu par qui veut y entrer : son nom, son hôte ; introuvable s'il est fermé ou si l'on en est exclu."""
-    found = Room.objects.filter(token=token, closed=False).select_related('host').first()
+    found, reader = Room.opened(token)
     if found is None or (found.host_id != request.user.pk and request.user.pk in found.banned):
         return JsonResponse({'error': 'salon fermé ou introuvable'}, status=404)
-    return JsonResponse({'name': found.name, 'host': display_name(found.host), 'mine': found.host_id == request.user.pk,
-                         'visitor': visitor_of(request.user) is not None})
+    mine = found.host_id == request.user.pk
+    return JsonResponse({'name': found.name, 'host': display_name(found.host), 'mine': mine,
+                         'visitor': visitor_of(request.user) is not None, 'reader': reader and not mine})

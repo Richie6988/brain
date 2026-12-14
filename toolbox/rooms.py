@@ -1,7 +1,7 @@
 """Salons multijoueur (room.js) : un relais WebSocket par salon. Le serveur n'écrit rien dans les univers : le
 navigateur de l'hôte applique et enregistre les gestes des invités. Il vérifie l'accès (compte connecté, salon ouvert,
 pas exclu), signe chaque message de l'identité de son auteur (jamais celle qu'il prétend) et réserve à l'hôte l'état
-de l'univers, l'exclusion et la fermeture. Chacun choisit son pseudo et son avatar (au branchement, puis par « profile ») :
+de l'univers, l'exclusion et la fermeture. Entré par le lien de lecture, on ne fait que se montrer (READER). Chacun choisit son pseudo et son avatar (au branchement, puis par « profile ») :
 le serveur nettoie le pseudo, n'accepte qu'un avatar de la liste, et garde seul l'identifiant et la marque d'hôte.
 """
 
@@ -16,6 +16,7 @@ from . import visitors
 
 RELAYED = {'hello', 'state', 'save', 'delete', 'type', 'cursor', 'view', 'kick', 'close', 'profile'}
 HOST_ONLY = {'state', 'kick', 'close'}
+READER = {'hello', 'cursor', 'view', 'profile'}  # entré par le lien de lecture : il se montre, il ne change rien
 
 
 AVATARS = {'fox', 'owl', 'cat', 'bot', 'star', 'leaf', 'wave', 'flame'}  # dessinés par room.js
@@ -38,11 +39,13 @@ def avatar(value):
 
 @database_sync_to_async
 def enter(token, user):
-    room = Room.objects.filter(token=token, closed=False).select_related('host').first()
+    room, reader = Room.opened(token)
     if room is None or (room.host_id != user.pk and user.pk in room.banned):
-        return None
+        return None, False
     guest_of = Visitor.objects.filter(user=user).values_list('room_id', flat=True).first()
-    return None if guest_of not in (None, room.pk) else room  # un visiteur : son salon seulement
+    if guest_of not in (None, room.pk):  # un visiteur : son salon seulement
+        return None, False
+    return room, reader and room.host_id != user.pk
 
 
 @database_sync_to_async
@@ -62,13 +65,13 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
         self.group = None
         if not user or not user.is_authenticated:
             return await self.close(code=4401)
-        room = await enter(self.scope['url_route']['kwargs']['token'], user)
+        room, self.reader = await enter(self.scope['url_route']['kwargs']['token'], user)
         if room is None:
             return await self.close(code=4403)
         self.room_id, self.host = room.pk, room.host_id == user.pk
         chosen = parse_qs(self.scope.get('query_string', b'').decode())
         self.who = {'id': user.pk, 'name': pseudo((chosen.get('name') or [''])[0], display_name(user)), 'host': self.host,
-                    'avatar': avatar((chosen.get('avatar') or [''])[0])}
+                    'avatar': avatar((chosen.get('avatar') or [''])[0]), 'reader': self.reader}
         self.group = f'room_{room.pk}'
         await self.channel_layer.group_add(self.group, self.channel_name)
         await self.accept()
@@ -82,7 +85,7 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
 
     async def receive_json(self, content, **kwargs):
         kind = content.get('t') if isinstance(content, dict) else None
-        if kind not in RELAYED or (kind in HOST_ONLY and not self.host):
+        if kind not in RELAYED or (kind in HOST_ONLY and not self.host) or (self.reader and kind not in READER):
             return
         if kind == 'kick':
             if not isinstance(content.get('user'), int) or content['user'] == self.who['id']:

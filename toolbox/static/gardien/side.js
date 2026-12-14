@@ -25,7 +25,7 @@ const NEAR = 500;         // nodes des autres dimensions montrés autour du poin
 const DETAIL = 40;        // les plus proches d'entre eux, en détail (texte mis en forme, image, document)
 const DOCS = 12;         // aperçus de documents lus dans les autres dimensions
 const PREVIEWED = /\.(pdf|docx?|pptx?)$/i;  // documents dont le serveur garde un aperçu PDF
-const KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Shift', 'Control', 'Alt', 'Meta']);
+export const KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Shift', 'Control', 'Alt', 'Meta']);
 const ease = t => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const make = (tag, attrs = {}) => {
     const node = document.createElementNS(NS, tag);

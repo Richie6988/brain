@@ -9,6 +9,7 @@
 
 import { api } from './api.js';
 import { t } from './i18n.js';
+import { KEYS } from './side.js';
 
 const BASE = document.documentElement.dataset.base || '';
 const COLORS = ['#FF6B6B', '#FFD93D', '#33FF99', '#4D96FF', '#C77DFF', '#FF9F45', '#4DD4C6', '#F15BB5'];
@@ -396,6 +397,24 @@ export function createRoom({ bridge, say }) {
         render();
     }
 
+    // --- lien de lecture : on regarde sans rien changer. Le serveur ne relaie déjà rien d'autre que la présence ; la
+    // page, elle, ne laisse ni écrire, ni créer, ni déplacer (les nodes ne prennent plus la souris : glisser déplace la
+    // vue), seules les touches de déplacement et Échap passent.
+    function watchOnly() {
+        document.body.classList.add('gardien-reader');
+        const stop = event => {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        };
+        document.addEventListener('keydown', event => {
+            if (!event.target.closest?.('input, textarea') && !KEYS.has(event.key) && event.key !== 'Escape') stop(event);
+        }, true);
+        ['dblclick', 'drop', 'paste'].forEach(type => document.addEventListener(type, event => {
+            if (!event.target.closest?.('#gardien-room, input, textarea')) stop(event);
+        }, true));
+        say(t('room.readerSay'));
+    }
+
     // --- panneau du salon (bouton Inviter, l'ancien Partager de Nodz)
     const panel = document.createElement('section');
     panel.id = 'gardien-room';
@@ -404,7 +423,8 @@ export function createRoom({ bridge, say }) {
         + `<div class="gsal-me"><div class="gsal-avatars" role="radiogroup" aria-label="${t('room.avatar')}"></div>`
         + `<input class="gsal-name" maxlength="24" placeholder="${t('room.namePh')}" aria-label="${t('room.name')}"></div>`
         + `<p class="gsal-intro">${t('room.intro')}</p>`
-        + `<div class="gsal-link"><input readonly aria-label="${t('room.link')}"><button type="button" class="gsal-copy">${t('room.copy')}</button></div>`
+        + ['link', 'linkRead'].map(key => `<div class="gsal-link" data-link="${key}"><small>${t(`room.${key}`)}</small><input readonly aria-label="${t(`room.${key}`)}">`
+            + `<button type="button" class="gsal-copy">${t('room.copy')}</button></div>`).join('')
         + '<ul class="gsal-people"></ul>'
         + `<div class="gsal-actions"><button type="button" class="gsal-open">${t('room.open')}</button><button type="button" class="gsal-end">${t('room.end')}</button><button type="button" class="gsal-leave">${t('room.leave')}</button></div>`;
     document.body.append(panel);
@@ -435,14 +455,18 @@ export function createRoom({ bridge, say }) {
     $('.gsal-name').value = profile.name;
     $('.gsal-name').addEventListener('change', event => choose({ name: event.target.value }));
     $('.gsal-name').addEventListener('keydown', event => { if (event.key === 'Enter') event.target.blur(); });
-    const link = () => room && `${location.origin}${BASE}/r/${encodeURIComponent(room.token)}`;  // avec ou sans compte
+    // Avec ou sans compte ; le second lien ne donne que la lecture.
+    const link = key => room && `${location.origin}${BASE}/r/${encodeURIComponent(key === 'linkRead' ? room.view_token : room.token)}`;
     function render() {
         const live = !!socket, host = role !== 'member';
         const hostName = [...people.values()].find(p => p.host)?.name || room?.host || '';  // son pseudo dès qu'il est là
-        $('.gsal-where').textContent = !room ? '' : host ? ` · ${layers.find(l => l.id === layerNumber)?.name || ''}` : ` ${t('room.of', { name: hostName })}${layer ? ` · ${layer}` : ''}`;
+        $('.gsal-where').textContent = !room ? '' : host ? ` · ${layers.find(l => l.id === layerNumber)?.name || ''}`
+            : ` ${t('room.of', { name: hostName })}${layer ? ` · ${layer}` : ''}${room.reader ? ` · ${t('room.readOnly')}` : ''}`;
         $('.gsal-intro').hidden = live || !host;
-        $('.gsal-link').hidden = !live || !host;
-        $('.gsal-link input').value = link() || '';
+        panel.querySelectorAll('.gsal-link').forEach(row => {
+            row.hidden = !live || !host;
+            row.querySelector('input').value = link(row.dataset.link) || '';
+        });
         $('.gsal-open').hidden = live || !host;
         $('.gsal-end').hidden = !live || !host;
         $('.gsal-leave').hidden = host;
@@ -461,7 +485,7 @@ export function createRoom({ bridge, say }) {
         dot.style.setProperty('--gsal-color', p.color);
         dot.innerHTML = p.avatar ? glyph(p.avatar) : '';
         const name = document.createElement('span');
-        name.textContent = `${p.name}${p.host ? ` · ${t('room.host')}` : ''}${self ? ` (${t('room.you')})` : ''}`;
+        name.textContent = `${p.name}${p.host ? ` · ${t('room.host')}` : ''}${p.reader ? ` · ${t('room.readOnly')}` : ''}${self ? ` (${t('room.you')})` : ''}`;
         item.append(dot, name);
         if (!self) {
             const look = document.createElement('button');
@@ -493,14 +517,14 @@ export function createRoom({ bridge, say }) {
     svg.addEventListener('mousedown', event => { if (event.isTrusted && following) { following = null; render(); } });
 
     $('.gsal-x').addEventListener('click', () => { panel.hidden = true; });
-    $('.gsal-copy').addEventListener('click', async () => {
+    panel.querySelectorAll('.gsal-link').forEach(row => row.querySelector('.gsal-copy').addEventListener('click', async () => {
         try {
-            await navigator.clipboard.writeText(link());
+            await navigator.clipboard.writeText(link(row.dataset.link));
             say(t('room.copied'));
         } catch {
-            $('.gsal-link input').select();
+            row.querySelector('input').select();
         }
-    });
+    }));
     $('.gsal-open').addEventListener('click', async () => {
         try {
             room = (await api.request('POST', 'toolbox/rooms', {})).room;
@@ -537,7 +561,7 @@ export function createRoom({ bridge, say }) {
             try {
                 if (token) {
                     const found = await api.request('GET', `toolbox/rooms/${encodeURIComponent(token)}`);
-                    room = { token, name: found.name, host: found.host, visitor: found.visitor };
+                    room = { token, name: found.name, host: found.host, visitor: found.visitor, reader: found.reader };
                     role = found.mine ? 'host' : 'member';
                     if (role === 'member') {
                         // Dans un salon, la dimension est celle de l'hôte : changer de dimension attend la sortie du salon.
@@ -551,6 +575,7 @@ export function createRoom({ bridge, say }) {
                             if (free.length < nodes.length) say(t('room.locked'));
                             if (free.length) original(free);
                         };
+                        if (found.reader) watchOnly();
                         quietly(rebootUniverse);
                         say(t('room.connecting', { name: found.host }));
                     }

@@ -24,7 +24,7 @@
 <body>
 <main>
     <h1>{% if room.name %}{{ room.name }}{% else %}{% if english %}Nodz room{% else %}Salon Nodz{% endif %}{% endif %}</h1>
-    <p>{% if english %}{{ host }} invites you into their universe. No account needed: you get a temporary access, valid while the room is open.{% else %}{{ host }} t'invite dans son univers. Pas besoin de compte : tu reçois un accès temporaire, valable tant que le salon est ouvert.{% endif %}</p>
+    <p>{% if english %}{{ host }} invites you into their universe. No account needed: you get a temporary access, valid while the room is open.{% else %}{{ host }} t'invite dans son univers. Pas besoin de compte : tu reçois un accès temporaire, valable tant que le salon est ouvert.{% endif %}{% if reader %}<br>{% if english %}Read-only link: you watch, without editing.{% else %}Lien en lecture seule : tu regardes, sans modifier.{% endif %}{% endif %}</p>
     <form method="post">{% csrf_token %}<button type="submit">{% if english %}Enter{% else %}Entrer{% endif %}</button></form>
 </main>
 </body>

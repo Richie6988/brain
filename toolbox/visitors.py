@@ -23,7 +23,7 @@ def visitor_of(user):
 
 
 def door(request, token):
-    room = Room.objects.filter(token=token, closed=False).select_related('host').first()
+    room, reader = Room.opened(token)
     if room is None:
         return HttpResponseNotFound('Salon fermé ou introuvable. / Room closed or not found.', content_type='text/plain; charset=utf-8')
     target = f"{reverse('universe')}?room={token}"
@@ -33,7 +33,7 @@ def door(request, token):
     if request.method != 'POST':
         from .rooms import display_name
         english = not request.headers.get('Accept-Language', 'fr').lower().startswith('fr')
-        return render(request, 'toolbox/door.html', {'room': room, 'host': display_name(room.host), 'english': english})
+        return render(request, 'toolbox/door.html', {'room': room, 'host': display_name(room.host), 'english': english, 'reader': reader})
     if visitor:
         logout(request)
     user = get_user_model().objects.create_user(email=f'visiteur-{secrets.token_hex(8)}@visiteur.nodz',

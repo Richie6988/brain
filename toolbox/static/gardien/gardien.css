@@ -693,7 +693,11 @@ li.soon .gr-left { color: #ffb454; }
 #gardien-room .gsal-where { flex: 1; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #gardien-room .gsal-x { background: none; border: 0; color: #94a3b8; font-size: 16px; cursor: pointer; }
 #gardien-room p { margin: 0; color: #cbd5e1; line-height: 1.5; }
-#gardien-room .gsal-link { display: flex; gap: 6px; }
+#gardien-room .gsal-link { display: flex; flex-wrap: wrap; gap: 6px; }
+#gardien-room .gsal-link small { flex-basis: 100%; color: #94a3b8; }
+/* Lien de lecture (room.js, watchOnly) : les nodes ne prennent plus la souris, la barre d'édition n'apparaît pas. */
+body.gardien-reader .node-group, body.gardien-reader #gardien-nodebar { pointer-events: none; }
+body.gardien-reader #gardien-nodebar { visibility: hidden; }
 #gardien-room .gsal-link input { flex: 1; min-width: 0; padding: 6px 8px; font: inherit; color: #e2e8f0; background: #0b1220; border: 1px solid #1e293b; border-radius: 8px; }
 #gardien-room button:not(.gsal-x) { padding: 6px 10px; font: inherit; color: #eef2ff; background: rgba(104, 72, 166, 0.35); border: 1px solid rgba(184, 154, 242, 0.45); border-radius: 8px; cursor: pointer; }
 #gardien-room button:not(.gsal-x):hover, #gardien-room button.on { background: #6848A6; }

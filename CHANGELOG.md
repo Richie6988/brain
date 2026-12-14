@@ -8,6 +8,11 @@ privé. Un visiteur lit (page, salon) mais n'écrit rien sur le serveur, l'admin
 du salon son accès tombe aussitôt ; il est supprimé quand l'hôte ouvre un nouveau salon. Un aperçu de lien (messagerie)
 ne crée jamais de compte : il faut cliquer sur Entrer.
 
+**Lecture seule** : le panneau du salon donne deux liens, l'un pour éditer, l'autre pour regarder. Entré par le second
+(avec ou sans compte), on voit l'univers, les curseurs et chaque geste, on se montre (curseur, vue, pseudo), mais le
+serveur ne relaie rien d'autre ; la page ne laisse ni écrire, ni créer, ni déplacer (glisser sur un node déplace la
+vue). La liste des présents marque « lecture seule ».
+
 ## Polices
 
 **Polices intégrées** : le bouton « Aa » propose Cascadia Code, Inter, Lora, Caveat, Courier Prime et Bebas Neue,

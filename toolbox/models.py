@@ -20,14 +20,22 @@ def room_token():
 
 class Room(models.Model):
     """Salon multijoueur : l'univers de l'hôte ouvert en direct à d'autres comptes, par un lien. Le navigateur de
-    l'hôte fait autorité (il enregistre les gestes des invités dans son univers) ; le serveur relaie (rooms.py)."""
+    l'hôte fait autorité (il enregistre les gestes des invités dans son univers) ; le serveur relaie (rooms.py).
+    Deux liens : token pour éditer, view_token pour regarder seulement."""
 
     token = models.CharField(max_length=40, unique=True, default=room_token)
+    view_token = models.CharField(max_length=40, unique=True, default=room_token)  # le lien en lecture seule
     host = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='rooms')
     name = models.CharField(max_length=120, blank=True)
     closed = models.BooleanField(default=False)
     banned = models.JSONField(default=list, blank=True)  # comptes exclus par l'hôte
     created_at = models.DateTimeField(auto_now_add=True)
+
+    @classmethod
+    def opened(cls, token):
+        """Le salon ouvert d'un lien, et s'il n'y donne que la lecture : (salon, lecture), (None, False) sinon."""
+        room = cls.objects.filter(models.Q(token=token) | models.Q(view_token=token), closed=False).select_related('host').first()
+        return room, room is not None and room.view_token == token
 
 
 class Visitor(models.Model):
