@@ -3,8 +3,8 @@
 // liens de parent à enfant, de gauche à droite), Nuage (les plus reliés au centre, en plus grand), Processus horizontal
 // ou vertical (une étape par niveau, dans le sens des liens). Les formes et les cercles de sélection s'effacent : seul le
 // contenu reste, en texte net. Rien n'est enregistré : un node réécrit en Configs est sauvegardé à sa place éclatée, et
-// le retour (bouton, C, Échap) rend chaque node à sa place exacte. Déplacer un node, changer de dimension ou une action
-// du Gardien ramènent à l'éclaté. Répulsion, elle, revient à l'éclaté puis laisse la physique écarter et poser les nodes
+// le retour (bouton, C, Échap) rend chaque node à sa place exacte. Déplacer un node ou changer de dimension ramènent à
+// l'éclaté. Répulsion, elle, revient à l'éclaté puis laisse la physique écarter et poser les nodes
 // pour de bon (enregistré, un seul Ctrl+Z).
 
 import { t } from './i18n.js';

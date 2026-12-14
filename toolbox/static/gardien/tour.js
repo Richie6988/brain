@@ -8,7 +8,7 @@
 
 import { api } from './api.js';
 import { ARROW, overChrome } from './arrows.js';
-import { h } from './library.js';
+import { h } from './frames.js';
 import { locale, t } from './i18n.js';
 
 const GAP = 0.42;  // sous cet écart (radians, ~24°), deux flèches se chevaucheraient : la seconde recule sur son lien
@@ -29,7 +29,6 @@ function labelOf(node) {
         : type === 'image' ? t('tour.image') : type === 'canvas' ? t('tour.drawing') : '';
     return [kind, text].filter(Boolean).join('\n') || t('tour.emptyNode');
 }
-const ORIGIN = { human: t('tour.byHuman'), ai: t('tour.byAi'), message: t('tour.byMessage') };
 const when = iso => {
     const date = new Date(iso), minutes = Math.round((Date.now() - date) / 60000);
     if (minutes < 1) return t('time.now');
@@ -161,7 +160,7 @@ export function createTour({ bridge, say }) {
         body.textContent = rest.length ? short(rest.join(' · '), 220) : '';
         const facts = state.meta.get(step.id);
         meta.replaceChildren(...(facts ? [
-            h('span', { class: `gt-origin ${facts.origin}` }, `${ORIGIN[facts.origin] || t('tour.by')} ${facts.author}`),
+            h('span', { class: 'gt-origin' }, `${t('tour.by')} ${facts.author}`),
             h('span', {}, t('fx.createdAgo', { ago: when(facts.created) })),
             ...(Math.abs(new Date(facts.modified) - new Date(facts.created)) > 60000 ? [h('span', {}, t('fx.modifiedAgo', { ago: when(facts.modified) }))] : []),
         ] : []));
@@ -226,7 +225,7 @@ export function createTour({ bridge, say }) {
         state.arrows.forEach(a => {
             const radius = c.r + 40 + a.lift * STEP;
             const x = c.x + Math.cos(a.angle) * radius, y = c.y + Math.sin(a.angle) * radius;
-            // Jamais sur l'overview, le dock ou le chat, ni sur un autre node que celui où elle mène.
+            // Jamais sur l'overview ou le dock, ni sur un autre node que celui où elle mène.
             const under = overChrome(x, y) ? null : document.elementsFromPoint(x, y).find(e => !ring.contains(e) && e.closest?.('.node-group'))?.closest('.node-group');
             a.button.style.visibility = overChrome(x, y) || (under && under !== node && under.id !== a.step.id) ? 'hidden' : '';
             a.button.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${a.angle}rad)`;

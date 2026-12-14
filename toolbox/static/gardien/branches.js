@@ -337,12 +337,6 @@ export function createBranches({ say }) {
             menu.hidden = false;
         },
         hasBranch: node => children(node.id).length > 0,
-        // Toute la dimension `layer` dépliée (la maison du Gardien se montre en entier), sans rien déplacer.
-        unfoldAll: layer => {
-            delete folds[String(layer)];
-            keep();
-            apply();
-        },
         apply,
     };
 }

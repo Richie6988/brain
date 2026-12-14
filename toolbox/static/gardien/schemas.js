@@ -2,8 +2,8 @@
 // matrices, outils de stratégie, processus). Chaque modèle est une liste de nodes (coordonnées de Nodz, y vers le haut,
 // forme, rayon éventuel) et de liens ; la carte de la galerie en dessine l'aperçu, un clic le construit au centre de la
 // vue (outils du pont : création, liens, taille, sauvegarde et annulation de Nodz), puis la caméra recule pour tout
-// montrer. Le Gardien pose les mêmes modèles (op `schema`). « Mes modèles », en tête de la galerie : une sélection de
-// nodes et de leurs liens, enregistrée sur le serveur, se repose comme un modèle de la galerie.
+// montrer. « Mes modèles », en tête de la galerie : une sélection de nodes et de leurs liens, enregistrée sur le
+// serveur, se repose comme un modèle de la galerie.
 
 import { api } from './api.js';
 import { lang, t } from './i18n.js';
@@ -245,61 +245,9 @@ export const SCHEMAS = [
         '<b>Effet</b>', ['Main-d\'œuvre', 'Méthodes', 'Matériel', 'Matière', 'Milieu', 'Mesure']) },
 ];
 
-// Exemples à remplacer quand le Gardien remplit une case avec des idées.
-const PLACEHOLDERS = new Set(['idée', '…', 'tâche', 'événement', 'équipe', 'grand-père', 'grand-mère']);
-const plain = html => html.split(/<br\s*\/?>/i)[0].replace(/<[^>]+>/g, '').trim().toLowerCase();
-
-// Remplissage par le Gardien (op schema) : `title` remplace le node central ; `fill` associe l'intitulé d'une case à un
-// texte (la case change de texte, en gras si elle l'était) ou à une liste d'idées, qui prennent la place et les liens
-// des exemples de la case (Idée, Tâche, …) ; les idées en plus se posent en éventail autour d'elle.
-function applyFill({ nodes, links }, fill = {}, title = '') {
-    const bold = (old, text) => (/^<b>/.test(old) && !/^<b>/.test(text) ? `<b>${text}</b>` : text);
-    if (title) nodes[0].text = bold(nodes[0].text, title);
-    const wanted = new Map(Object.entries(fill).map(([label, value]) => [label.trim().toLowerCase(), value]));
-    let next = nodes.length;
-    const removed = new Set();
-    for (const slot of [...nodes]) {
-        const value = wanted.get(plain(slot.text)) ?? wanted.get(plain(tx(slot.text)));  // intitulé français ou anglais
-        if (value === undefined) continue;
-        if (!Array.isArray(value)) {
-            slot.text = bold(slot.text, value);
-            continue;
-        }
-        // Exemples de la case : atteints depuis elle en ne traversant que des exemples (colonne de kanban comprise).
-        const examples = [], parentOf = new Map();
-        for (let queue = [slot.id]; queue.length;) {
-            const from = queue.shift();
-            links.filter(([a, b]) => a === from && !removed.has(b) && PLACEHOLDERS.has(plain(nodes.find(n => n.id === b)?.text || ''))).forEach(([, b]) => {
-                if (parentOf.has(b)) return;
-                parentOf.set(b, from);
-                examples.push(nodes.find(n => n.id === b));
-                queue.push(b);
-            });
-        }
-        examples.forEach(n => removed.add(n.id));
-        const made = new Map();  // exemple remplacé → nouvelle idée
-        const out = [slot.x, slot.y], len = Math.hypot(...out) || 1;
-        value.forEach((text, k) => {
-            const spot = examples[k];
-            const angle = Math.atan2(out[1] / len, out[0] / len) + ((k - examples.length) - (value.length - examples.length - 1) / 2) * 0.45;
-            const node = { id: next++, text, depth: slot.depth + 1,
-                ...(spot ? { x: spot.x, y: spot.y } : { x: slot.x + 280 * Math.cos(angle), y: slot.y + 280 * Math.sin(angle) }) };
-            nodes.push(node);
-            const parent = spot ? parentOf.get(spot.id) : slot.id;
-            links.push([made.get(parent) ?? parent, node.id]);
-            if (spot) made.set(spot.id, node.id);
-        });
-    }
-    // Renumérotés : l'identifiant redevient la position dans la liste
-    const kept = nodes.filter(n => !removed.has(n.id));
-    const index = new Map(kept.map((n, i) => [n.id, i]));
-    return { nodes: kept.map((n, i) => ({ ...n, id: i })),
-        links: links.filter(([a, b]) => index.has(a) && index.has(b)).map(([a, b]) => [index.get(a), index.get(b)]) };
-}
-
 // Nodes et liens du modèle, centrés sur (0, 0), avec couleur (par profondeur) et forme.
-export function layout(schema, fill, title) {
-    const { nodes, links } = applyFill(schema.build(), fill, title);
+function layout(schema) {
+    const { nodes, links } = schema.build();
     // Un lien pile horizontal ou vertical perd son dégradé dans Nodz (boîte de hauteur nulle) : on l'incline à peine.
     links.forEach(([a, b]) => {
         if (Math.abs(nodes[a].y - nodes[b].y) < 1) nodes[b].y += 24;
@@ -337,7 +285,7 @@ export function createSchemas({ bridge }) {
             card.innerHTML = `${preview(schema)}<b>${tx(schema.name)}</b><small>${tx(schema.hint)}</small>`;
             card.addEventListener('click', () => {
                 closeGallery();
-                build(schema.key, bridge.center(), true);
+                build(schema, bridge.center());
             });
             return card;
         }),
@@ -437,12 +385,9 @@ export function createSchemas({ bridge }) {
         await bridge.fit(width + 360, height + 360);
     }
 
-    // Construit le modèle `key` centré sur `at` (coordonnées de Nodz), rempli par `fill` et `title` (Gardien) ;
-    // `fit` : la caméra recule pour tout montrer.
-    async function build(key, at, fit = false, fill = {}, title = '') {
-        const schema = SCHEMAS.find(s => s.key === key);
-        if (!schema) throw new Error(`schéma inconnu : ${key}`);
-        const { nodes, links, width, height } = layout(schema, fill, title);
+    // Construit le modèle centré sur `at` (coordonnées de Nodz), puis la caméra recule pour tout montrer.
+    async function build(schema, at) {
+        const { nodes, links, width, height } = layout(schema);
         const prefix = `schema${++built}-`;
         selectedNodes.slice().forEach(n => nodeUnselection(n));
         for (const n of nodes) {
@@ -450,8 +395,6 @@ export function createSchemas({ bridge }) {
             if (n.radius) await bridge.perform({ op: 'style', ref: prefix + n.id, radius: n.radius });
         }
         for (const [a, b] of links) await bridge.perform({ op: 'link', source: prefix + a, target: prefix + b });
-        if (fit) await bridge.fit(width + 360, height + 360);
-        return { width, height };
+        await bridge.fit(width + 360, height + 360);
     }
-    return { build };
 }

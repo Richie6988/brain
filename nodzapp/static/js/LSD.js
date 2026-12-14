@@ -323,7 +323,6 @@ let email;
 let age;
 let country;
 let date_joined;
-let premium;
 let nodes = 0;
 let text_nodes = 0;
 let image_nodes = 0;
@@ -338,13 +337,11 @@ function loadUser(param) {
         userID = param.value;        
     } else if (param.name === "admin") {
         console.log(param.value)
-        if(param.value && !document.getElementById('statsButton')) {
+        if(param.value && !document.getElementById('usersButton')) {
             administration();
         }
     } else if (param.name === "email") {
         email = param.value;        
-    } else if (param.name === "premium") {
-        premium = param.value;
     } else if (param.name === "date_joined") {
         date_joined = param.value;
     } else if (param.name === "age") {

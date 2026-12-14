@@ -244,14 +244,6 @@
   background-size: 100%;
 }
 
-#statsButton::after {
-  background: url('../img/stats.svg')no-repeat center/cover;
-  background-size: 80%;
-}
-#statsButton {
-  background-color: #e9ec8b;
-}
-
 #usersButton::after {
   background: url('../img/users.svg')no-repeat center/cover;
   background-size: 80%;

@@ -1,4 +1,4 @@
-// Barre d'outils du node, au style du Gardien : une seule barre HTML au-dessus du node actif, à la place des
+// Barre d'outils du node : une seule barre HTML au-dessus du node actif, à la place des
 // barres SVG que Nodz dessine dans chaque node (masquées par gardien.css). Chaque bouton déclenche le gestionnaire
 // d'origine de Nodz sur son bouton SVG : mêmes effets, même sauvegarde, même annulation. L'événement ne remonte
 // pas jusqu'au node (bubbles: false) : un mousedown n'y lance ni sélection ni glissé.

@@ -5,17 +5,14 @@
 // étire le node en rectangle à sa taille. Le résultat de la dernière exécution s'affiche dans le node, sous le code
 // (sortie de la console, ou page rendue pour le HTML, dans une iframe isolée).
 // HTML : visionneuse à côté de l'éditeur, mise à jour pendant la frappe.
-// Exécution au choix :
-// - dans le navigateur : JavaScript dans une iframe isolée (sandbox, sans accès à la page), Python avec Pyodide dans
-//   un Web Worker (copie locale dans static/vendor/pyodide si elle existe, sinon le CDN jsdelivr) ;
-// - sur le serveur (route toolbox/run) : dans l'espace de travail confiné de l'utilisateur, réservé à
-//   l'administrateur avec GUARDIAN_SHELL=1, comme le shell du Gardien.
+// Exécution dans le navigateur : JavaScript dans une iframe isolée (sandbox, sans accès à la page), Python avec Pyodide
+// dans un Web Worker (copie locale dans static/vendor/pyodide si elle existe, sinon le CDN jsdelivr). Bash s'écrit
+// mais ne s'exécute pas.
 // Chaîne de code : des nodes de code reliés (Node1 → Node2) forment un programme. Un node s'exécute après le code de
 // ses nodes en amont (même langage), dans le même espace : variables et fonctions passent d'un node à l'autre. Un node
 // non-code relié en aval d'un node de code est une sortie : il affiche le résultat de la chaîne et se recalcule seul
 // quand un code en amont est enregistré, exécuté ou relié.
 
-import { api } from './api.js';
 import { t } from './i18n.js';
 
 const CM = `${NODZ_BASE}/static/vendor/codemirror-5.65.18`;
@@ -122,15 +119,13 @@ onmessage = async ({ data }) => {
     });
 }
 
-// Exécute du code (hors HTML, rendu par la visionneuse) : navigateur pour JavaScript et Python, serveur sinon ou sur
-// demande (Bash ne tourne que là). Rend 'ok' ou la raison de l'échec ; la sortie passe par print.
-async function runCode(lang, code, place, print) {
+// Exécute du code (hors HTML, rendu par la visionneuse) dans le navigateur. Rend 'ok' ou la raison de l'échec ; la
+// sortie passe par print.
+async function runCode(lang, code, print) {
     try {
-        if (place === 'server' || lang === 'bash') {
-            const r = await api.request('POST', 'toolbox/run', { language: lang, code });
-            if (r.stdout) print(r.stdout, 'out');
-            if (r.stderr) print(r.stderr, 'err');
-            return r.code === 0 ? 'ok' : `code ${r.code ?? '?'}`;
+        if (lang === 'bash') {
+            print(t('ide.noBash'), 'err');
+            return 'erreur';
         }
         if (lang === 'javascript') return await runJavaScript(code, print);
         return await runPython(code, print);
@@ -147,7 +142,6 @@ export function createIde({ say }) {
         return el;
     };
     const language = h('select', { title: t('ide.language') }, ...LANGUAGES.map(([value, label]) => h('option', { value }, label)));
-    const where = h('select', { title: t('ide.where') }, h('option', { value: 'browser' }, t('ide.browser')), h('option', { value: 'server' }, t('ide.server')));
     const run = h('button', { type: 'button', className: 'gi-run', title: t('ide.runTitle') }, `▶ ${t('ide.run')}`);
     const clear = h('button', { type: 'button', title: t('ide.clearTitle') }, t('ide.clear'));
     const done = h('button', { type: 'button', className: 'gi-save', title: t('ide.saveTitle') }, t('sch.save'));
@@ -158,7 +152,7 @@ export function createIde({ say }) {
     const out = h('pre', { className: 'gi-console' });
     const status = h('span', { className: 'gi-status' });
     const box = h('section', { id: 'gardien-ide', hidden: true, role: 'dialog', ariaLabel: 'IDE' },
-        h('header', {}, h('span', { className: 'gi-logo' }, '</>'), title, language, where, run, clear, done),
+        h('header', {}, h('span', { className: 'gi-logo' }, '</>'), title, language, run, clear, done),
         h('div', { className: 'gi-main' }, host, preview), h('footer', {}, h('span', {}, 'Console'), status), out);
     document.body.append(box);
 
@@ -273,16 +267,10 @@ export function createIde({ say }) {
         const lang = code.dataset.lang || 'python';
         const lines = [];
         const result = lang === 'html' ? 'ok'
-            : await runCode(lang, program(target, lang, code.textContent), 'browser', text => lines.push(`${text}`.replace(/\n$/, '')));
+            : await runCode(lang, program(target, lang, code.textContent), text => lines.push(`${text}`.replace(/\n$/, '')));
         write(target, lang, code.textContent, rendered(lang, code.textContent, lines));
         await refresh(target);
         return { result, lines };
-    }
-
-    // Le Codeur du Gardien : son code s'écrit dans le node (IDE), s'exécute, et ses sorties en aval se calculent.
-    async function deliver(target, lang, source) {
-        write(target, lang, source);
-        return runNode(target);
     }
 
     // Les sorties en aval de `start` (lui compris et les nodes de code qui le suivent) : chaque node non-code relié à un
@@ -305,7 +293,7 @@ export function createIde({ say }) {
             for (const [target, sources] of outputs) {
                 const lines = [];
                 for (const source of sources) {
-                    await runCode(lang, program(source, lang, codeOf(source).textContent), 'browser', text => lines.push(`${text}`.replace(/\n$/, '')));
+                    await runCode(lang, program(source, lang, codeOf(source).textContent), text => lines.push(`${text}`.replace(/\n$/, '')));
                 }
                 const pre = rendered(lang, '', lines);
                 const input = target.children[0].children[0];
@@ -323,12 +311,12 @@ export function createIde({ say }) {
         if (!code.trim()) return;
         run.disabled = true;
         const started = performance.now();
-        const place = html() ? 'visionneuse' : where.value === 'server' ? 'serveur' : 'navigateur';
+        const place = html() ? 'visionneuse' : 'navigateur';
         print(`▶ ${LANGUAGES.find(([v]) => v === language.value)[1]} · ${place}`, 'info');
         output = [];
         let result = 'ok';
         if (html()) preview.srcdoc = code;
-        else result = await runCode(language.value, program(node, language.value, code), where.value, print);
+        else result = await runCode(language.value, program(node, language.value, code), print);
         status.textContent = `${result === 'ok' ? 'terminé' : result} en ${Math.round(performance.now() - started)} ms`;
         status.className = `gi-status ${result === 'ok' ? 'ok' : 'bad'}`;
         run.disabled = false;
@@ -356,5 +344,5 @@ export function createIde({ say }) {
         const task = detail.action === 'run' ? runNode(detail.node) : open(detail.node);
         task.catch(error => say(`${detail.action === 'run' ? 'Exécution' : 'IDE'} : ${error.message}`, 'error'));
     });
-    return { open, close, deliver };
+    return { open, close };
 }

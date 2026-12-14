@@ -88,4 +88,4 @@ class UniverseSessionTests(TestCase):
         user = NodzUser.objects.create_user(email='s@nodz.local', password='x')
         self.client.force_login(user)
         self.assertEqual(self.client.get('/universe').status_code, 200)  # un autre onglet, un rechargement
-        self.assertEqual(self.client.get('/api/v1/toolbox/status').status_code, 200)
+        self.assertEqual(self.client.get('/api/v1/toolbox/dimensions').status_code, 200)

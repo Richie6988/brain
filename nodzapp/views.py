@@ -11,12 +11,7 @@ from django.db.models import Max
 
 # Create your views here.
 def home(request):
-    # Page d'accueil : les plafonds du compte gratuit et le prix du Premium viennent du serveur (toolbox/quota.py, réglages).
-    from toolbox import quota
-    return render(request, "home.html", {
-        'landing': {'nodes': quota.NODES, 'dimensions': quota.DIMENSIONS},
-        'premium_price': settings.PREMIUM_PRICE_LABEL,
-    })
+    return render(request, "home.html")
 
 
 from django.views.decorators.csrf import csrf_protect
@@ -401,15 +396,11 @@ def save_node(request):
         except json.JSONDecodeError:
             return JsonResponse({'error': 'Invalid JSON data'}, status=400)
 
-        from toolbox import quota  # compte gratuit : 100 nodes hors dimension Gardien (toolbox/quota.py)
-
         # Save data to the database
         for group_data in json_data:
           
             if 'id' in group_data:
                 # print(user_id,group_data['id']),
-                if not Node.objects.filter(user=user, node_id=group_data['id']).exists() and not quota.room_for_nodes(user, group_data.get('layer'), 1):
-                    continue  # au-delà du quota gratuit : le node n'est pas créé (le navigateur propose Premium)
                 layer_instance, _ = Layer.objects.get_or_create(user=user, layer_id=group_data.get('layer', 1))
                 node, created = Node.objects.get_or_create(
                     user=user, 
@@ -681,7 +672,6 @@ def loading(request):
         formatted_profile.append({'name':'id', 'value': user.id})
         formatted_profile.append({'name':'admin', 'value': user.is_staff})
         formatted_profile.append({'name':'username', 'value': user.username})
-        formatted_profile.append({'name':'premium', 'value': user.premium})
         formatted_date = user.date_joined.strftime('%Y-%m-%d %H:%M:%S') if user.date_joined else None
         formatted_profile.append({'name': 'date_joined', 'value': formatted_date})
         formatted_profile.append({'name':'email', 'value': user.email})
@@ -770,7 +760,6 @@ def get_profile(request):
         formatted_profile = []
         formatted_profile.append({'name':'id', 'value': user.id})
         formatted_profile.append({'name':'username', 'value': user.username})
-        formatted_profile.append({'name':'premium', 'value': user.premium})
         formatted_date = user.date_joined.strftime('%Y-%m-%d %H:%M:%S') if user.date_joined else None
         formatted_profile.append({'name': 'date_joined', 'value': formatted_date})
         formatted_profile.append({'name':'email', 'value': user.email})
@@ -785,7 +774,6 @@ def get_profile(request):
         formatted_profile.append({'name':'code_nodes', 'value': Node.objects.filter(user=user,type='code',archive=False).count()})
         formatted_profile.append({'name':'referrals', 'value': user.referree_points})
         formatted_profile.append({'name':'language', 'value': user.language})
-        formatted_profile.append({'name':'premium_until', 'value': user.premium_until.strftime('%d/%m/%Y') if user.premium_until else ''})
         data = {
             'profile': formatted_profile,   
         }
@@ -808,16 +796,8 @@ def save_profile(request):
             elif 'country' in json_data:
                 user.country = json_data['country']
             elif 'language' in json_data:
-                language = json_data['language'] if json_data['language'] in ('fr', 'en') else ''
-                changed = language != user.language
-                user.language = language
+                user.language = json_data['language'] if json_data['language'] in ('fr', 'en') else ''
             user.save()
-            if 'language' in json_data and changed and user.language:
-                from toolbox import home
-                from toolbox.models import Agent
-                guardian = Agent.objects.filter(owner=user, role=Agent.Role.ORCHESTRATOR).first()
-                if guardian:
-                    home.relabel(user, guardian, user.language)  # la maison du Gardien passe dans la nouvelle langue
 
             return JsonResponse({'success': 'Saved to database'})
         except json.JSONDecodeError:
@@ -1269,11 +1249,12 @@ def referree(request, r_id):
         return HttpResponse('Referrer not found.', status=404)
 
 from datetime import date
+GUEST = re.compile(r'^guest\d+@nodz\.com$')  # comptes invités (sans vraie adresse)
+
+
 def referrer(request):
     """Le filleul vient de créer son compte avec le lien d'un parrain (/universe/r-<id>/) : un seul parrain par compte,
-    pas soi-même, pas un compte invité, et seulement dans le jour de l'inscription. Le parrain gagne un mois de
-    Premium (toolbox/premium.py gift)."""
-    from toolbox import premium
+    pas soi-même, pas un compte invité, et seulement dans le jour de l'inscription. Le parrain gagne un point."""
     if request.method != 'POST' or not request.user.is_authenticated:
         return JsonResponse({'error': 'Invalid request'}, status=400)
     try:
@@ -1284,7 +1265,7 @@ def referrer(request):
     if not referrer_id.isdigit():
         return JsonResponse({'error': 'Invalid referrer ID'}, status=400)
     referree = request.user
-    if (referree.referrer or int(referrer_id) == referree.id or premium.GUEST.match(referree.email or '')
+    if (referree.referrer or int(referrer_id) == referree.id or GUEST.match(referree.email or '')
             or not referree.date_joined or timezone.now() - referree.date_joined > timedelta(days=1)):
         return JsonResponse({'error': 'Parrainage refusé'}, status=400)
     referrer = get_object_or_404(NodzUser, id=int(referrer_id))
@@ -1299,8 +1280,6 @@ def referrer(request):
     referrer.referree_points += 1
     referrer.referrees = json.dumps(sponsored)
     referrer.save(update_fields=['referree_points', 'referrees'])
-    if not premium.GUEST.match(referrer.email or ''):
-        premium.gift(referrer)
     return JsonResponse({'message': 'Referrer updated successfully!'})
      
 
@@ -1502,7 +1481,6 @@ def admin_loading(request):
         formatted_profile.append({'name':'id', 'value': user.id})
         formatted_profile.append({'name':'admin', 'value': user.is_staff})
         formatted_profile.append({'name':'username', 'value': user.username})
-        formatted_profile.append({'name':'premium', 'value': user.premium})
         formatted_date = user.date_joined.strftime('%Y-%m-%d %H:%M:%S') if user.date_joined else None
         formatted_profile.append({'name': 'date_joined', 'value': formatted_date})
         formatted_profile.append({'name':'email', 'value': user.email})

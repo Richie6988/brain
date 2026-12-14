@@ -1,8 +1,8 @@
 // Effets sonores de l'univers, synthétisés (WebAudio, aucun fichier) : une goutte qui monte pour un node créé, deux
-// notes de verre pour un lien, un souffle qui descend pour une suppression, un arpège pour un portail, un accord doux
-// quand le Gardien a fini. Les notes suivent une gamme pentatonique : des créations rapprochées (le Gardien qui pose
-// 40 nodes) montent la gamme au lieu de se répéter, et restent consonantes. Seuls les gestes sonnent (l'historique
-// les signale), jamais le chargement d'une dimension ni un Ctrl+Z rejoué. Bouton du menu : effets ou silence.
+// notes de verre pour un lien, un souffle qui descend pour une suppression, un arpège pour un portail. Les notes suivent
+// une gamme pentatonique : des créations rapprochées (un modèle de la galerie qui pose 40 nodes) montent la gamme au lieu
+// de se répéter, et restent consonantes. Seuls les gestes sonnent (l'historique les signale), jamais le chargement d'une
+// dimension ni un Ctrl+Z rejoué. Bouton du menu : effets ou silence.
 
 import { t } from './i18n.js';
 const KEY = 'gardien-sfx';
@@ -115,9 +115,6 @@ export function createSfx() {
         arrange() { breath({ from: 300, to: 3200, decay: 0.45, gain: 0.35 }); },
         remind() {  // carillon : trois notes de cloche, deux fois
             [0, 0.5].forEach(at => [12, 16, 19].forEach((st, i) => tone({ type: 'sine', from: hz(st), attack: 0.004, decay: 0.7, gain: 0.45, at: at + i * 0.09 })));
-        },
-        done() {  // accord doux : le Gardien a fini
-            [0, 4, 7].forEach((s, i) => tone({ type: 'triangle', from: hz(s), attack: 0.03, decay: 0.9, gain: 0.28, at: i * 0.04 }));
         },
     };
 

@@ -1,10 +1,10 @@
-// Guide de Nodz : un parcours de découverte en cinq étapes, tous les raccourcis (souris et clavier, avec recherche) et
-// ce que font le Gardien et l'IA, dans une fenêtre à onglets. Bouton « ? » du menu ou touche « ? » ; ouvert de lui-même
+// Guide de Nodz : un parcours de découverte en quatre étapes, tous les raccourcis (souris et clavier, avec recherche) et
+// les fonctions en fiches, dans une fenêtre à onglets. Bouton « ? » du menu ou touche « ? » ; ouvert de lui-même
 // à chaque entrée en invité et à la première connexion (pas sous automatisation : les bancs de navigation pilotent un
 // navigateur vierge).
 
 import { lang, langSwitch, t } from './i18n.js';
-import { h } from './library.js';
+import { h } from './frames.js';
 
 const KEY = 'gardien-guide-seen';
 
@@ -16,9 +16,6 @@ const SCENE = {
         + '<path d="M48 40l36-8M47 50l35 12" class="l"/>',
     portal: '<rect x="20" y="22" width="44" height="44" rx="6" class="n"/><rect x="40" y="12" width="44" height="44" rx="6" class="n"/>'
         + '<rect x="60" y="2" width="44" height="44" rx="6" class="n on"/><circle cx="82" cy="24" r="7" class="t"/>',
-    ai: '<circle cx="30" cy="50" r="12" class="n on"/><circle cx="68" cy="22" r="9" class="n"/><circle cx="80" cy="58" r="9" class="n"/>'
-        + '<circle cx="104" cy="36" r="7" class="n"/><path d="M41 44l19-16M42 52l29 5M76 25l21 9" class="l"/>'
-        + '<path d="M18 16l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" class="t"/>',
     tidy: '<circle cx="22" cy="44" r="10" class="n on"/><circle cx="66" cy="20" r="8" class="n"/><circle cx="66" cy="44" r="8" class="n"/>'
         + '<circle cx="66" cy="68" r="8" class="n"/><path d="M32 44h26M30 38l28-16M30 50l28 16" class="l"/>'
         + '<path d="M92 32v24m-8-8l8 8 8-8" class="p"/>',
@@ -31,8 +28,6 @@ const STEPS_FR = [
         + 'crée un enfant relié ; avec plusieurs, il les relie. Un clic sur un lien te fait voyager à l\'autre bout.'],
     ['portal', 'Plonge dans une dimension', 'Chaque dimension est un univers à part. [Entrée] ouvre un portail : le node part détailler sa propre '
         + 'dimension. [Shift] liste les dimensions, la vue de côté (cube) les montre toutes à la fois.'],
-    ['ai', 'Le Gardien pense avec toi', 'L\'IA de ton univers, locale ou par API. Sélectionne des nodes et ouvre la bulle en bas à droite, '
-        + 'ou [Ctrl]+[Entrée] dans un node. Il crée, relie, range, cherche sur le web, dessine. Tout s\'annule par [Ctrl]+[Z].'],
     ['tidy', 'Range, invite, exporte', 'Branche, dans la barre d\'un node, range sa branche en arbre ou la replie. Inviter ouvre un salon en direct ; '
         + 'Importer / Exporter fait entrer et sortir tes cartes (Markdown, OPML, FreeMind, XMind, CSV, PDF).'],
 ];
@@ -66,45 +61,30 @@ const SHORTCUTS_FR = [
         ['[Ctrl]+[C] [Ctrl]+[X] [Ctrl]+[V]', 'Copier, couper, coller'],
         ['[X] + glisser', 'Couper les liens que le trait traverse (ou Ciseaux) ; un seul Ctrl+Z recoud le geste'],
         ['[Suppr]', 'Supprimer la sélection'],
-        ['[Ctrl]+[Z] [Ctrl]+[Y]', 'Annuler, rétablir (tout geste, y compris ceux du Gardien)'],
+        ['[Ctrl]+[Z] [Ctrl]+[Y]', 'Annuler, rétablir (tout geste)'],
         ['[Échap]', 'Fermer un panneau ; rafraîchir l\'affichage'],
         ['[?]', 'Ce guide'],
     ]],
-    ['Gardien', [
-        ['[Ctrl]+[Entrée] dans un node', 'L\'envoyer au Gardien'],
-        ['/web /dessin /image', 'En tête du message : il part avec cet outil'],
+    ['Visite et Configs', [
         ['Visite : [←] [↑] [→] [↓] [Retour arrière] [Échap]', 'Prendre la flèche de cette direction, revenir, arrêter'],
         ['[C]', 'Configs (2 nodes sélectionnés au moins) : la sélection rangée en texte net ; 1 Arbre, 2 Nuage, 3 Processus horizontal, 4 vertical, 5 Répulsion ; C ou Échap : retour'],
     ]],
 ];
 
 const CARDS_FR = [
-    ['Dimension Gardien', 'Sa maison, posée d\'office : Âme, Identité, Utilisateur, Mémoire, Compétences, Outils, Rêves, Échanges. '
-        + 'Il y relit ses clés à chaque demande : réécris un node, ajoute-en un relié sous un groupe ou supprime-le pour le régler. '
-        + 'Menu ⋯ du chat : Dimension Gardien.'],
-    ['Rêves', 'Après un moment calme, il relit vos derniers échanges et propose des souvenirs et des idées sous Rêves. '
-        + 'Relie un rêve à Mémoire pour qu\'il le garde, supprime-le sinon : rien n\'entre en mémoire sans toi.'],
-    ['Choisir ton IA', 'Agents & modèles, la pastille du HUD en haut : une IA externe par API avec ta clé, ou un modèle local depuis '
-        + 'Hugging Face, recommandé selon ta machine. Ses outils et ses agents se règlent au même endroit.'],
-    ['Chat', 'La bulle en bas à droite. Les nodes sélectionnés partent d\'eux-mêmes en contexte, × les retire. Avec deux nodes ou plus, '
-        + 'l\'envoi est direct : la sélection est tout le contexte.'],
-    ['Modes', 'Pensée : il pense en nodes. Profond : réflexion libre d\'abord. Auto : web, fichiers, agents et missions.'],
-    ['Web, Dessin, Image', 'Les puces au-dessus de la saisie : recherche web sourcée, croquis du Gardien sur un node, image FLUX '
-        + '(ou dessin si FLUX manque).'],
     ['Barre d\'un node', 'Changer de dimension : son portail ; Branche pour ranger sa branche en arbre ou la replier ; Sélection pour sélectionner sa lignée : '
         + 'Amont (ses parents), Aval (ses enfants) ou Tout ce qui lui est relié.'],
     ['Visite', 'Bouton du dock : de grosses flèches entourent le node sélectionné, une par lien. Survole-en une : l\'aperçu en haut '
         + 'montre le node où elle mène ; clique : la caméra y glisse. Un clic sur un autre node en fait le centre.'],
-    ['Pastille d\'une sélection', 'Gardien · N nodes les joint au chat. Configs, dans le dock : Arbre, Nuage, Horizontal, Vertical, ou Répulsion (la physique les éclate puis les pose).'],
+    ['Configs', 'Bouton du dock, avec deux nodes sélectionnés ou plus : Arbre, Nuage, Horizontal, Vertical, ou Répulsion (la physique les éclate puis les pose).'],
     ['Importer / Exporter', 'Bouton du dock : une carte (Markdown, OPML, FreeMind, XMind) se pose en arbre, un tableau (CSV, Excel, JSON) '
         + 'en nodes, un CSV exporté par Nodz redonne ses nodes et ses liens ; la sélection, la dimension ou les filtres repartent en CSV, '
         + 'Markdown, OPML, FreeMind ou PDF.'],
     ['Salon', 'Bouton Inviter du dock : ta dimension s\'ouvre par un lien. Curseurs et gestes en direct, tout s\'enregistre chez toi ; '
         + 'Suivre cale ta caméra sur celle d\'un autre, l\'hôte peut exclure.'],
-    ['Rappels', 'Bouton Rappel d\'un node, ou « rappelle-moi vendredi 9 h… » au Gardien : compte à rebours sur le node, notification '
+    ['Rappels', 'Bouton Rappel d\'un node : compte à rebours sur le node, notification '
         + 'à l\'échéance, et la cloche du dock les liste tous.'],
     ['Code', 'Un node de type code s\'exécute ; reliés, les nodes de code forment une chaîne et un node de sortie se recalcule.'],
-    ['Filtre des pensées', 'Bouton du menu : les pensées du Gardien visibles, estompées ou masquées.'],
 ];
 
 const STEPS_EN = [
@@ -114,8 +94,6 @@ const STEPS_EN = [
         + 'creates a linked child; with several, it links them. A click on a link takes you to the other end.'],
     ['portal', 'Dive into a dimension', 'Each dimension is a universe of its own. [Enter] opens a portal: the node goes on to detail its own '
         + 'dimension. [Shift] lists the dimensions, the side view (cube) shows them all at once.'],
-    ['ai', 'The Guardian thinks with you', 'The AI of your universe, local or by API. Select nodes and open the bubble at the bottom right, '
-        + 'or [Ctrl]+[Enter] in a node. It creates, links, tidies, searches the web, draws. [Ctrl]+[Z] undoes it all.'],
     ['tidy', 'Tidy, invite, export', 'Branch, in a node\'s toolbar, tidies its branch into a tree or folds it. Invite opens a live room; '
         + 'Import / Export brings your maps in and out (Markdown, OPML, FreeMind, XMind, CSV, PDF).'],
 ];
@@ -148,45 +126,30 @@ const SHORTCUTS_EN = [
         ['[Ctrl]+[C] [Ctrl]+[X] [Ctrl]+[V]', 'Copy, cut, paste'],
         ['[X] + drag', 'Cut the links the stroke crosses (or Scissors); a single Ctrl+Z stitches the gesture back'],
         ['[Delete]', 'Delete the selection'],
-        ['[Ctrl]+[Z] [Ctrl]+[Y]', 'Undo, redo (any gesture, including the Guardian\'s)'],
+        ['[Ctrl]+[Z] [Ctrl]+[Y]', 'Undo, redo (any gesture)'],
         ['[Esc]', 'Close a panel; refresh the display'],
         ['[?]', 'This guide'],
     ]],
-    ['Guardian', [
-        ['[Ctrl]+[Enter] in a node', 'Send it to the Guardian'],
-        ['/web /dessin /image', 'At the start of the message: it goes with that tool'],
+    ['Tour and Configs', [
         ['Tour: [←] [↑] [→] [↓] [Backspace] [Esc]', 'Take the arrow in that direction, go back, stop'],
         ['[C]', 'Configs (at least 2 selected nodes): the selection tidied as clean text; 1 Tree, 2 Cloud, 3 Horizontal process, 4 vertical, 5 Repulsion; C or Esc: back'],
     ]],
 ];
 
 const CARDS_EN = [
-    ['Guardian dimension', 'Its home, set up for you: Soul, Identity, User, Memory, Skills, Tools, Dreams, Exchanges. '
-        + 'It rereads its keys on every request: rewrite a node, add one linked under a group or delete it to tune it. '
-        + 'Chat ⋯ menu: Guardian dimension.'],
-    ['Dreams', 'After a quiet while, it rereads your latest exchanges and suggests memories and ideas under Dreams. '
-        + 'Link a dream to Memory for it to keep it, delete it otherwise: nothing goes into memory without you.'],
-    ['Choose your AI', 'Agents & models, the HUD pill at the top: an external AI by API with your key, or a local model from '
-        + 'Hugging Face, recommended for your machine. Its tools and agents are set in the same place.'],
-    ['Chat', 'The bubble at the bottom right. Selected nodes go along as context by themselves, × removes them. With two nodes or more, '
-        + 'sending is direct: the selection is the whole context.'],
-    ['Modes', 'Thought: it thinks in nodes. Deep: free reflection first. Auto: web, files, agents and missions.'],
-    ['Web, Drawing, Image', 'The chips above the input: sourced web search, the Guardian\'s sketch on a node, FLUX image '
-        + '(or a drawing if FLUX is missing).'],
     ['Node toolbar', 'Change dimension: its portal; Branch to tidy its branch into a tree or fold it; Selection to select its lineage: '
         + 'Upstream (its parents), Downstream (its children) or Everything linked to it.'],
     ['Tour', 'Dock button: big arrows surround the selected node, one per link. Hover one: the preview at the top '
         + 'shows the node it leads to; click: the camera glides there. A click on another node makes it the center.'],
-    ['Selection pill', 'Guardian · N nodes attaches them to the chat. Configs, in the dock: Tree, Cloud, Horizontal, Vertical, or Repulsion (physics spreads them out, then settles them).'],
+    ['Configs', 'Dock button, with two or more selected nodes: Tree, Cloud, Horizontal, Vertical, or Repulsion (physics spreads them out, then settles them).'],
     ['Import / Export', 'Dock button: a map (Markdown, OPML, FreeMind, XMind) lands as a tree, a table (CSV, Excel, JSON) '
         + 'as nodes, a CSV exported by Nodz restores its nodes and links; the selection, the dimension or the filters go out as CSV, '
         + 'Markdown, OPML, FreeMind or PDF.'],
     ['Room', 'Invite button in the dock: your dimension opens with a link. Live cursors and gestures, everything is saved on your side; '
         + 'Follow locks your camera on someone else\'s, the host can remove people.'],
-    ['Reminders', 'A node\'s Reminder button, or "remind me Friday at 9…" to the Guardian: countdown on the node, notification '
+    ['Reminders', 'A node\'s Reminder button: countdown on the node, notification '
         + 'when due, and the dock bell lists them all.'],
     ['Code', 'A code node runs; linked together, code nodes form a chain and an output node recomputes.'],
-    ['Thought filter', 'Menu button: the Guardian\'s thoughts visible, faded or hidden.'],
 ];
 
 const [STEPS, SHORTCUTS, CARDS] = lang() === 'en' ? [STEPS_EN, SHORTCUTS_EN, CARDS_EN] : [STEPS_FR, SHORTCUTS_FR, CARDS_FR];
@@ -218,7 +181,7 @@ export function createGuide() {
 
     const cards = h('div', { class: 'gg-cards' }, CARDS.map(([title, text]) => h('article', {}, h('h3', {}, title), h('p', {}, text))));
 
-    const tabs = [['discover', t('guide.discover'), discover], ['keys', t('guide.keys'), shortcuts], ['ai', t('guide.ai'), cards]];
+    const tabs = [['discover', t('guide.discover'), discover], ['keys', t('guide.keys'), shortcuts], ['features', t('guide.features'), cards]];
     const panels = Object.fromEntries(tabs.map(([key, , body]) => [key, h('section', { class: 'gg-panel', dataset: { panel: key } }, body)]));
     const nav = h('nav', { class: 'gg-tabs', role: 'tablist' }, tabs.map(([key, label]) =>
         h('button', { type: 'button', role: 'tab', dataset: { tab: key }, onclick: () => show(key) }, label)));
@@ -269,13 +232,9 @@ export function createGuide() {
             localStorage.setItem(KEY, '1');
         } catch { /* stockage indisponible */ }
     }
-    let waiting = [];
     function close() {
         modal.hidden = true;
-        waiting.splice(0).forEach(resolve => resolve());
     }
-    // Résolue quand le guide est fermé (tout de suite s'il ne l'est pas) : l'accueil du Gardien attend que l'on ait lu.
-    const closed = () => (modal.hidden ? Promise.resolve() : new Promise(resolve => waiting.push(resolve)));
 
     const button = Object.assign(document.createElement('button'), { type: 'button', className: 'menuBtn', id: 'guideButton', title: t('guide.name') });
     document.getElementById('profileButton')?.before(button);
@@ -295,5 +254,5 @@ export function createGuide() {
         const guest = typeof guestUser !== 'undefined' && guestUser;
         if ((guest || !seen) && !navigator.webdriver) open();
     }
-    return { open, welcome, closed };
+    return { open, welcome };
 }

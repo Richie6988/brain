@@ -1,14 +1,12 @@
-// Boutons du compte administrateur : « Console IA » (ancien Nod-Z Data) et « Utilisateurs » (ancien Nod-Z Users).
-// Les consoles sont dans toolbox/static/gardien/admin.js ; elles s'ouvrent sur l'événement « nodz-admin ».
+// Bouton « Utilisateurs » du compte administrateur (ancien Nod-Z Users). La console est dans
+// toolbox/static/gardien/admin.js ; elle s'ouvre sur l'événement « nodz-admin ».
 function administration() {
-    [['statsButton', 'console', 'Console IA'], ['usersButton', 'users', 'Utilisateurs']].forEach(([id, panel, label]) => {
-        const button = document.createElement('button');
-        button.id = id;
-        button.classList.add('menuBtn');
-        button.onclick = () => document.dispatchEvent(new CustomEvent('nodz-admin', { detail: panel }));
-        document.getElementById('button-container').appendChild(button);
-        setTimeout(() => createTooltip(id, label), 100);
-    });
+    const button = document.createElement('button');
+    button.id = 'usersButton';
+    button.classList.add('menuBtn');
+    button.onclick = () => document.dispatchEvent(new CustomEvent('nodz-admin'));
+    document.getElementById('button-container').appendChild(button);
+    setTimeout(() => createTooltip('usersButton', 'Utilisateurs'), 100);
 }
 
 // Univers d'un autre compte, en lecture (save() ne fait rien tant que admin est vrai).

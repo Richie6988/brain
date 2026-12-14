@@ -1,8 +1,8 @@
-// Physique des nodes posés par l'IA : ils se repoussent comme des charges (loi en 1/d², de Coulomb), leurs liens les
-// retiennent comme des ressorts (Hooke), un léger rappel les garde près de l'endroit où ils sont nés, et l'amortissement
-// les pose. On les voit glisser, s'écarter, rebondir un peu puis se poser. Les nodes déjà là (ceux de l'humain) ne
-// bougent pas mais repoussent ; un node verrouillé, sélectionné ou tenu à la souris ne bouge pas non plus. Une fois
-// posés, les nodes sont sauvegardés, dans la même transaction Ctrl+Z que la demande qui les a créés.
+// Physique de la Répulsion (barre Configs) : les nodes se repoussent comme des charges (loi en 1/d², de Coulomb), leurs
+// liens les retiennent comme des ressorts (Hooke), un léger rappel les ramène vers le centre de la zone, et
+// l'amortissement les pose. On les voit glisser, s'écarter, rebondir un peu puis se poser. Les autres nodes ne bougent
+// pas mais repoussent ; un node verrouillé ou tenu à la souris ne bouge pas non plus. Une fois posés, les nodes sont
+// sauvegardés, en une seule transaction Ctrl+Z.
 
 import { dragging } from './gesture.js';
 
@@ -12,14 +12,13 @@ const SPRING = 0.03;     // raideur des liens
 const REST = 140;        // longueur au repos d'un lien, bord à bord
 const CONTACT = 50;      // écart bord à bord sous lequel deux nodes se poussent franchement (ils se touchent)
 const FIRM = 0.35;       // raideur de ce contact
-const TETHER = 0.012;    // rappel vers le lieu de naissance
 const DAMPING = 0.82;    // vitesse gardée d'une image à l'autre
 const MAX_SPEED = 30;
 const CALM = 0.08;       // vitesse sous laquelle un node est posé
 const QUIET = 20;        // images calmes d'affilée avant la fin
 const LONGEST = 9000;    // ms au plus après la dernière naissance
 const BURST = 3;         // Répulsion : rayon de l'éclatement, en rayons de node par racine du nombre de nodes
-const GATHER = 0.004;    // Répulsion : rappel vers le centre de la zone, plus doux que TETHER
+const GATHER = 0.004;    // rappel vers le centre de la zone
 
 const radius = node => parseFloat(node.children[1]?.getAttribute('r')) || 60;
 const place = node => ({ x: parseFloat(node.getAttribute('x')), y: parseFloat(node.getAttribute('y')) });
@@ -40,18 +39,17 @@ export function createPhysics({ timeline }) {
 
     function add(node, body = {}) {
         if (!node || bodies.has(node.id)) return;
-        bodies.set(node.id, { node, vx: 0, vy: 0, home: place(node), tether: TETHER, ...body });
+        bodies.set(node.id, { node, ...body });
         born = performance.now();
         calm = 0;
         if (!frame) {
-            timeline.begin();  // les positions finales rejoignent la demande : un seul Ctrl+Z
+            timeline.begin();  // les positions finales : un seul Ctrl+Z
             frame = requestAnimationFrame(step);
         }
     }
 
-    // Répulsion (barre Configs) : les nodes partent en éclats dans des directions tirées au hasard, loin du centre, ce qui
-    // défait les liens croisés ; puis les liens les ramènent vers leurs voisins et un rappel doux vers le centre regroupe.
-    // Ils restent sélectionnés et bougent quand même (un node sélectionné est sinon tenu).
+    // Les nodes partent en éclats dans des directions tirées au hasard, loin du centre, ce qui défait les liens croisés ;
+    // puis les liens les ramènent vers leurs voisins et un rappel doux vers le centre regroupe. Ils restent sélectionnés.
     function arrange(nodes) {
         if (!nodes.length) return;
         const spots = nodes.map(place);
@@ -61,12 +59,12 @@ export function createPhysics({ timeline }) {
             const angle = Math.random() * 2 * Math.PI, far = span * (0.6 + 0.4 * Math.random());
             const x = center.x + far * Math.cos(angle), y = center.y + far * Math.sin(angle);
             // Vitesse qui, amortie image après image, porte le node jusqu'à son éclat.
-            add(node, { vx: (x - spots[i].x) * (1 - DAMPING), vy: (y - spots[i].y) * (1 - DAMPING), home: center, tether: GATHER, burst: true, free: true });
+            add(node, { vx: (x - spots[i].x) * (1 - DAMPING), vy: (y - spots[i].y) * (1 - DAMPING), home: center, tether: GATHER, burst: true });
         });
     }
 
-    function held(node, body) {
-        return node.getAttribute('lock') === '1' || (!body.free && selectedNodes.includes(node)) || dragging() || isLoading || quantum;
+    function held(node) {
+        return node.getAttribute('lock') === '1' || dragging() || isLoading || quantum;
     }
 
     function step() {
@@ -76,7 +74,7 @@ export function createPhysics({ timeline }) {
         bodies.forEach((body, id) => {
             const { node } = body;
             if (!node.isConnected) return bodies.delete(id);
-            if (held(node, body)) {
+            if (held(node)) {
                 body.vx = body.vy = 0;
                 return;
             }
@@ -134,7 +132,7 @@ export function createPhysics({ timeline }) {
         settle();
     }
 
-    // Posés : chaque node sauvegardé à sa place finale, puis la transaction de la demande peut se fermer.
+    // Posés : chaque node sauvegardé à sa place finale, puis la transaction se ferme.
     function settle() {
         frame = 0;
         bodies.forEach(({ node }) => { if (node.isConnected) save(node); });
@@ -142,5 +140,5 @@ export function createPhysics({ timeline }) {
         timeline.end();
     }
 
-    return { add, arrange };
+    return { arrange };
 }

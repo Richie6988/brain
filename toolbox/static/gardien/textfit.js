@@ -97,7 +97,7 @@ export function createTextFit() {
         done.set(node, key(node));
         if (grown && keep && !node.contains(document.activeElement)) save(node);  // en frappe : Nodz enregistre à la pause
     }
-    // Chargements, Gardien, collages, polices : un tour régulier, seulement les nodes qui ont changé ; parmi eux, seuls
+    // Chargements, salons, collages, polices : un tour régulier, seulement les nodes qui ont changé ; parmi eux, seuls
     // ceux qui débordent se mesurent en détail.
     setInterval(() => {
         if (typeof isLoading === 'undefined' || isLoading || typeof universe === 'undefined') return;

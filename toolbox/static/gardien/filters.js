@@ -1,9 +1,9 @@
-// Sélecteur de contexte, au-dessus du dock : choisir des nodes de toutes les dimensions pour les joindre au Gardien.
-// Recherche par mot-clé, auteurs à cocher (IA, utilisateurs), période au double curseur (de « toujours » à
-// « maintenant », sur la création ou la dernière modification) et ordre. Les nodes gardés s'affichent en colonnes, une
-// par dimension : une case par node, une case par dimension pour tout prendre ; le compteur donne les nodes, leurs
-// dimensions et une estimation des jetons envoyés au modèle. Cliquer un texte y voyage. Pendant qu'il est ouvert, la
-// dimension à l'écran estompe les nodes écartés et allume les nodes cochés (classes CSS, rien n'est modifié dans Nodz).
+// Filtres, au-dessus du dock : retrouver et cocher des nodes de toutes les dimensions (pour l'export).
+// Recherche par mot-clé, période au double curseur (de « toujours » à « maintenant », sur la création ou la dernière
+// modification) et ordre. Les nodes gardés s'affichent en colonnes, une par dimension : une case par node, une case par
+// dimension pour tout prendre ; le compteur donne les nodes et leurs dimensions. Cliquer un texte y voyage. Pendant
+// qu'il est ouvert, la dimension à l'écran estompe les nodes écartés et allume les nodes cochés (classes CSS, rien n'est
+// modifié dans Nodz).
 
 import { api } from './api.js';
 import { describe } from './dataset.js';
@@ -11,16 +11,13 @@ import { locale, t } from './i18n.js';
 
 const STEPS = 1000;  // crans du double curseur
 const SHOWN = 40;  // nodes affichés par dimension (les plus récents d'abord, selon l'ordre)
-const CHARS_PER_TOKEN = 3.5;
 const fold = text => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-export function createFilters({ onAttach = () => {} } = {}) {
-    const state = { text: '', off: new Set(), lo: 0, hi: STEPS, basis: 'modified', order: -1 };
-    let nodes = {};  // N-12 → {origin, created, modified, layer, text} (serveur, toutes les dimensions)
-    let authors = [{ key: 'ai', label: t('fx.ai') }, { key: 'me', label: t('fx.me') }];
+export function createFilters() {
+    const state = { text: '', lo: 0, hi: STEPS, basis: 'modified', order: -1 };
+    let nodes = {};  // N-12 → {created, modified, layer, text} (serveur, toutes les dimensions)
     let names = {};  // numéro de dimension → nom
-    const local = new Map();  // marques posées depuis le chargement, avant la prochaine lecture
-    const picked = new Set();  // nodes cochés pour le contexte
+    const picked = new Set();  // nodes cochés (export)
     const listeners = [];
     let fetched = 0;
     let open = false;
@@ -42,24 +39,6 @@ export function createFilters({ onAttach = () => {} } = {}) {
         if (type === 'keydown' && event.key === 'Escape') toggle(false);
     }));
 
-    // Auteurs : liste à cocher (le dernier coché reste)
-    const menu = make('div', { className: 'gx-pop', hidden: true });
-    const who = chip(`${t('fx.authors')} ▾`, () => { period.hidden = true; menu.hidden = !menu.hidden; }, { className: 'gx-drop' });
-    function renderAuthors() {
-        menu.replaceChildren(...authors.map(({ key, label }) => {
-            const box = make('input', { type: 'checkbox', checked: !state.off.has(key) });
-            box.disabled = !state.off.has(key) && state.off.size === authors.length - 1;
-            box.addEventListener('change', () => {
-                if (box.checked) state.off.delete(key); else state.off.add(key);
-                renderAuthors();
-                update();
-            });
-            return make('label', {}, box, ` ${label}`);
-        }));
-        who.textContent = `${state.off.size ? authors.filter(a => !state.off.has(a.key)).map(a => a.label).join(', ') : t('fx.authors')} ▾`;
-        who.classList.toggle('on', state.off.size > 0);
-    }
-
     // Période : double curseur (échelle resserrée vers le présent) et base créés / modifiés
     const lo = make('input', { type: 'range', min: 0, max: STEPS, value: 0, className: 'lo' });
     const hi = make('input', { type: 'range', min: 0, max: STEPS, value: STEPS, className: 'hi' });
@@ -73,30 +52,27 @@ export function createFilters({ onAttach = () => {} } = {}) {
         state.hi = Number(hi.value);
         update();
     }));
-    const when = chip(`${t('fx.period')} ▾`, () => { menu.hidden = true; period.hidden = !period.hidden; }, { className: 'gx-drop' });
+    const when = chip(`${t('fx.period')} ▾`, () => { period.hidden = !period.hidden; }, { className: 'gx-drop' });
     const order = chip(t('fx.recent'), () => { state.order = -state.order; update(); }, { className: 'gx-order', title: t('fx.orderTitle') });
     const close = chip('×', () => toggle(false), { className: 'gx-close', title: t('fx.close') });
-    const head = make('div', { className: 'gx-head' }, search, make('span', { className: 'gx-wrap' }, who, menu),
-        make('span', { className: 'gx-wrap' }, when, period), order, close);
+    const head = make('div', { className: 'gx-head' }, search, make('span', { className: 'gx-wrap' }, when, period), order, close);
 
     const columns = make('div', { className: 'gx-cols' });
     const count = make('span', { className: 'gx-count' });
     const all = chip(t('fx.all'), () => { walk().forEach(hit => picked.add(hit.id)); render(); }, { title: t('fx.allTitle') });
     const none = chip(t('fx.none'), () => { picked.clear(); render(); });
-    const join = chip(t('fx.join'), () => attach(), { className: 'gx-join' });
-    panel.append(head, columns, make('div', { className: 'gx-foot' }, count, all, none, join));
+    panel.append(head, columns, make('div', { className: 'gx-foot' }, count, all, none));
     document.body.append(panel);
     document.addEventListener('mousedown', event => {
-        if (!menu.contains(event.target) && event.target !== who) menu.hidden = true;
         if (!period.contains(event.target) && event.target !== when) period.hidden = true;
-        // Un clic hors du panneau le ferme ; les nodes cochés partent au Gardien, sans passer par « Joindre ».
-        if (open && !panel.contains(event.target) && !button.contains(event.target)) finish();
+        // Un clic hors du panneau le ferme ; les nodes cochés le restent (export).
+        if (open && !panel.contains(event.target) && !button.contains(event.target)) toggle(false);
     }, true);
 
     // Bouton « Filtres » du dock, à côté de la recherche
     const button = make('button', { type: 'button', id: 'gardien-context-button', className: 'menuBtn', title: t('fx.filters') });
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg>';  // entonnoir
-    button.addEventListener('click', () => (open ? finish() : toggle(true)));
+    button.addEventListener('click', () => toggle());
     document.getElementById('nextsearch')?.after(button);
 
     function toggle(on = !open) {
@@ -108,7 +84,7 @@ export function createFilters({ onAttach = () => {} } = {}) {
             refresh();
             search.focus();
         } else {
-            menu.hidden = period.hidden = true;
+            period.hidden = true;
         }
         apply();
     }
@@ -127,16 +103,13 @@ export function createFilters({ onAttach = () => {} } = {}) {
         return new Date(seconds * 1000).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
     };
     const ranged = () => state.lo > 0 || state.hi < STEPS;
-    const active = () => !!state.text || state.off.size > 0 || ranged();
+    const active = () => !!state.text || ranged();
 
     // Un node (id, texte) passe-t-il les filtres ? Aussi pour la vue de côté.
     function keeps(id, text) {
         if (state.text && !fold(text).includes(state.text)) return false;
-        const info = nodes[id];
-        const origin = local.get(id) || info?.origin || 'user';
-        if (state.off.has(origin === 'ai' ? 'ai' : 'me')) return false;
         if (!ranged()) return true;
-        const date = info?.[state.basis] ?? now();  // node nouveau : il vient d'être créé et modifié
+        const date = nodes[id]?.[state.basis] ?? now();  // node nouveau : il vient d'être créé et modifié
         return date >= at(state.lo) - 1 && date <= at(state.hi) + 1;
     }
     const liveText = node => node.children[0]?.children[0]?.innerText || '';
@@ -191,40 +164,24 @@ export function createFilters({ onAttach = () => {} } = {}) {
         }) : [make('p', { className: 'gx-empty', textContent: t('fx.noMatch') })]));
         const chosen = [...picked];
         const dims = new Set(chosen.map(id => layerOf(id)));
-        const chars = chosen.reduce((sum, id) => sum + textOf(id).length + 40, 0);  // + l'objet autour du texte
-        count.textContent = chosen.length ? t('fx.chosen', { n: chosen.length, s: chosen.length > 1 ? 's' : '', dims: dims.size, tokens: Math.round(chars / CHARS_PER_TOKEN) })
+        count.textContent = chosen.length ? t('fx.picked', { n: chosen.length, s: chosen.length > 1 ? 's' : '', dims: dims.size })
             : t(list.length > 1 ? 'fx.foundN' : 'fx.found1', { n: list.length });
-        join.disabled = !chosen.length;
         highlight();
     }
     const layerOf = id => (document.getElementById(id) ? Number(layerNumber) : Number(nodes[id]?.layer));
     const textOf = id => { const node = document.getElementById(id); return node ? liveText(node) : nodes[id]?.text || ''; };
 
-    // Fermer en gardant la sélection en cours : jointe au Gardien s'il y en a une (× et Échap ferment sans joindre).
-    function finish() {
-        if (picked.size) attach();
-        else toggle(false);
-    }
-
     // Export (bouton Importer / Exporter du dock) : les nodes cochés, sinon ceux que les filtres gardent ; dimension,
-    // texte, auteur, dates, et pour la dimension à l'écran aussi type, couleur, position, rappel, liens.
+    // texte, dates, et pour la dimension à l'écran aussi type, couleur, position, rappel, liens.
     function exportRows() {
         const ids = picked.size ? [...picked] : walk().map(hit => hit.id);
         const day = seconds => (seconds ? new Date(seconds * 1000).toISOString().slice(0, 16).replace('T', ' ') : '');
         const rows = ids.map(id => {
             const info = nodes[id] || {}, node = document.getElementById(id), layer = layerOf(id);
             return { ...(node ? describe(node) : { id, texte: textOf(id).trim() }), dimension: names[layer] || layer,
-                auteur: (local.get(id) || info.origin) === 'ai' ? 'IA' : 'humain', 'créé': day(info.created), 'modifié': day(info.modified) };
+                'créé': day(info.created), 'modifié': day(info.modified) };
         });
         return rows;
-    }
-
-    function attach() {
-        const items = [...picked].map(id => ({ id, text: textOf(id).trim(), layer: layerOf(id) }));
-        if (!items.length) return;
-        onAttach(items);
-        picked.clear();
-        toggle(false);
     }
 
     // Dans la dimension à l'écran : nodes écartés estompés, nodes cochés allumés (seulement panneau ouvert).
@@ -249,12 +206,9 @@ export function createFilters({ onAttach = () => {} } = {}) {
     async function refresh() {
         fetched = Date.now();
         try {
-            const data = await api.request('GET', 'toolbox/marks');
+            const data = await api.request('GET', 'toolbox/nodes');
             nodes = data.nodes;
-            authors = (data.authors || authors).map(a => (a.key === 'ai' ? { ...a, label: t('fx.ai') } : a));
             names = data.layers || names;
-            local.clear();
-            renderAuthors();
         } catch { /* hors ligne : on garde la dernière lecture */ }
         apply();
     }
@@ -278,7 +232,6 @@ export function createFilters({ onAttach = () => {} } = {}) {
         requestAnimationFrame(() => { pending = false; apply(); });
     }).observe(typeof universe !== 'undefined' ? universe : document.body, { childList: true, subtree: true });
 
-    renderAuthors();
     update();
     return {
         // Vue de côté : même filtre sur ses répliques, réappliqué à chaque changement (onChange).
@@ -288,16 +241,5 @@ export function createFilters({ onAttach = () => {} } = {}) {
         keeps,
         onChange: listener => listeners.push(listener),
         toggle,
-        // Marque des nodes (message au Gardien, création de l'IA) côté serveur et tout de suite dans les filtres.
-        mark(ids, origin) {
-            ids = ids.filter(Boolean);
-            if (!ids.length) return;
-            ids.forEach(id => {  // un message au Gardien reste un message
-                const message = local.get(id) === 'message' || nodes[id]?.origin === 'message';
-                local.set(id, message ? 'message' : origin);
-            });
-            if (open) apply();
-            api.request('POST', 'toolbox/marks', { nodes: ids, origin }).catch(() => {});
-        },
     };
 }

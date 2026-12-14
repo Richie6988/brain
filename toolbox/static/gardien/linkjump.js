@@ -79,7 +79,7 @@ export function createLinkJump() {
     document.addEventListener('mousemove', event => {
         if (!pending) pending = requestAnimationFrame(() => update(event));
     }, true);
-    // La vue bouge sans la souris (Tab, voyage, caméra du Gardien, molette) : à chaque image, la flèche affichée est
+    // La vue bouge sans la souris (Tab, voyage, visite, molette) : à chaque image, la flèche affichée est
     // revérifiée sous la souris ; plus de lien dessous, elle disparaît (avant, elle restait sur le vide).
     (function follow() {
         if (!button.hidden && mouse) {

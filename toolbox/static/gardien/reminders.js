@@ -1,5 +1,4 @@
-// Rappels : une date posée sur un node (calendrier de Nodz, panneau ci-dessous, ou le Gardien : op remind). Trois
-// choses autour :
+// Rappels : une date posée sur un node (calendrier de Nodz ou panneau ci-dessous). Trois choses autour :
 // - compte à rebours : un badge au-dessus de chaque node à rappel de la dimension ouverte (« dans 2 h », « J-3 »), qui
 //   pulse dans la dernière heure et passe au rouge à l'échéance ;
 // - notification à l'échéance, page ouverte : une carte (Aller, +10 min, Fait), un carillon, et la notification du
@@ -10,7 +9,7 @@
 // toolbox/reminders lit et écrit la base.
 
 import { api } from './api.js';
-import { h } from './library.js';
+import { h } from './frames.js';
 import { locale, t } from './i18n.js';
 
 const TICK = 15000;        // ms entre deux vérifications des échéances
@@ -91,14 +90,6 @@ export function createReminders({ bridge, say, sfx }) {
         await refresh();
     }
     const go = item => bridge.perform({ op: 'goto', ref: item.id, layer: item.layer }).catch(() => say(`${item.id} n'existe plus`, 'error'));
-
-    // Op du Gardien : sur un node de la page, la page pose le rappel ; écrit en base (autre dimension), elle relit.
-    bridge.define('remind', async ({ ref, at, stored }) => {
-        if (stored) return refresh();
-        const node = document.getElementById(bridge.idOf(ref));
-        if (!node) throw new Error(`remind : ${ref} n'est pas dans cette dimension`);
-        return set({ id: node.id, layer: current() }, at ? fromIso(at) : null);
-    });
 
     // --- Compte à rebours sur les nodes de la dimension ouverte.
     const badges = h('div', { id: 'gardien-countdowns', 'aria-hidden': 'true' });
@@ -226,7 +217,7 @@ export function createReminders({ bridge, say, sfx }) {
         later = setTimeout(() => refresh().then(check), 400);
     });
 
-    setInterval(() => refresh().then(check), 5 * 60e3);  // rappels posés ailleurs (autre onglet, Gardien en tâche de fond)
+    setInterval(() => refresh().then(check), 5 * 60e3);  // rappels posés ailleurs (autre onglet, autre appareil)
     setInterval(check, TICK);
     setInterval(paint, 30e3);  // les comptes à rebours avancent
     return {

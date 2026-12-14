@@ -238,7 +238,6 @@
         <nav class="pf-tabs">
             <button type="button" data-tab="compte" class="active" data-i18n="pf.account">Compte</button>
             <button type="button" data-tab="activite" data-i18n="pf.activity">Activité</button>
-            <button type="button" data-tab="premium">Premium</button>
             <button type="button" data-tab="avis" data-i18n="pf.feedback">Ton avis</button>
         </nav>
         <p id="pf-notice" class="pf-notice" hidden></p>
@@ -265,10 +264,6 @@
                 <label class="field-label field1" data-i18n="pf.since">Membre depuis</label>
                 <span id="profile_joined_date" class="field-value field2">Today?</span>
             </div>
-            <div class="field-container" data-field="CurrentPlan">
-                <label class="field-label field1" data-i18n="pf.plan">Offre</label>
-                <span id="profile_plan" class="field-value field2">Free</span>
-            </div>
             <div class="field-container" data-field="language">
                 <label class="field-label field1">Langue / Language</label>
                 <span id="pf-lang" class="field-value field2"></span>
@@ -290,7 +285,7 @@
             <label class="field-label" style="position:relative;" data-i18n="pf.referrals">Parrainages</label>
             <span id="referrerKPI" class="message">0</span>
             <div style="text-align: center; margin-top: 30px; display: flex; align-items: center; margin-bottom: 20px;">
-                <p data-i18n="pf.referralRule">Chaque ami qui crée son compte avec ton lien t'offre 1 mois de Premium (jusqu'à 12 mois d'avance).</p>
+                <p data-i18n="pf.referralRule">Chaque ami qui crée son compte avec ton lien compte ici comme parrainage.</p>
                 <button id="copyButton" 
                         class="submit-button" data-i18n="room.copy">
                     Copier le lien
@@ -300,27 +295,7 @@
         </div>
 
 
-        <!-- Subscription Section -->
         <div class="subscription">                         
-            <!-- Premium : le compte gratuit et ses plafonds (toolbox/quota.py), l'offre et son paiement Stripe (toolbox/premium.py) -->
-            <div class="pf-premium" data-pf-tab="premium">
-                <div class="pf-plan">
-                    <h4 data-i18n="pf.free">Gratuit</h4>
-                    <p data-i18n="pf.freeText">5 dimensions et 100 nodes, ta dimension Gardien en plus. Le Gardien pense avec ton IA par API (ta clé).</p>
-                    <div class="pf-meter"><span>Nodes</span><i><b id="pf-q-nodes"></b></i><em id="pf-q-nodes-n">…</em></div>
-                    <div class="pf-meter"><span>Dimensions</span><i><b id="pf-q-dims"></b></i><em id="pf-q-dims-n">…</em></div>
-                </div>
-                <div class="pf-plan pf-plan-premium">
-                    <h4>Premium <small id="pf-price"></small></h4>
-                    <ul>
-                        <li data-i18n="quota.perk1">Nodes et dimensions illimités</li>
-                        <li data-i18n="quota.perk2">Gardien propulsé par l'IA du serveur, sans clé ni réglage</li>
-                        <li data-i18n="quota.perk3">Salons collaboratifs : invite qui tu veux à créer avec toi</li>
-                    </ul>
-                    <p class="pf-why" data-i18n="pf.why">Ton abonnement fait vivre l'hébergement de l'IA sur ce serveur. Résiliable à tout moment.</p>
-                    <button type="button" id="pf-premium-go" class="submit-button" data-i18n="quota.go">Passer Premium</button>
-                </div>
-            </div>
              <!-- Contact Section -->
              <h3 class="section-title" data-pf-tab="avis" data-i18n="pf.feedback">Ton avis</h3>
             <div class="subscription" data-pf-tab="avis" style="display: flex; align-items: center;">    
@@ -530,12 +505,6 @@
                 target = document.getElementById('profile_joined_date');
                 date_joined = date_joined.split(' ')[0];
                 target.textContent = date_joined;
-                target = document.getElementById('profile_plan');
-                if(premium === false) {
-                    target.textContent = nodzT('pf.free');
-                } else {
-                    target.textContent = 'Premium';
-                }
                 target = document.getElementById('nodesKPI');
                 target.textContent = nodes;
                 document.querySelector('#profile .user-stats').classList.toggle('pf-empty', !Number(nodes));  // pas de graphique vide
@@ -576,9 +545,6 @@
                     return row;
                 }));
                 document.getElementById('referrerKPI').textContent = p.referrals || 0;
-                if (p.premium_until && premium !== false) {
-                    document.getElementById('profile_plan').textContent = nodzT('pf.offeredUntil', { date: p.premium_until });
-                }
             }).catch(error => {
                 console.error('There was a problem with getting profile:', error);
             });
@@ -901,41 +867,6 @@
                 }
             }
 
-        });
-
-
-        ////////////////////////////////// PREMIUM //////////////////////////////////
-
-        // Onglet Premium : jauges du compte gratuit, prix, et le bouton vers Stripe (paiement, ou gestion de l'abonnement).
-        async function pfPremium() {
-            const get = path => fetch('/api/v1/toolbox/' + path).then(r => r.json());
-            const [quota, offer] = await Promise.all([get('quota'), get('premium')]).catch(() => [null, null]);
-            if (!quota || !offer) return;
-            const meter = (id, used, max) => {
-                document.getElementById(id).style.width = Math.min(100, (100 * used) / max) + '%';
-                document.getElementById(id + '-n').textContent = quota.limited ? used + ' / ' + max : used + ' · ' + nodzT('pf.unlimited');
-            };
-            meter('pf-q-nodes', quota.nodes, quota.max_nodes);
-            meter('pf-q-dims', quota.dimensions, quota.max_dimensions);
-            document.getElementById('pf-price').textContent = offer.price || '';
-            const go = document.getElementById('pf-premium-go');
-            go.textContent = offer.active ? nodzT('pf.manage') : nodzT('quota.go');
-            go.dataset.action = offer.active ? 'portal' : 'checkout';
-            document.querySelector('#profile .pf-plan-premium').classList.toggle('on', !!offer.active);
-        }
-        document.querySelector('#profile .pf-tabs button[data-tab="premium"]').addEventListener('click', pfPremium);
-        document.getElementById('pf-premium-go').addEventListener('click', async () => {
-            const go = document.getElementById('pf-premium-go');
-            go.disabled = true;
-            try {
-                const response = await fetch('/api/v1/toolbox/premium/' + (go.dataset.action || 'checkout'), {
-                    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('nodz_csrftoken') }, body: '{}' });
-                const data = await response.json();
-                if (data.url) location.href = data.url;
-                else pfNotice('Premium : ' + (data.error || nodzT('pf.unavailable')), true);
-            } finally {
-                go.disabled = false;
-            }
         });
 
 

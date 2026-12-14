@@ -1,8 +1,8 @@
 // Historique universel de /universe : Ctrl+Z annule, Ctrl+Y (ou Ctrl+Maj+Z) rétablit, quel que soit l'auteur du
-// geste (souris, clavier, Gardien). Tout changement de node passe par save() de Nodz, toute création par
+// geste (souris, clavier, barre du node). Tout changement de node passe par save() de Nodz, toute création par
 // createNode, toute suppression par deleteNode / deleteLink / deleteTemplates, toute liaison par createLink : on
 // les enveloppe pour noter, par node, l'état d'avant et l'état d'après. Les notes d'un même geste (300 ms) ou
-// d'une même demande au Gardien forment une transaction, qu'un Ctrl+Z défait d'un coup.
+// d'une même opération (coupe, Répulsion) forment une transaction, qu'un Ctrl+Z défait d'un coup.
 // Dans un texte en cours de frappe, Ctrl+Z reste celui du navigateur.
 
 const FIELDS = ['x', 'y', 'type', 'color', 'shape', 'ratio', 'layer', 'textcontent', 'imagecontent', 'canvascontent',
@@ -229,7 +229,7 @@ export function createHistory({ onGesture = () => {} } = {}) {  // onGesture(gen
     return {
         undo,
         redo,
-        // Une demande au Gardien : tout ce qu'il pose jusqu'à end() s'annule d'un seul Ctrl+Z.
+        // Une opération en plusieurs gestes (coupe, Répulsion) : tout jusqu'à end() s'annule d'un seul Ctrl+Z.
         begin() {
             close();
             open = null;

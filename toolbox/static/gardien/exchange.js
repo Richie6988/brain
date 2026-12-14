@@ -10,7 +10,7 @@ import { FORMATS, forest } from './branches.js';
 import { describe, download, stamp, toCsv } from './dataset.js';
 import { t } from './i18n.js';
 
-const SCOPES = [['selection', t('pill.pick')], ['dimension', t('xx.dimension')], ['filters', t('fx.filters')]];
+const SCOPES = [['selection', t('xx.selection')], ['dimension', t('xx.dimension')], ['filters', t('fx.filters')]];
 
 export function createExchange({ dataset, filters }) {
     let scope = 'dimension', bypass = false;

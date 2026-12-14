@@ -64,7 +64,7 @@ const drawing = value => {
     }
 };
 
-export function createRoom({ bridge, say, onPremiumOnly = () => {} }) {
+export function createRoom({ bridge, say }) {
     let socket = null, me = null, room = null, role = null, applying = 0, layer = null, following = null, moving = false;
     // Mon pseudo et mon avatar : choisis une fois, gardés dans ce navigateur (vide : le nom du compte).
     let profile = { name: '', avatar: Object.keys(AVATARS)[Math.floor(Math.random() * 8)] };
@@ -79,7 +79,7 @@ export function createRoom({ bridge, say, onPremiumOnly = () => {} }) {
     const byId = id => document.getElementById(id);
     const send = message => { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message)); };
 
-    // --- relais des sauvegardes de Nodz ; un invité n'écrit rien sur le serveur (seuls le Gardien et la déconnexion passent)
+    // --- relais des sauvegardes de Nodz ; un invité n'écrit rien sur le serveur (seuls l'API et la déconnexion passent)
     const nativeFetch = window.fetch;
     window.fetch = (url, options = {}) => {
         if (!socket && role !== 'member') return nativeFetch(url, options);
@@ -508,7 +508,6 @@ export function createRoom({ bridge, say, onPremiumOnly = () => {} }) {
             connect(room.token);
             render();
         } catch (error) {
-            if (/Premium/.test(error.message)) return onPremiumOnly();  // ouvrir un salon : Premium (le rejoindre reste libre)
             say(`${t('room.title')} : ${error.message}`, 'error');
         }
     });
