@@ -1,4 +1,6 @@
+import os
 from io import StringIO
+from unittest import mock
 
 from django.core.management import call_command
 from django.test import TestCase, override_settings
@@ -114,3 +116,31 @@ class PrivateModeTests(TestCase):
         self.assertContains(self.client.get('/universe'), 'data-private=""')
         self.assertContains(self.client.get('/login/'), 'id="registerForm"')
         self.assertEqual(self.client.get('/guest/').status_code, 200)
+
+
+@mock.patch.dict(os.environ, {'NODZ_LOCAL_EMAIL': 'moi@nodz.local'})
+class AutoLoginTests(TestCase):
+    """NODZ_AUTOLOGIN=1 (PC, deploy/local.sh) : le poste lui-même entre sans connexion sur le compte local."""
+
+    def setUp(self):
+        self.user = NodzUser.objects.create_user(email='moi@nodz.local', password='x')
+
+    def logged(self, **meta):
+        self.client.get('/universe', **meta)
+        return self.client.session.get('_auth_user_id') == str(self.user.id)
+
+    @override_settings(NODZ_AUTOLOGIN=True)
+    def test_local_request_is_logged_in(self):
+        response = self.client.get('/universe')
+        self.assertContains(response, 'data-auto="1"')
+        self.assertContains(response, 'data-resume="1"')
+        self.assertTrue(self.logged())
+
+    @override_settings(NODZ_AUTOLOGIN=True)
+    def test_never_from_elsewhere_or_behind_a_proxy(self):
+        self.assertFalse(self.logged(REMOTE_ADDR='192.168.1.20'))
+        self.assertFalse(self.logged(HTTP_X_FORWARDED_FOR='203.0.113.5'))
+
+    def test_off_by_default(self):
+        self.assertContains(self.client.get('/universe'), 'data-auto=""')
+        self.assertFalse(self.logged())

@@ -3,7 +3,8 @@
 #   ./deploy/local.sh            installe ou met à jour, puis lance http://127.0.0.1:8000/universe
 #   ./deploy/local.sh --no-run   installe ou met à jour sans lancer
 # Relançable sans risque : le .env, la base (db.sqlite3) et les fichiers (nodzapp/media) sont gardés.
-# Premier passage : affiche l'adresse et le mot de passe du compte (NODZ_LOCAL_EMAIL=... pour choisir l'adresse).
+# Pas d'écran de connexion : la page ouvre directement le compte local (NODZ_LOCAL_EMAIL=... au premier passage pour
+# choisir son adresse). Le mot de passe affiché au premier passage ne sert que si NODZ_AUTOLOGIN est retiré du .env.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -28,10 +29,13 @@ DJANGO_SECRET_KEY=$SECRET
 DJANGO_DEBUG=1
 DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
 NODZ_PRIVATE=1
+NODZ_AUTOLOGIN=1
 NODZ_LOCAL_EMAIL=${NODZ_LOCAL_EMAIL:-local@nodz.local}
 EOF
     chmod 600 .env
 fi
+# Ouvert sans connexion sur ce PC (ajouté aussi à un .env plus ancien).
+grep -q '^NODZ_AUTOLOGIN=' .env || echo 'NODZ_AUTOLOGIN=1' >> .env
 
 .venv/bin/python manage.py migrate --noinput -v0
 .venv/bin/python manage.py collectstatic --noinput -v0

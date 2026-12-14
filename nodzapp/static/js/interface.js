@@ -815,7 +815,7 @@ function login() {
         resume = sessionStorage.getItem('nodz-resume') === '1';
         sessionStorage.removeItem('nodz-resume');
     } catch (error) { /* storage unavailable: the panel */ }
-    if (log.dataset.resume && resume && !isLoggedIn) {
+    if (log.dataset.resume && (resume || log.dataset.auto) && !isLoggedIn) {  // auto : Nodz local, sans connexion
         log.dataset.resume = '';
         if (log.dataset.guest) {
             guestUser = true;

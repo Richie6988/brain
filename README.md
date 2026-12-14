@@ -11,8 +11,9 @@ Usage personnel sur Linux, en une commande depuis la racine du dépôt :
 ./deploy/local.sh
 ```
 
-Le script crée `.venv` et `.env` (Nodz privé, `NODZ_PRIVATE=1`), migre, crée ton compte (adresse et mot de passe
-affichés au premier passage) et lance http://127.0.0.1:8000/universe. Relançable pour mettre à jour. Installation à la
+Le script crée `.venv` et `.env` (Nodz privé, `NODZ_PRIVATE=1`), migre, crée ton compte et lance
+http://127.0.0.1:8000/universe, qui s'ouvre directement sur ton univers, sans écran de connexion (`NODZ_AUTOLOGIN=1`,
+depuis ce PC seulement). Relançable pour mettre à jour. Installation à la
 main, pour développer :
 
 Prérequis : Python 3.12 ou plus (le code utilise des f-strings imbriquées, PEP 701).

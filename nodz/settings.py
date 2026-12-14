@@ -40,6 +40,10 @@ ALLOWED_HOSTS = [h for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(','
 FORCE_SCRIPT_NAME = os.environ.get('NODZ_URL_PREFIX', '').rstrip('/') or None
 # Nodz privé : ni compte invité ni inscription, seuls les comptes créés par `manage.py bootstrap` se connectent.
 NODZ_PRIVATE = os.environ.get('NODZ_PRIVATE', '0') == '1'
+# Nodz sur son PC (deploy/local.sh) : ouvert sans connexion sur le compte NODZ_LOCAL_EMAIL, depuis 127.0.0.1 seulement.
+NODZ_AUTOLOGIN = os.environ.get('NODZ_AUTOLOGIN', '0') == '1'
+if NODZ_AUTOLOGIN and not DEBUG:
+    raise ImproperlyConfigured('NODZ_AUTOLOGIN est réservé au poste local (DJANGO_DEBUG=1)')
 # Noms propres à Nodz : sur un domaine partagé, sessionid/csrftoken entreraient en collision.
 SESSION_COOKIE_NAME = 'nodz_sessionid'
 CSRF_COOKIE_NAME = 'nodz_csrftoken'
@@ -101,6 +105,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'nodzapp.middleware.AutoLogin',
     'toolbox.middleware.TranslateErrors',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',

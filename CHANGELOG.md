@@ -8,6 +8,12 @@ répondent 403. Seul le compte créé par `manage.py bootstrap` se connecte. `in
 **`deploy/local.sh`** : Nodz sur un PC Linux en une commande (venv, `.env` privé, migrations, compte, Daphne sur
 `127.0.0.1:8000`). Relançable pour mettre à jour.
 
+**Sans connexion sur son PC** : `NODZ_AUTOLOGIN=1` (mis par `local.sh`) ouvre directement le compte local, pour les
+requêtes de 127.0.0.1 seulement et jamais derrière un proxy ; refusé sans `DJANGO_DEBUG=1`.
+
+**Légendes du dock** au-dessus du dock (elles tombaient derrière lui). **Hyperspace** : les vrais nodes sont de nouveau
+cachés sous les répliques.
+
 ## Nodz sans IA
 
 **Toute l'IA est retirée** pour une application légère : Gardien (nodes-messages, chat, pastille, pensées, rêves,
