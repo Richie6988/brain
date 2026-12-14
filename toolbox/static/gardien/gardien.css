@@ -309,9 +309,8 @@ body.nz-light #gardien-nodebar { background: rgba(255, 255, 255, 0.92); border-c
 body.nz-light #gardien-nodebar button, body.nz-light #gardien-nodebar select { color: #440852; }
 
 /* Portail : un anneau vivant autour du node (portal.js). Deux contours bruités se déforment en boucle : l'un respire en
-   dégradé, l'autre, en pointillés, tourne à contre-sens. Seul l'anneau prend la souris (survol, clic : voyage), le node
+   dégradé, l'autre, en pointillés, tourne à contre-sens (SMIL, portal.js : pas de couche composée). Seul l'anneau prend la souris (survol, clic : voyage), le node
    garde son intérieur. La visite le traverse (tour.js) : bouton de choix et passage « ⟿ » dans le fil d'Ariane. */
-@keyframes pr-spin { to { transform: rotate(-360deg); } }
 @keyframes pr-flow { to { stroke-dashoffset: -16; } }
 foreignObject.portal.stylebutton { overflow: visible; animation: none; pointer-events: none; background: none; }
 foreignObject.portal.stylebutton > div.portal-door { display: block; width: 100%; height: 100%; border: 0; border-radius: 0; background: none;
@@ -319,11 +318,10 @@ foreignObject.portal.stylebutton > div.portal-door { display: block; width: 100%
 foreignObject.portal.stylebutton > div.portal-door svg.pr { display: block; width: 100%; height: 100%; overflow: visible; }
 .portal-door .pr path { fill: none; }
 .portal-door .pr-breath path { stroke-width: 3.2; stroke-linejoin: round; filter: drop-shadow(0 0 3px #1E90FF); transition: stroke-width 0.25s; }
-.portal-door .pr-drift { animation: pr-spin 24s linear infinite; }
 .portal-door .pr-drift path { stroke: #b89af2; stroke-width: 1.4; stroke-dasharray: 2 6; stroke-linecap: round; opacity: 0.85; animation: pr-flow 3s linear infinite; }
 .portal-door .pr-hit { fill: none; stroke: transparent; stroke-width: 12; pointer-events: stroke; cursor: pointer; }
 .portal-door:hover .pr-breath path { stroke-width: 5; filter: drop-shadow(0 0 8px #1E90FF); }
-.portal-door:hover .pr-drift { animation-duration: 5s; }
+.portal-door:hover .pr-drift path { animation-duration: 0.6s; }
 .gt-crumbs .gt-portal { flex: none; color: #b89af2; font-size: 14px; text-shadow: 0 0 8px #1E90FF; }
 
 /* Galerie : schémas faits de nodes et de liens (schemas.js), par famille, cartes sombres à l'aperçu dessiné. */

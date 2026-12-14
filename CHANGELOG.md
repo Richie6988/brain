@@ -1,5 +1,12 @@
 # Changelog
 
+## Texte net
+
+**Texte des nodes** : il n'est plus flou après un zoom (Chromium, Brave). L'anneau des portails tournait par une
+animation CSS de `transform`, qui lui donnait sa propre couche graphique ; les textes posés par-dessus en prenaient une
+aussi, que Chromium agrandissait au zoom sans la redessiner (net seulement après une sélection). La rotation passe par
+SMIL : plus aucune couche dans l'univers. Au survol, le pointillé de l'anneau file plus vite au lieu de tourner plus vite.
+
 ## Gros volumes
 
 **Répulsion** : aucun lien ne passe plus sur un node. Au-delà de 40 nodes, la pose est calculée d'abord (arbre radial

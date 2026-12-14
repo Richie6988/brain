@@ -29,6 +29,11 @@ function morph(base, waves, duration) {
 const KEY_TIMES = [...Array(FRAMES + 1).keys()].map(i => i / FRAMES).join(';');
 const KEY_SPLINES = Array(FRAMES).fill('0.45 0 0.55 1').join(';');
 
+// La rotation du pointillé passe par SMIL et non par une animation CSS de transform : celle-ci donnait à l'anneau sa
+// propre couche composée, les textes qui le recouvrent en prenaient une aussi (Overlap), et Chromium agrandissait ces
+// couches au zoom sans les redessiner : texte flou jusqu'au prochain repeint (une sélection).
+const SPIN = 24;
+
 // Une fois par seconde : les anneaux affichés (node à portail, à l'écran) s'animent, les autres se figent.
 function wake() {
     document.querySelectorAll('.node-group .pr path[data-values]').forEach(path => {
@@ -42,6 +47,19 @@ function wake() {
             animate.beginElement?.();
         } else if (!shown && path.firstChild) {
             path.replaceChildren();
+        }
+    });
+    document.querySelectorAll('.node-group .pr-drift').forEach(drift => {
+        const node = drift.closest('.node-group');
+        const shown = node.style.display !== 'none' && node.children[3]?.style.display === 'block';
+        if (shown && !drift.querySelector('animateTransform')) {
+            const spin = document.createElementNS('http://www.w3.org/2000/svg', 'animateTransform');
+            Object.entries({ attributeName: 'transform', type: 'rotate', from: '0', to: '-360', dur: `${SPIN}s`, repeatCount: 'indefinite' })
+                .forEach(([k, v]) => spin.setAttribute(k, v));
+            drift.append(spin);
+            spin.beginElement?.();
+        } else if (!shown) {
+            drift.querySelector('animateTransform')?.remove();
         }
     });
 }
