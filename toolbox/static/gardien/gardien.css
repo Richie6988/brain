@@ -181,6 +181,7 @@ body.nz-light .gx-span, body.nz-light .gx-count { color: #6848A6; }
 /* Recherche du dock (search.js) : le résultat courant pulse, le compteur « x / y » suit les flèches. */
 @keyframes gardien-found { from { filter: drop-shadow(0 0 6px #b89af2) drop-shadow(0 0 2px #b89af2); } to { filter: drop-shadow(0 0 18px #1E90FF) drop-shadow(0 0 6px #1E90FF); } }
 .node-group.gardien-found > :is(circle, rect) { animation: gardien-found 0.9s ease-in-out infinite alternate; }
+::highlight(gardien-search) { background-color: #FFD93D; color: #050c17; }  /* mot cherché dans le texte du node (search.js) */
 #gardien-search-count { min-width: 0; margin: 0 4px; white-space: nowrap; font: 600 11px 'Cascadia Code', monospace; color: #b89af2; }
 #gardien-search-count:empty { display: none; }
 body.nz-light #gardien-search-count { color: #6848A6; }

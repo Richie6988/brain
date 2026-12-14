@@ -10,6 +10,9 @@ cours de route). Les places finales partent en requêtes groupées.
 
 **Import CSV** : même règle à la pose (un anneau par groupe, en quinconce, place vide face à la racine).
 
+**Recherche** : le mot cherché est surligné dans le texte du node ; dans un document PDF, le lecteur du navigateur y
+défile et le surligne (lecteur de Firefox).
+
 **Poignée de taille** : cachée quand le node fait moins de 40 px de demi-taille à l'écran ; vu de loin, glisser un
 node attrape le node.
 
