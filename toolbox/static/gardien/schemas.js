@@ -263,8 +263,8 @@ function preview(schema) {
     return drawing(layout(schema));
 }
 
-// Aperçu de nodes posés (x, y relatifs, y vers le haut) et de leurs liens.
-function drawing({ nodes, links, width, height }) {
+// Aperçu de nodes posés (x, y relatifs, y vers le haut) et de leurs liens (aussi celui des univers de démonstration).
+export function drawing({ nodes, links, width, height }) {
     const k = 150 / Math.max(width, height, 1);
     const p = n => [100 + n.x * k, 100 - n.y * k];
     const lines = links.map(([a, b]) => { const [x1, y1] = p(nodes[a]), [x2, y2] = p(nodes[b]); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; });

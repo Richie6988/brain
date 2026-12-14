@@ -15,6 +15,7 @@ from graph.api import api
 from graph.services import ChangeError
 from nodzapp.models import Layer, Link, Node
 
+from . import demos as demo_store
 from . import reminders as reminder_store
 from .models import Preference, Room
 from .rooms import display_name
@@ -168,6 +169,20 @@ def gallery(request, body):
         prefs.gallery = [m for m in prefs.gallery if m.get('id') != request.GET.get('id')]
         prefs.save(update_fields=['gallery'])
     return JsonResponse({'models': prefs.gallery})
+
+
+@api('GET', 'POST')
+def demos(request, body):
+    """Univers de démonstration (demos.py) : GET les liste (et dit si le compte est encore vide, pour l'accueil) ;
+    POST {key, lang} pose l'univers dans de nouvelles dimensions et rend la première, où la vue entre."""
+    lang = body.get('lang') if isinstance(body, dict) and body.get('lang') in ('fr', 'en') else request.GET.get('lang', 'fr')
+    if request.method == 'POST':
+        key = body.get('key') if isinstance(body, dict) else None
+        if key not in demo_store.BY_KEY:
+            raise ChangeError('univers de démonstration inconnu')
+        return JsonResponse({'layer': demo_store.plant(request.user, key, lang)})
+    return JsonResponse({'demos': demo_store.catalogue(lang if lang in ('fr', 'en') else 'fr'),
+                         'empty': not Node.objects.filter(user=request.user, archive=False).exists()})
 
 
 MAX_SHEET_ROWS, MAX_SHEET_COLUMNS = 2000, 40

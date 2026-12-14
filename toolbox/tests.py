@@ -385,3 +385,61 @@ class LanguageTests(TestCase):
         from . import i18n
         self.assertEqual(i18n.error(self.user, 'salon fermé ou introuvable'), 'room closed or not found')
         self.assertEqual(i18n.error(self.user, 'message inconnu'), 'message inconnu')  # hors table : tel quel
+
+
+class DemoTests(TestCase):
+    """Univers de démonstration : posés après les dimensions existantes, portails des deux côtés, la vue y entre."""
+
+    def setUp(self):
+        from nodzapp.models import Layer, Node, Param
+
+        self.user = NodzUser.objects.create_user(email='d@nodz.local', password='pw-123456')
+        self.client.force_login(self.user)
+        home = Layer.objects.create(user=self.user, layer_id=1, layer_name='Home')
+        Param.objects.create(user=self.user, nodecounter=7, linkcounter=3, layercounter=1)
+        self.node = Node.objects.create(user=self.user, node_id=5, layer=home, text_content='mien')
+
+    def plant(self, key, lang='fr'):
+        return self.client.post('/api/v1/toolbox/demos', json.dumps({'key': key, 'lang': lang}), content_type='application/json')
+
+    def test_catalogue_and_empty_flag(self):
+        data = self.client.get('/api/v1/toolbox/demos?lang=en').json()
+        self.assertEqual([d['key'] for d in data['demos']], ['discover', 'novel', 'project', 'course', 'game'])
+        self.assertEqual(data['demos'][0]['name'], 'Discover Nodz')
+        self.assertTrue(data['demos'][0]['preview']['nodes'])
+        self.assertFalse(data['empty'])
+        self.node.archive = True
+        self.node.save()
+        self.assertTrue(self.client.get('/api/v1/toolbox/demos').json()['empty'])
+
+    def test_plant_creates_dimensions_portals_and_enters(self):
+        from nodzapp.models import Layer, Link, Node, Param
+
+        response = self.plant('novel')
+        self.assertEqual(response.json(), {'layer': 2})
+        self.assertEqual(list(Layer.objects.filter(user=self.user).order_by('layer_id').values_list('layer_name', flat=True)),
+                         ['Home', 'Roman · Intrigue', 'Roman · Personnages', 'Roman · Monde'])
+        new = Node.objects.filter(user=self.user, node_id__gt=7)
+        self.assertEqual(Node.objects.filter(user=self.user, node_id__lte=7).count(), 1)  # rien d'écrasé
+        nodes = {f'N-{n.node_id}': n for n in new}
+        # Chaque portail pointe vers un node qui pointe en retour, dans l'autre dimension.
+        portals = [(ref, json.loads(n.quantum)[0]) for ref, n in nodes.items() if json.loads(n.quantum)]
+        self.assertEqual(len(portals), 4)
+        for ref, target in portals:
+            other = nodes[target['node']]
+            self.assertEqual(str(other.layer.layer_id), target['layer'])
+            self.assertEqual(json.loads(other.quantum)[0]['node'], ref)
+        # Liens : enregistrés, et connus des deux nodes (links et siblings).
+        for link in Link.objects.filter(user=self.user):
+            self.assertIn(f'L-{link.link_id}', json.loads(nodes[link.linkA].links))
+            self.assertIn(link.linkA, json.loads(nodes[link.linkB].siblings))
+            self.assertGreater(link.link_id, 3)
+        param = Param.objects.get(user=self.user)
+        self.assertEqual((param.layer, param.layercounter), (2, 4))
+        self.assertEqual(param.nodecounter, max(n.node_id for n in new))
+        self.assertEqual(param.linkcounter, Link.objects.filter(user=self.user).count() + 3)
+        self.assertEqual(self.plant('novel', 'en').json(), {'layer': 5})  # deux fois : à la suite
+        self.assertTrue(Layer.objects.filter(user=self.user, layer_id=5, layer_name='Novel · Plot').exists())
+
+    def test_unknown_demo(self):
+        self.assertEqual(self.plant('nope').status_code, 400)

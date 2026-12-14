@@ -1,5 +1,15 @@
 # Changelog
 
+## Univers de démonstration
+
+**Accueil** : un univers vide (premier lancement, ou chaque entrée en invité) propose « Découvrir Nodz », qui apprend
+les gestes en les décrivant là où on les essaie, et quatre points de départ par usage : écrire un roman, lancer un
+projet, réviser un cours, créer un monde de jeu. Sinon : toile vide ou guide.
+
+**Galerie de modèles** : les mêmes univers, dans la section « Univers de démonstration », pour les retrouver. Chacun
+arrive dans trois nouvelles dimensions reliées par des portails, après les dimensions existantes (rien n'est écrasé),
+en français ou en anglais selon l'interface ; la vue y entre et cadre la dimension.
+
 ## Usage personnel
 
 **Nodz privé** : avec `NODZ_PRIVATE=1`, ni bouton Invité ni inscription ; `/guest`, `/register` et le parrainage

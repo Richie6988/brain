@@ -8,6 +8,7 @@ import { createCompact } from './compact.js';
 import { createCorners } from './corners.js';
 import { createCutter } from './cutter.js';
 import { createDataset } from './dataset.js';
+import { createDemos } from './demos.js';
 import { createExchange } from './exchange.js';
 import { createIde } from './ide.js';
 import { createDimensions } from './dimensions.js';
@@ -81,7 +82,7 @@ const signedIn = setInterval(() => {
     syncAccount();  // la langue du compte (invité compris)
     reminders.refresh();
     dimensions.refresh();
-    guide.welcome();  // première visite : le guide s'ouvre
+    demos.welcome(guide.welcome);  // univers vide : l'accueil propose les univers de démonstration ; sinon le guide
     room.start();  // salon du lien (?room=) ou le sien resté ouvert
 }, 400);
 
@@ -119,6 +120,7 @@ const dataset = createDataset({ bridge, say, onDone: refs => bridge.perform({ op
 createExchange({ dataset, filters });  // bouton Export du dock : tout l'import et l'export
 createSearch({ bridge });  // recherche du dock : toutes les dimensions, compteur x / y, résultat allumé
 createSchemas({ bridge });  // galerie de modèles : schémas faits de nodes et de liens
+const demos = createDemos({ bridge, guide, say });  // univers de démonstration : galerie et accueil
 const ide = createIde({ say });  // IDE des nodes de code, exécution dans le navigateur
 createSide({ bridge, say, filters });  // vue de côté : X = numéro de dimension, Y = Y
 const timeline = createHistory({ onGesture: kind => sfx.play(kind) });  // Ctrl+Z / Ctrl+Y sur tout geste, du clavier ou de la souris

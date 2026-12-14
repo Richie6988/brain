@@ -5,6 +5,7 @@ from . import admin, api
 urlpatterns = [
     path('dimensions', api.dimensions),
     path('gallery', api.gallery),
+    path('demos', api.demos),
     path('search', api.search),
     path('side', api.side),
     path('reminders', api.reminders),
