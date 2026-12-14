@@ -271,8 +271,11 @@ class RoomTests(TransactionTestCase):
             relayed = await host.receive_json_from()
             self.assertEqual((relayed['t'], relayed['from']['id'], relayed['from']['host']), ('save', self.guest.pk, False))
             await guest.send_json_to({'t': 'state', 'nodes': []})  # réservé à l'hôte : ignoré
+            await guest.send_json_to({'t': 'gather', 'x0': 0, 'x1': 1, 'y0': 0, 'y1': 1})
             await guest.send_json_to({'t': 'close'})
             self.assertTrue(await host.receive_nothing(0.2))
+            await host.send_json_to({'t': 'gather', 'x0': 0, 'x1': 1, 'y0': 0, 'y1': 1, 'layer': 1})
+            self.assertEqual((await guest.receive_json_from())['t'], 'gather')
             await host.send_json_to({'t': 'kick', 'user': self.guest.pk})
             self.assertEqual((await guest.receive_json_from())['t'], 'kick')
             self.assertEqual((await guest.receive_output())['type'], 'websocket.close')

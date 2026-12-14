@@ -13,6 +13,9 @@ ne crée jamais de compte : il faut cliquer sur Entrer.
 serveur ne relaie rien d'autre ; la page ne laisse ni écrire, ni créer, ni déplacer (glisser sur un node déplace la
 vue). La liste des présents marque « lecture seule ».
 
+**Rassembler** : un bouton de l'hôte, dans le panneau du salon, amène une fois chacun à sa vue (même dimension), avec
+un message ; « Suivre » reste tel que chacun l'a choisi. Réservé à l'hôte par le serveur.
+
 ## Polices
 
 **Polices intégrées** : le bouton « Aa » propose Cascadia Code, Inter, Lora, Caveat, Courier Prime et Bebas Neue,

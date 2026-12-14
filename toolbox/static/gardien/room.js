@@ -363,6 +363,9 @@ export function createRoom({ bridge, say }) {
             person.layer = m.layer;
             // Seulement dans la même dimension ; sinon l'état de la nouvelle dimension arrive et la caméra le rejoindra.
             if (following === who.id && person.layer === here()) follow(person.view);
+        } else if (m.t === 'gather' && who.host) {  // l'hôte amène chacun à sa vue, une fois (suivre reste tel quel)
+            say(t('room.gathered', { name: who.name }));
+            if (m.layer === here()) bridge.frame({ x0: number(m.x0), x1: number(m.x1), y0: number(m.y0), y1: number(m.y1) }, 0);
         } else if (m.t === 'kick') {
             if (m.user === me.id) end(t('room.kicked'));
             else forget(m.user);
@@ -426,7 +429,7 @@ export function createRoom({ bridge, say }) {
         + ['link', 'linkRead'].map(key => `<div class="gsal-link" data-link="${key}"><small>${t(`room.${key}`)}</small><input readonly aria-label="${t(`room.${key}`)}">`
             + `<button type="button" class="gsal-copy">${t('room.copy')}</button></div>`).join('')
         + '<ul class="gsal-people"></ul>'
-        + `<div class="gsal-actions"><button type="button" class="gsal-open">${t('room.open')}</button><button type="button" class="gsal-end">${t('room.end')}</button><button type="button" class="gsal-leave">${t('room.leave')}</button></div>`;
+        + `<div class="gsal-actions"><button type="button" class="gsal-gather" title="${t('room.gatherTitle')}">${t('room.gather')}</button><button type="button" class="gsal-open">${t('room.open')}</button><button type="button" class="gsal-end">${t('room.end')}</button><button type="button" class="gsal-leave">${t('room.leave')}</button></div>`;
     document.body.append(panel);
     const $ = selector => panel.querySelector(selector);
     // Choisir son avatar et son pseudo : gardés ici, envoyés au salon s'il est ouvert.
@@ -469,6 +472,7 @@ export function createRoom({ bridge, say }) {
         });
         $('.gsal-open').hidden = live || !host;
         $('.gsal-end').hidden = !live || !host;
+        $('.gsal-gather').hidden = !live || !host || !people.size;
         $('.gsal-leave').hidden = host;
         panel.querySelectorAll('.gsal-avatars button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.avatar === profile.avatar)));
         const list = $('.gsal-people');
@@ -542,6 +546,7 @@ export function createRoom({ bridge, say }) {
         await api.request('DELETE', 'toolbox/rooms').catch(() => {});
         render();
     });
+    $('.gsal-gather').addEventListener('click', () => send({ t: 'gather', ...view(), layer: here() }));
     $('.gsal-leave').addEventListener('click', () => { location.href = `${BASE}/${room?.visitor ? '' : 'universe'}`; });  // un visiteur n'a pas d'univers
     document.addEventListener('click', event => {
         if (event.target.closest?.('#shareButton') && document.body.classList.contains('gardien-ready')) {

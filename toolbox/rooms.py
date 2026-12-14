@@ -1,7 +1,7 @@
 """Salons multijoueur (room.js) : un relais WebSocket par salon. Le serveur n'écrit rien dans les univers : le
 navigateur de l'hôte applique et enregistre les gestes des invités. Il vérifie l'accès (compte connecté, salon ouvert,
 pas exclu), signe chaque message de l'identité de son auteur (jamais celle qu'il prétend) et réserve à l'hôte l'état
-de l'univers, l'exclusion et la fermeture. Entré par le lien de lecture, on ne fait que se montrer (READER). Chacun choisit son pseudo et son avatar (au branchement, puis par « profile ») :
+de l'univers, l'exclusion, le rassemblement et la fermeture. Entré par le lien de lecture, on ne fait que se montrer (READER). Chacun choisit son pseudo et son avatar (au branchement, puis par « profile ») :
 le serveur nettoie le pseudo, n'accepte qu'un avatar de la liste, et garde seul l'identifiant et la marque d'hôte.
 """
 
@@ -14,8 +14,8 @@ from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from .models import Room, Visitor
 from . import visitors
 
-RELAYED = {'hello', 'state', 'save', 'delete', 'type', 'cursor', 'view', 'kick', 'close', 'profile'}
-HOST_ONLY = {'state', 'kick', 'close'}
+RELAYED = {'hello', 'state', 'save', 'delete', 'type', 'cursor', 'view', 'kick', 'close', 'profile', 'gather'}
+HOST_ONLY = {'state', 'kick', 'close', 'gather'}
 READER = {'hello', 'cursor', 'view', 'profile'}  # entré par le lien de lecture : il se montre, il ne change rien
 
 
