@@ -379,6 +379,9 @@ body.nz-light .gardien-side-layer .gs-file { color: #440852; }
 .gardien-side-layer .gs-portals path { fill: none; stroke: #b89af2; stroke-width: 4px; stroke-dasharray: 14 12; filter: drop-shadow(0 0 6px #1E90FF); animation: gs-flow 1.4s linear infinite; }
 .gardien-side-layer .gs-guides line { stroke: rgba(184, 154, 242, 0.22); stroke-width: 2px; stroke-dasharray: 6 14; }
 .gardien-side-layer .gs-guides line.here { stroke: rgba(30, 144, 255, 0.6); stroke-dasharray: none; }
+.gardien-side-layer .gs-guides line.gs-target { stroke: #33FF99; stroke-width: 6px; stroke-dasharray: none; }  /* colonne d'arrivée d'un node glissé */
+.gardien-side-layer .gs-node.gs-held { cursor: grabbing; }
+.gardien-side-layer .gs-node.gs-held .gs-shape { stroke-width: 6px; filter: drop-shadow(0 0 16px var(--c)); }
 .gardien-side-layer .gs-guides text { fill: #94a3b8; font: 600 34px 'Cascadia Code', monospace; text-anchor: middle; }
 .gardien-side-layer .gs-guides text.here { fill: #1E90FF; }
 /* mode clair : répliques claires, texte, colonnes et liens foncés, comme les nodes réels en mode clair */

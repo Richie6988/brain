@@ -10,6 +10,10 @@ cours de route). Les places finales partent en requêtes groupées.
 
 **Import CSV** : même règle à la pose (un anneau par groupe, en quinconce, place vide face à la racine).
 
+**Hyperspace** : glisser un node vers une autre colonne le fait changer de dimension, à la hauteur où on le lâche. Ses
+liens deviennent des portails vers ses anciens voisins (les liens sont archivés, rien de la relation n'est perdu) ; ses
+portails le suivent. Pas pendant un salon.
+
 **Recherche** : le mot cherché est surligné dans le texte du node ; dans un document PDF, le lecteur du navigateur y
 défile et le surligne (lecteur de Firefox).
 

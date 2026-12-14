@@ -443,3 +443,53 @@ class DemoTests(TestCase):
 
     def test_unknown_demo(self):
         self.assertEqual(self.plant('nope').status_code, 400)
+
+
+class MoveTests(TestCase):
+    """Hyperspace : un node change de dimension, ses liens deviennent des portails, ses portails le suivent."""
+
+    def setUp(self):
+        from nodzapp.models import Layer, Link, Node
+
+        self.user = NodzUser.objects.create_user(email='m@nodz.local', password='pw-123456')
+        self.client.force_login(self.user)
+        self.one = Layer.objects.create(user=self.user, layer_id=1, layer_name='Home')
+        self.two = Layer.objects.create(user=self.user, layer_id=2, layer_name='Deux')
+        self.three = Layer.objects.create(user=self.user, layer_id=3, layer_name='Trois')
+        make = lambda i, layer, **f: Node.objects.create(user=self.user, node_id=i, layer=layer, **f)
+        self.a = make(1, self.one, links='["L-1"]', siblings='["N-2"]', quantum='[{"node": "N-4", "layer": "3"}]')
+        self.b = make(2, self.one, links='["L-1", "L-2"]', siblings='["N-1", "N-3"]')
+        self.c = make(3, self.one, links='["L-2"]', siblings='["N-2"]')
+        self.d = make(4, self.three, quantum='[{"node": "N-1", "layer": "1"}]')
+        Link.objects.create(user=self.user, link_id=1, linkA='N-1', linkB='N-2', layer=self.one)
+        Link.objects.create(user=self.user, link_id=2, linkA='N-2', linkB='N-3', layer=self.one)
+
+    def move(self, **body):
+        return self.client.post('/api/v1/toolbox/move', json.dumps(body), content_type='application/json')
+
+    def test_links_become_portals_and_portals_follow(self):
+        from nodzapp.models import Link, Node
+
+        response = self.move(ref='N-1', layer=2, y=-140.5)
+        self.assertEqual(response.json(), {'portals': [['N-1', 'N-2']]})
+        get = lambda i: Node.objects.get(user=self.user, node_id=i)
+        a, b, c, d = get(1), get(2), get(3), get(4)
+        self.assertEqual((a.layer, a.y_coordinate), (self.two, -140.5))
+        self.assertEqual((json.loads(a.links), json.loads(a.siblings)), ([], []))
+        self.assertEqual(json.loads(a.quantum), [{'node': 'N-4', 'layer': '3'}, {'node': 'N-2', 'layer': '1'}])
+        # L'ancien voisin : le lien en moins, le portail en plus ; l'autre lien de la dimension est intact.
+        self.assertEqual((json.loads(b.links), json.loads(b.siblings)), (['L-2'], ['N-3']))
+        self.assertEqual(json.loads(b.quantum), [{'node': 'N-1', 'layer': '2'}])
+        self.assertEqual(json.loads(c.links), ['L-2'])
+        self.assertEqual(json.loads(d.quantum), [{'node': 'N-1', 'layer': '2'}])
+        self.assertEqual(dict(Link.objects.filter(user=self.user).values_list('link_id', 'archive')), {1: True, 2: False})
+
+    def test_refusals(self):
+        self.assertEqual(self.move(ref='N-1', layer=1, y=0).status_code, 400)   # déjà là
+        self.assertEqual(self.move(ref='N-1', layer=9, y=0).status_code, 400)   # dimension inconnue
+        self.assertEqual(self.move(ref='N-99', layer=2, y=0).status_code, 400)
+        self.assertEqual(self.move(ref='x', layer=2, y=0).status_code, 400)
+        self.assertEqual(self.move(ref='N-1', layer=2, y='haut').status_code, 400)
+        other = NodzUser.objects.create_user(email='o@nodz.local', password='pw-123456')
+        self.client.force_login(other)
+        self.assertEqual(self.move(ref='N-1', layer=2, y=0).status_code, 400)  # pas le sien

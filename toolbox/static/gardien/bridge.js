@@ -209,6 +209,12 @@ export function createBridge() {
             load(layer);
             await waitLoaded();
         },
+        // La dimension ouverte relue du serveur (un node y est entré ou en est sorti depuis l'hyperspace).
+        async reload() {
+            cut();
+            load(layerNumber);
+            await waitLoaded();
+        },
         cut,
         idOf: ref => refs.get(ref) || ref,  // identifiant Nodz (N-12) d'une référence d'un module
         // Exécute une action (create, style, set_type, link, goto, focus, frame).

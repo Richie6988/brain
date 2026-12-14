@@ -10,6 +10,8 @@
 // portails), plus les NEAR nodes les plus proches du pointeur, toutes dimensions confondues : on voyage dans
 // l'hyperspace en promenant le pointeur (ou en glissant, en zoomant), les nodes s'allument autour de lui, en détail
 // les plus proches, en étiquette les autres, construits au premier passage. Un clic sur l'un y voyage.
+// Glisser un node vers une autre colonne le fait changer de dimension (route toolbox/move) : ses liens y deviennent des
+// portails vers ses anciens voisins, dessinés en arcs ; la dimension ouverte est relue en sortant.
 
 import { api } from './api.js';
 import { t } from './i18n.js';
@@ -153,13 +155,93 @@ export function createSide({ bridge, say, filters }) {
                 }
             }
         }
-        let press = null;
-        g.addEventListener('pointerdown', event => { press = [event.clientX, event.clientY]; });
-        g.addEventListener('pointerup', event => {
-            if (press && Math.hypot(event.clientX - press[0], event.clientY - press[1]) < 5) close(n);
-            press = null;
-        });
+        g.addEventListener('pointerdown', event => grab(event, n));
+        g.addEventListener('mousedown', event => event.stopPropagation());  // le glissé tient le node, pas la vue
         return g;
+    }
+
+    // Un clic voyage jusqu'au node ; un glissé le promène, et lâché dans une autre colonne il change de dimension, à la
+    // hauteur où on le lâche. Pas pendant un salon : les autres ne verraient pas le déplacement.
+    function grab(event, n) {
+        if (event.button !== 0 || busy) return;
+        event.stopPropagation();
+        const start = [event.clientX, event.clientY], home = { fx: n.fx, y: n.y };
+        let target = null, slid = false;
+        const place = e => {
+            if (!scene.held && Math.hypot(e.clientX - start[0], e.clientY - start[1]) < 5) return;
+            slid = true;
+            if (!scene.held) {
+                if (document.getElementById('shareButton')?.classList.contains('gardien-room-live')) return;
+                scene.held = n;
+                n.el.classList.add('gs-held');
+            }
+            const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(scene.group.getScreenCTM().inverse());
+            n.fx = p.x;
+            n.y = -p.y;
+            target = scene.columns.reduce((best, c) => (Math.abs(c.x - p.x) < Math.abs(best.x - p.x) ? c : best));
+            scene.columns.forEach(c => c.line.classList.toggle('gs-target', c === target && c.layer !== n.layer));
+            frame(1);
+        };
+        const drop = async () => {
+            document.removeEventListener('pointermove', place, true);
+            document.removeEventListener('pointerup', drop, true);
+            if (!scene || scene.held !== n) return slid ? null : close(n);  // un clic voyage ; un glissé refusé, rien
+            scene.held = null;
+            n.el.classList.remove('gs-held');
+            scene.columns.forEach(c => c.line.classList.remove('gs-target'));
+            const back = () => {
+                Object.assign(n, home);
+                frame(1);
+            };
+            if (!target || target.layer === n.layer) return back();
+            try {
+                await relocate(n, target);
+            } catch (error) {
+                back();
+                say(t('side.moveError', { error: error.message }), 'error');
+            }
+        };
+        document.addEventListener('pointermove', place, true);
+        document.addEventListener('pointerup', drop, true);
+    }
+
+    async function relocate(n, column) {
+        const { portals: made } = await api.request('POST', 'toolbox/move', { ref: n.id, layer: Number(column.layer), y: Math.round(n.y) });
+        const from = scene.columns.find(c => c.layer === n.layer);
+        n.layer = column.layer;
+        n.here = column.layer === scene.current;
+        // Rangé dans sa colonne, à côté des nodes de même hauteur.
+        const others = scene.nodes.filter(m => m !== n && m.layer === column.layer);
+        for (let k = 0; ; k++) {
+            const ox = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (2 * n.r + GAP);
+            if (!others.some(m => Math.hypot(m.fx - column.x - ox, m.y - n.y) < m.r + n.r + GAP)) {
+                n.fx = column.x + ox;
+                break;
+            }
+        }
+        scene.links = scene.links.filter(l => {
+            if (l.a !== n && l.b !== n) return true;
+            l.el?.remove();
+            return false;
+        });
+        made.forEach(([, other]) => {
+            if (scene.byId.has(other)) scene.portals.push({ a: n, b: scene.byId.get(other), el: scene.portalLayer.appendChild(make('path')) });
+        });
+        if (made.length) {  // bout de portail : toujours montré
+            n.gate = true;
+            scene.far = scene.far.filter(m => m !== n);
+        }
+        from.count -= 1;
+        column.count += 1;
+        [from, column].forEach(title);
+        scene.moved = true;
+        frame(1);
+        sift();
+        say(t(made.length ? 'side.movedPortals' : 'side.moved', { name: column.name || column.layer, n: made.length }));
+    }
+
+    function title(c) {
+        c.label.textContent = `${c.layer} · ${c.name} · ${c.count} node${c.count > 1 ? 's' : ''}`;
     }
 
     // L'aperçu d'un document dans sa réplique, comme dans le node : la page du PDF, sans barre ni clic (la molette
@@ -258,12 +340,12 @@ export function createSide({ bridge, say, filters }) {
             const x = centers.get(layer) + shift;
             const line = guides.appendChild(make('line', { class: layer === current ? 'here' : '', y1: -top + 60, y2: -bottom }));
             const label = guides.appendChild(make('text', { class: layer === current ? 'here' : '', y: -top }));
-            const count = byLayer.get(layer).length;
-            label.textContent = `${layer} · ${names.get(layer) || ''} · ${count} node${count > 1 ? 's' : ''}`;
-            return { layer, x, line, label, ...extents.get(layer) };
+            const column = { layer, x, line, label, name: names.get(layer) || '', count: byLayer.get(layer).length, ...extents.get(layer) };
+            title(column);
+            return column;
         });
         const xs = nodes.map(n => n.fx).concat(columns.map(c => c.x));
-        scene = { nodes, links, portals, columns, group, nodeLayer, linkLayer, pivot: center.x, urls: [], near: new Set(), at: null,
+        scene = { nodes, links, portals, columns, group, nodeLayer, linkLayer, portalLayer, byId, current, pivot: center.x, urls: [], near: new Set(), at: null,
             far: nodes.filter(n => !n.here && !n.gate),
             bounds: { x0: Math.min(...xs) - 200, x1: Math.max(...xs) + 200, y0: bottom, y1: top } };
         wire();
@@ -312,7 +394,7 @@ export function createSide({ bridge, say, filters }) {
     let pending = 0, last = null;
     function follow(event) {
         if (event.clientX !== undefined) last = [event.clientX, event.clientY];
-        if (!scene || busy || pending || !last) return;
+        if (!scene || busy || scene.held || pending || !last) return;
         pending = requestAnimationFrame(() => {
             pending = 0;
             const m = scene?.group.getScreenCTM();
@@ -377,9 +459,13 @@ export function createSide({ bridge, say, filters }) {
     async function close(target = null) {
         if (busy || !scene) return;
         busy = true;
-        const back = scene.back;
+        const { back, moved } = scene;
         await Promise.all([animate(1, 0), target ? null : bridge.frame(back, 0)]);
         teardown();
+        if (moved) {  // un node est entré dans la dimension ouverte ou en est sorti : elle est relue
+            await bridge.reload();
+            if (!target) await bridge.frame(back, 0);
+        }
         busy = false;
         if (target) await bridge.perform({ op: 'goto', ref: target.id, layer: target.layer, zoom: 1.2 });
     }

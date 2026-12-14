@@ -5,10 +5,12 @@ salons. Tout est limité au compte connecté.
 
 import html
 import json
+import math
 import re
 import uuid
 
-from django.db.models import Count
+from django.db import transaction
+from django.db.models import Count, Q
 from django.http import JsonResponse
 
 from graph.api import api
@@ -113,6 +115,67 @@ def side(request, body):
         'links': links,
         'portals': [list(p) for p in sorted(portals)],
     })
+
+
+def _listed(text):
+    """Champ JSON de liste de Nodz (links, siblings, quantum), vide ou abîmé compris."""
+    try:
+        value = json.loads(text or '[]')
+    except json.JSONDecodeError:
+        return []
+    return value if isinstance(value, list) else []
+
+
+@api('POST')
+@transaction.atomic
+def move(request, body):
+    """Hyperspace : un node change de dimension, à la hauteur `y`. Un lien ne traverse pas les dimensions : chacun de ses
+    liens devient un portail entre lui et l'ancien voisin (le lien est archivé, comme une suppression de Nodz) ; rien
+    de la relation n'est perdu. Ses portails suivent : leur autre bout pointe vers sa nouvelle dimension."""
+    ref, number, y = body.get('ref'), body.get('layer'), body.get('y')
+    if not isinstance(ref, str) or not re.fullmatch(r'N-\d+', ref):
+        raise ChangeError('ref : identifiant de node (N-12)')
+    if not isinstance(number, int) or isinstance(number, bool):
+        raise ChangeError('layer : numéro de dimension')
+    if not isinstance(y, (int, float)) or isinstance(y, bool) or not math.isfinite(y):
+        raise ChangeError('y : nombre')
+    node = Node.objects.select_for_update().filter(user=request.user, node_id=int(ref[2:]), archive=False).select_related('layer').first()
+    target = Layer.objects.filter(user=request.user, layer_id=number).first()
+    if not node or not target:
+        raise ChangeError('node ou dimension introuvable')
+    if node.layer_id == target.id:
+        raise ChangeError('le node est déjà dans cette dimension')
+    mine = lambda other: Node.objects.select_for_update().filter(user=request.user, node_id=int(other[2:])).first() if re.fullmatch(r'N-\d+', other) else None
+    origin, portals, cut = str(node.layer.layer_id), _listed(node.quantum), []
+    # Les portails existants : leur autre bout pointe désormais vers la nouvelle dimension.
+    for entry in portals:
+        other = mine(str(entry.get('node', ''))) if isinstance(entry, dict) else None
+        if other:
+            other.quantum = json.dumps([{**e, 'layer': str(number)} if isinstance(e, dict) and e.get('node') == ref else e for e in _listed(other.quantum)])
+            other.save(update_fields=['quantum'])
+    # Chaque lien devient un portail des deux côtés.
+    for link in Link.objects.filter(user=request.user, archive=False, layer=node.layer).filter(Q(linkA=ref) | Q(linkB=ref)):
+        name = f'L-{link.link_id}'
+        far = link.linkB if link.linkA == ref else link.linkA
+        link.archive = True
+        link.save(update_fields=['archive'])
+        other = mine(far)
+        if other:
+            other.links = json.dumps([i for i in _listed(other.links) if i != name])
+            other.siblings = json.dumps([i for i in _listed(other.siblings) if i != ref])
+            theirs = _listed(other.quantum)
+            if not any(isinstance(e, dict) and e.get('node') == ref for e in theirs):
+                other.quantum = json.dumps(theirs + [{'node': ref, 'layer': str(number)}])
+            other.save(update_fields=['links', 'siblings', 'quantum'])
+        if not any(isinstance(e, dict) and e.get('node') == far for e in portals):
+            portals.append({'node': far, 'layer': origin})
+        cut.append([ref, far])
+    node.links = node.siblings = '[]'  # un lien ne vit que dans sa dimension : tous sont devenus des portails
+    node.quantum = json.dumps(portals)
+    node.layer = target
+    node.y_coordinate = float(y)
+    node.save(update_fields=['links', 'siblings', 'quantum', 'layer', 'y_coordinate'])
+    return JsonResponse({'portals': cut})
 
 
 @api('GET', 'PATCH')
