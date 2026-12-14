@@ -70,6 +70,9 @@ body.nz-light #gardien-tour { color: #440852; background: linear-gradient(rgba(2
 body.nz-light .gt-title { color: #1e1b4b; }
 body.nz-light .gt-meta span { color: #440852; }
 
+body.gardien-gesture :is(#gardien-tour, #gardien-arrows, #gardien-jump) { pointer-events: none; }
+body:not(.gardien-ready) #gardien-context-button { display: none; }
+
 /* Liste des dimensions : recherche, épinglées, nombre de nodes */
 #dropdown-content { max-height: min(62vh, 520px); overflow-y: auto; }
 .gd-search { display: block; width: 100%; box-sizing: border-box; margin: 2px 0 6px; padding: 7px 11px; font: 12px 'Cascadia Code', monospace;
@@ -332,6 +335,8 @@ foreignObject.portal.stylebutton > div.portal-door svg.pr { display: block; widt
     border: 1px solid rgba(184, 154, 242, 0.35); border-radius: 14px; transition: transform 0.25s, box-shadow 0.25s;
 }
 #templates .gt-mine { grid-column: 1 / -1; justify-self: stretch; display: flex; flex-wrap: wrap; gap: 14px; justify-content: flex-start; }
+/* Galerie ouverte (la sélection y devient un modèle) : pas de barre d'outils du node par-dessus. */
+body.nz-templates :is(#gardien-nodebar, #gardien-sizer) { display: none !important; }
 #templates .gt-save { display: flex; flex-direction: column; gap: 8px; justify-content: center; width: 220px; padding: 14px; box-sizing: border-box;
     border: 1px dashed rgba(184, 154, 242, 0.6); border-radius: 18px; color: #e2e8f0; font: 12px 'Cascadia Code', monospace; }
 #templates .gt-save b { color: #b89af2; }
@@ -350,6 +355,8 @@ foreignObject.portal.stylebutton > div.portal-door svg.pr { display: block; widt
 #templates .template-tree:hover .gt-dots :is(circle, rect) { transform: scale(1.25); }
 #templates .template-tree b { font-size: 12px; }
 #templates .template-tree small { font-size: 10px; color: #94a3b8; }
+/* Vue hyperspace (side.js) : les vrais nodes et liens sont cachés, seules leurs répliques restent visibles. */
+body.gardien-side-on :is(.node-group, .link, .triangle-container, #gardien-nodebar, #gardien-sizer) { visibility: hidden !important; }
 .gardien-side-layer .gs-shape { fill: #050c17; stroke: var(--c); stroke-width: 4px; }
 .gardien-side-layer .gs-shape.bare { stroke: transparent; fill: transparent; }
 .gardien-side-layer .gs-node { cursor: pointer; }
@@ -818,6 +825,7 @@ body.gardien-compact .node-group .node-text-input { width: max-content !importan
     word-break: normal; overflow-wrap: normal; overflow: visible; }
 body.gardien-compact .node-group .node-text-input::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%;
     vertical-align: 1px; background: var(--node-color, #33FF99); box-shadow: 0 0 8px var(--node-color, #33FF99); }
+body.gardien-compact :is(#gardien-sizer, #gardien-nodebar) { display: none !important; }
 body.gardien-compact .link { stroke-opacity: 0.22; }
 /* Hors d'une sélection rangée : le reste de la carte s'efface. */
 body.gardien-compact .gc-out { opacity: 0.06; pointer-events: none; }
