@@ -1,5 +1,13 @@
 # Changelog
 
+## Usage personnel
+
+**Nodz privé** : avec `NODZ_PRIVATE=1`, ni bouton Invité ni inscription ; `/guest`, `/register` et le parrainage
+répondent 403. Seul le compte créé par `manage.py bootstrap` se connecte. `install.sh` l'active sur le VPS.
+
+**`deploy/local.sh`** : Nodz sur un PC Linux en une commande (venv, `.env` privé, migrations, compte, Daphne sur
+`127.0.0.1:8000`). Relançable pour mettre à jour.
+
 ## Nodz sans IA
 
 **Toute l'IA est retirée** pour une application légère : Gardien (nodes-messages, chat, pastille, pensées, rêves,

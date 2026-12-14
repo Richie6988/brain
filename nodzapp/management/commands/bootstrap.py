@@ -25,7 +25,7 @@ class Command(BaseCommand):
             self.stdout.write(f'Mot de passe mis à jour pour {email}')
         else:
             self.stdout.write(f'Utilisateur existant : {email}')
-        if not (user.is_staff and user.is_superuser):  # l'utilisateur local administre son serveur (modèles d'IA)
+        if not (user.is_staff and user.is_superuser):  # l'utilisateur local administre son serveur
             user.is_staff = user.is_superuser = True
             user.save(update_fields=['is_staff', 'is_superuser'])
             self.stdout.write(f'{email} est maintenant administrateur')

@@ -5,6 +5,16 @@ serveur. Voir `CLAUDE.md` pour la feuille de route.
 
 ## Installation locale
 
+Usage personnel sur Linux, en une commande depuis la racine du dépôt :
+
+```bash
+./deploy/local.sh
+```
+
+Le script crée `.venv` et `.env` (Nodz privé, `NODZ_PRIVATE=1`), migre, crée ton compte (adresse et mot de passe
+affichés au premier passage) et lance http://127.0.0.1:8000/universe. Relançable pour mettre à jour. Installation à la
+main, pour développer :
+
 Prérequis : Python 3.12 ou plus (le code utilise des f-strings imbriquées, PEP 701).
 
 ```bash

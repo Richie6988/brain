@@ -6,6 +6,30 @@ Nodz est servi sous **https://paintit.click/nodz/**, sur le même VPS que painti
 - Seule modification de paintit : la ligne `include snippets/nodz.conf;` dans son bloc `server` HTTPS (fichier `deploy/nginx-nodz-path.conf`).
 - Les cookies de Nodz s'appellent `nodz_sessionid` et `nodz_csrftoken`, limités à `/nodz/` : aucune collision avec les sessions de paintit.
 
+## Usage personnel
+
+Nodz privé (`NODZ_PRIVATE=1`) : pas de bouton Invité ni d'inscription, `/guest`, `/register` et le parrainage répondent
+403. Seul le compte créé par `manage.py bootstrap` se connecte.
+
+- **PC Linux** : `./deploy/local.sh` à la racine du dépôt (voir README). Données : `db.sqlite3` et `nodzapp/media` ;
+  les copier suffit à sauvegarder. Pour un démarrage automatique à l'ouverture de session,
+  `~/.config/systemd/user/nodz.service` :
+
+  ```ini
+  [Service]
+  WorkingDirectory=%h/brain
+  ExecStart=%h/brain/.venv/bin/daphne -b 127.0.0.1 -p 8000 nodz.asgi:application
+  Restart=on-failure
+  [Install]
+  WantedBy=default.target
+  ```
+
+  puis `systemctl --user enable --now nodz` (adapter `%h/brain` au chemin du dépôt).
+- **VPS** : installation ci-dessous (le `.env` généré contient `NODZ_PRIVATE=1`), puis `bootstrap` pour créer ton
+  compte. Tant que la branche `phase-4` n'est pas fusionnée, remplacer `main` par `phase-4` dans l'URL et l'argument
+  d'`install.sh`. Sur une installation existante : ajouter `NODZ_PRIVATE=1` à `/home/nodz/brain/.env`, puis
+  `sudo systemctl restart nodz`.
+
 ## Installation en une commande
 
 ```bash
@@ -26,6 +50,7 @@ DJANGO_ALLOWED_HOSTS=paintit.click,127.0.0.1
 DJANGO_CSRF_TRUSTED_ORIGINS=https://paintit.click
 NODZ_URL_PREFIX=/nodz
 SQLITE_PATH=/home/nodz/brain/db.sqlite3
+NODZ_PRIVATE=1
 ```
 
 `127.0.0.1` dans `DJANGO_ALLOWED_HOSTS` sert au healthcheck local.
