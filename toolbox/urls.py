@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import admin, api
+from . import admin, api, comments
 
 urlpatterns = [
     path('dimensions', api.dimensions),
@@ -16,6 +16,7 @@ urlpatterns = [
     path('dataset', api.dataset),
     path('outline', api.outline),
     path('rooms/<str:token>', api.room),
+    path('comments', comments.comments),
     path('admin/users', admin.users),
     path('admin/users/<int:user_id>', admin.user_detail),
 ]

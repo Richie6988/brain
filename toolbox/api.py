@@ -20,7 +20,7 @@ from nodzapp.models import Layer, Link, Node
 from . import demos as demo_store
 from . import reminders as reminder_store
 from .models import Preference, Room
-from .rooms import display_name
+from .rooms import admit, display_name
 from .visitors import shut, sweep, visitor_of
 
 
@@ -344,9 +344,9 @@ def rooms(request, body):
 @api('GET')
 def room(request, body, token):
     """Un salon, vu par qui veut y entrer : son nom, son hôte ; introuvable s'il est fermé ou si l'on en est exclu."""
-    found, reader = Room.opened(token)
-    if found is None or (found.host_id != request.user.pk and request.user.pk in found.banned):
+    found, reader = admit(token, request.user)
+    if found is None:
         return JsonResponse({'error': 'salon fermé ou introuvable'}, status=404)
     mine = found.host_id == request.user.pk
     return JsonResponse({'name': found.name, 'host': display_name(found.host), 'mine': mine,
-                         'visitor': visitor_of(request.user) is not None, 'reader': reader and not mine})
+                         'visitor': visitor_of(request.user) is not None, 'reader': reader})

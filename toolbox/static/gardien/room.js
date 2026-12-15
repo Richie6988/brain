@@ -79,6 +79,7 @@ export function createRoom({ bridge, say }) {
     const slots = new Map();   // id d'un invité → son rang (sa plage d'identifiants)
     const byId = id => document.getElementById(id);
     const send = message => { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message)); };
+    const hooks = { comment: [], ready: [] };  // pour les commentaires (comments.js)
 
     // --- relais des sauvegardes de Nodz ; un invité n'écrit rien sur le serveur (seuls l'API et la déconnexion passent)
     const nativeFetch = window.fetch;
@@ -339,8 +340,10 @@ export function createRoom({ bridge, say }) {
             role = me.host ? 'host' : 'member';
             layer = role === 'host' ? layerNumber : layer;
             send({ t: 'hello' });
+            hooks.ready.forEach(fn => fn());
             return render();
         }
+        if (m.t === 'comment') return hooks.comment.forEach(fn => fn(m.comment, m.from));  // le sien compris
         const person = meet(who);
         if (!person) return;
         if (m.t === 'join') say(t('room.joined', { name: who.name }));
@@ -559,6 +562,14 @@ export function createRoom({ bridge, say }) {
     document.addEventListener('keydown', event => { if (event.key === 'Escape') panel.hidden = true; });
 
     return {
+        live: () => !!socket,
+        member: () => role === 'member',
+        reader: () => !!room?.reader,
+        token: () => room?.token,
+        me: () => me,
+        names: () => [...people.values()].map(p => p.name),
+        comment: (node, text) => send({ t: 'comment', node, text }),
+        on: (kind, fn) => hooks[kind].push(fn),
         // Une fois connecté : rejoindre le salon du lien (?room=), ou reprendre le sien s'il est resté ouvert.
         async start() {
             const token = new URLSearchParams(location.search).get('room');

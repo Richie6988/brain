@@ -347,6 +347,85 @@ class RoomTests(TransactionTestCase):
 
         async_to_sync(scenario)()
 
+class CommentTests(TransactionTestCase):
+    """Commentaires : le fil d'un node dans l'univers de son propriétaire ; dans un salon, écrits par le relais au nom
+    signé de leur auteur, lus avec le jeton du salon."""
+
+    def setUp(self):
+        from .models import Room
+
+        self.host = NodzUser.objects.create_user(email='hote@nodz.local', password='pw-123456', username='Hote')
+        self.guest = NodzUser.objects.create_user(email='invite@nodz.local', password='pw-123456', username='Invite')
+        self.room = Room.objects.create(host=self.host)
+
+    def call(self, method, url, body=None):
+        return getattr(self.client, method)(f'/api/v1/toolbox/{url}', json.dumps(body or {}), content_type='application/json')
+
+    def test_owner_writes_reads_counts_and_erases(self):
+        self.client.force_login(self.host)
+        written = self.call('post', 'comments', {'node': 'N-4', 'text': '  À revoir avec @Zoé_la_brave\x07\n demain '}).json()['comment']
+        self.assertEqual((written['text'], written['mentions'], written['mine']), ('À revoir avec @Zoé_la_brave\n demain', ['Zoé_la_brave'], True))
+        self.call('post', 'comments', {'node': 'N-4', 'text': 'deux'})
+        self.assertEqual(self.call('post', 'comments', {'node': 'L-4', 'text': 'x'}).status_code, 400)
+        self.assertEqual(self.client.get('/api/v1/toolbox/comments').json()['counts'], {'N-4': 2})
+        self.assertEqual([c['text'] for c in self.client.get('/api/v1/toolbox/comments?node=N-4').json()['comments']][1], 'deux')
+        self.assertEqual(self.client.delete('/api/v1/toolbox/comments?id=x').status_code, 400)
+        self.client.delete(f"/api/v1/toolbox/comments?id={written['id']}")
+        self.assertEqual(self.client.get('/api/v1/toolbox/comments').json()['counts'], {'N-4': 1})
+
+    def test_a_room_member_reads_the_host_universe_only_through_the_room(self):
+        from .comments import write
+
+        write(self.host, 'N-1', self.host, 'Hote', 'bonjour')
+        self.client.force_login(self.guest)
+        self.assertEqual(self.client.get('/api/v1/toolbox/comments').json()['counts'], {})  # le sien : vide
+        self.assertEqual(self.client.get(f'/api/v1/toolbox/comments?room={self.room.token}').json()['counts'], {'N-1': 1})
+        mine = self.client.get(f'/api/v1/toolbox/comments?room={self.room.view_token}&node=N-1').json()['comments'][0]['mine']
+        self.assertFalse(mine)
+        self.room.banned = [self.guest.pk]
+        self.room.save()
+        self.assertEqual(self.client.get(f'/api/v1/toolbox/comments?room={self.room.token}').status_code, 404)
+
+    def test_the_relay_writes_comments_signed_by_their_author(self):
+        from asgiref.sync import async_to_sync
+        from channels.routing import URLRouter
+        from channels.testing import WebsocketCommunicator
+
+        from nodzapp.routing import websocket_urlpatterns
+
+        from .models import Comment
+
+        def connect(token, user, query=''):
+            socket = WebsocketCommunicator(URLRouter(websocket_urlpatterns), f'/ws/room/{token}/{query}')
+            socket.scope['user'] = user
+            return socket
+
+        async def scenario():
+            host, guest = connect(self.room.token, self.host), connect(self.room.token, self.guest, '?name=Zo%C3%A9')
+            reader = connect(self.room.view_token, self.guest)
+            await host.connect()
+            await host.receive_json_from()
+            await guest.connect()
+            await guest.receive_json_from()
+            await host.receive_json_from()  # join
+            await guest.send_json_to({'t': 'comment', 'node': 'N-9', 'text': 'Vu, @Hote', 'author_name': 'Hote'})
+            mine, theirs = await guest.receive_json_from(), await host.receive_json_from()
+            self.assertEqual(mine['comment'], theirs['comment'])
+            self.assertEqual((theirs['comment']['author'], theirs['comment']['author_id'], theirs['comment']['mentions']), ('Zoé', self.guest.pk, ['Hote']))
+            await guest.send_json_to({'t': 'comment', 'node': 'N-9', 'text': '   '})  # vide : rien
+            self.assertTrue(await host.receive_nothing(0.2))
+            await reader.connect()
+            await reader.receive_json_from()
+            await host.receive_json_from()  # join
+            await reader.send_json_to({'t': 'comment', 'node': 'N-9', 'text': 'lecteur'})  # lecture seule : rien
+            self.assertTrue(await host.receive_nothing(0.2))
+            for socket in (reader, guest, host):
+                await socket.disconnect()
+
+        async_to_sync(scenario)()
+        self.assertEqual(list(Comment.objects.values_list('owner_id', 'node_id', 'author_name')), [(self.host.pk, 9, 'Zoé')])
+
+
 class VisitorTests(TransactionTestCase):
     """Entrer sans compte par le lien d'un salon : un compte jetable, lié au salon, qui lit sans écrire."""
 

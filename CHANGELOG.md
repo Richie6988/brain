@@ -16,6 +16,12 @@ vue). La liste des présents marque « lecture seule ».
 **Rassembler** : un bouton de l'hôte, dans le panneau du salon, amène une fois chacun à sa vue (même dimension), avec
 un message ; « Suivre » reste tel que chacun l'a choisi. Réservé à l'hôte par le serveur.
 
+**Commentaires** : une pastille au coin haut droit du node porte le nombre de commentaires ; sur le node sélectionné,
+elle propose d'en écrire (« + »). Elle suit la règle d'attrape (cachée sur un node trop petit à l'écran). Un clic ouvre
+le fil : lire, écrire (Entrée publie, Maj+Entrée va à la ligne), effacer le sien. Dans un salon, chacun commente
+l'univers de l'hôte en direct, signé par le serveur ; « @ » propose les pseudos des présents, et la personne citée est
+prévenue. Lecture seule : on lit le fil sans écrire. Texte brut, jamais interprété en HTML.
+
 ## Polices
 
 **Polices intégrées** : le bouton « Aa » propose Cascadia Code, Inter, Lora, Caveat, Courier Prime et Bebas Neue,

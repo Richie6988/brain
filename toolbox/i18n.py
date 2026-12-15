@@ -22,6 +22,8 @@ ERRORS = [(re.compile(f'^{fr}$', re.S), en) for fr, en in [
     (r"pinned : liste de numéros de dimension", 'pinned: list of dimension numbers'),
     (r"nom du modèle requis", 'template name required'),
     (r"visiteur : lecture seule", 'visitor: read only'),
+    (r"commentaire : node et texte requis", 'comment: node and text required'),
+    (r"commentaire : id requis", 'comment: id required'),
     (r"de 1 à (?P<n>\d+) nodes", 'from 1 to {n} nodes'),
     (r"node : x et y requis", 'node: x and y required'),
     (r"(?P<n>\d+) modèles au plus : retires-en un", '{n} templates at most: remove one'),

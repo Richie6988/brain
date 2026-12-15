@@ -11,10 +11,10 @@ from urllib.parse import parse_qs
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
+from . import comments, visitors
 from .models import Room, Visitor
-from . import visitors
 
-RELAYED = {'hello', 'state', 'save', 'delete', 'type', 'cursor', 'view', 'kick', 'close', 'profile', 'gather'}
+RELAYED = {'hello', 'state', 'save', 'delete', 'type', 'cursor', 'view', 'kick', 'close', 'profile', 'gather', 'comment'}
 HOST_ONLY = {'state', 'kick', 'close', 'gather'}
 READER = {'hello', 'cursor', 'view', 'profile'}  # entré par le lien de lecture : il se montre, il ne change rien
 
@@ -37,8 +37,8 @@ def avatar(value):
     return value if value in AVATARS else None
 
 
-@database_sync_to_async
-def enter(token, user):
+def admit(token, user):
+    """Le salon de ce lien s'il accueille ce compte (ouvert, pas exclu ; un visiteur : le sien) : (salon, lecture seule)."""
     room, reader = Room.opened(token)
     if room is None or (room.host_id != user.pk and user.pk in room.banned):
         return None, False
@@ -46,6 +46,9 @@ def enter(token, user):
     if guest_of not in (None, room.pk):  # un visiteur : son salon seulement
         return None, False
     return room, reader and room.host_id != user.pk
+
+
+enter = database_sync_to_async(admit)
 
 
 @database_sync_to_async
@@ -57,6 +60,13 @@ def ban(room_id, user_id):
 
 
 shut = database_sync_to_async(visitors.shut)
+
+
+@database_sync_to_async
+def comment(room_id, user, name, node, text):
+    """Un commentaire dans l'univers de l'hôte, au nom signé de son auteur : ce qu'en reçoit le salon, ou None."""
+    written = comments.write(Room.objects.get(pk=room_id).host, node, user, name, text)
+    return written and comments.described(written)
 
 
 class RoomConsumer(AsyncJsonWebsocketConsumer):
@@ -93,6 +103,12 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
             await ban(self.room_id, content['user'])
         elif kind == 'close':
             await shut(self.room_id)
+        elif kind == 'comment':  # enregistré ici, puis le salon reçoit le commentaire tel qu'écrit (texte nettoyé)
+            written = await comment(self.room_id, self.scope['user'], self.who['name'], content.get('node'), content.get('text'))
+            if written is None:
+                return
+            content = {'t': 'comment', 'comment': written}
+            await self.send_json({**content, 'from': self.who})  # son auteur aussi : il l'affiche avec son numéro
         elif kind == 'profile':  # nouveau pseudo ou avatar : la signature suit, le message ne porte rien d'autre
             self.who = {**self.who, 'name': pseudo(content.get('name'), self.who['name']), 'avatar': avatar(content.get('avatar'))}
             content = {'t': 'profile'}

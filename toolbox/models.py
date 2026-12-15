@@ -44,3 +44,20 @@ class Visitor(models.Model):
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='visitor')
     room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name='visitors')
+
+
+class Comment(models.Model):
+    """Commentaire d'un node, dans l'univers de son propriétaire (comments.js). Texte brut : la page l'affiche tel
+    quel, jamais en HTML. Dans un salon, le relais l'écrit au nom signé de son auteur (rooms.py)."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='node_comments')
+    node_id = models.PositiveIntegerField()
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    author_name = models.CharField(max_length=40)
+    text = models.TextField()
+    mentions = models.JSONField(default=list, blank=True)  # pseudos cités (@pseudo), tels qu'écrits
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['owner', 'node_id'])]
+        ordering = ['created', 'pk']
