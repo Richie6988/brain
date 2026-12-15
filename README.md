@@ -13,8 +13,14 @@ Usage personnel sur Linux, en une commande depuis la racine du dépôt :
 
 Le script crée `.venv` et `.env` (Nodz privé, `NODZ_PRIVATE=1`), migre, crée ton compte et lance
 http://127.0.0.1:8000/universe, qui s'ouvre directement sur ton univers, sans écran de connexion (`NODZ_AUTOLOGIN=1`,
-depuis ce PC seulement). Relançable pour mettre à jour. Installation à la
-main, pour développer :
+depuis ce PC seulement). Relançable pour mettre à jour.
+
+Ouvrir un salon au web depuis ce PC : `./deploy/share.sh` (à la place de `local.sh`). Il ouvre un tunnel Cloudflare
+rapide (adresse `https://….trycloudflare.com`, sans compte ; `cloudflared` téléchargé une fois, somme SHA-256 vérifiée).
+Dans Nodz, Inviter puis Ouvrir un salon : les deux liens donnés (éditer, lecture seule) sont publics. Par le tunnel, on
+n'atteint que la porte du salon, puis ce salon en visiteur. Ctrl+C ferme tout.
+
+Installation à la main, pour développer :
 
 Prérequis : Python 3.12 ou plus (le code utilise des f-strings imbriquées, PEP 701).
 

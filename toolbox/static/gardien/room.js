@@ -468,8 +468,9 @@ export function createRoom({ bridge, say }) {
     $('.gsal-name').value = profile.name;
     $('.gsal-name').addEventListener('change', event => choose({ name: event.target.value }));
     $('.gsal-name').addEventListener('keydown', event => { if (event.key === 'Enter') event.target.blur(); });
-    // Avec ou sans compte ; le second lien ne donne que la lecture.
-    const link = key => room && `${location.origin}${BASE}/r/${encodeURIComponent(key === 'linkRead' ? room.view_token : room.token)}`;
+    // Avec ou sans compte ; le second lien ne donne que la lecture. Salon ouvert au web (deploy/share.sh) : l'adresse du tunnel.
+    const origin = document.getElementById('log')?.dataset.public || `${location.origin}${BASE}`;
+    const link = key => room && `${origin}/r/${encodeURIComponent(key === 'linkRead' ? room.view_token : room.token)}`;
     function render() {
         const live = !!socket, host = role !== 'member';
         const hostName = [...people.values()].find(p => p.host)?.name || room?.host || '';  // son pseudo dès qu'il est là

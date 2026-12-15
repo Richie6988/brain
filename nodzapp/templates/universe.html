@@ -45,7 +45,7 @@
  
       
     <div id="interactive-area">
-        <div id="log" type="hidden" style="display: none;" data-resume="{% if resume %}1{% endif %}" data-guest="{% if guest %}1{% endif %}" data-visitor="{% if visitor %}1{% endif %}" data-private="{% if NODZ_PRIVATE %}1{% endif %}" data-auto="{% if NODZ_AUTOLOGIN %}1{% endif %}" data-lang="{{ language }}">0</div>
+        <div id="log" type="hidden" style="display: none;" data-resume="{% if resume %}1{% endif %}" data-guest="{% if guest %}1{% endif %}" data-visitor="{% if visitor %}1{% endif %}" data-public="{{ NODZ_PUBLIC_URL }}" data-private="{% if NODZ_PRIVATE %}1{% endif %}" data-auto="{% if NODZ_AUTOLOGIN %}1{% endif %}" data-lang="{{ language }}">0</div>
         <div id="layer" style="display: none;">1</div>
     </div>
  

@@ -44,11 +44,20 @@ NODZ_PRIVATE = os.environ.get('NODZ_PRIVATE', '0') == '1'
 NODZ_AUTOLOGIN = os.environ.get('NODZ_AUTOLOGIN', '0') == '1'
 if NODZ_AUTOLOGIN and not DEBUG:
     raise ImproperlyConfigured('NODZ_AUTOLOGIN est réservé au poste local (DJANGO_DEBUG=1)')
+# Salon ouvert au web depuis le PC (deploy/share.sh) : tunnel Cloudflare rapide, adresse publique NODZ_PUBLIC_URL. Par le
+# tunnel, on n'atteint que la porte d'un salon ouvert, puis ce salon en visiteur (toolbox.visitors.TunnelGate).
+NODZ_SHARE = os.environ.get('NODZ_SHARE', '0') == '1'
+NODZ_PUBLIC_URL = os.environ.get('NODZ_PUBLIC_URL', '').rstrip('/') if NODZ_SHARE else ''
+if NODZ_SHARE:
+    ALLOWED_HOSTS.append('.trycloudflare.com')
 # Noms propres à Nodz : sur un domaine partagé, sessionid/csrftoken entreraient en collision.
 SESSION_COOKIE_NAME = 'nodz_sessionid'
 CSRF_COOKIE_NAME = 'nodz_csrftoken'
 SESSION_COOKIE_PATH = CSRF_COOKIE_PATH = (FORCE_SCRIPT_NAME or '') + '/'
 CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o]
+if NODZ_SHARE:
+    CSRF_TRUSTED_ORIGINS.append('https://*.trycloudflare.com')
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')  # le tunnel sert en https, Nodz reçoit du http
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
@@ -105,6 +114,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'toolbox.visitors.TunnelGate',
     'nodzapp.middleware.AutoLogin',
     'toolbox.visitors.VisitorGate',
     'toolbox.middleware.TranslateErrors',

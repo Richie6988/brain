@@ -3,10 +3,13 @@ un bouton ; entrer (POST, jamais un simple aperçu de lien) crée un compte jeta
 le mène au salon. Un visiteur ne voit que ce salon et n'écrit rien sur le serveur (VisitorGate). À la fermeture du salon
 son compte est désactivé, puis supprimé quand l'hôte ouvre un nouveau salon."""
 
+import re
 import secrets
 
+from django.conf import settings
+
 from django.contrib.auth import get_user_model, login, logout
-from django.http import HttpResponseForbidden, HttpResponseNotFound
+from django.http import HttpResponse, HttpResponseForbidden, HttpResponseNotFound
 from django.shortcuts import redirect, render
 from django.urls import reverse
 
@@ -16,6 +19,7 @@ from .models import Room, Visitor
 
 READ = {'GET', 'HEAD', 'OPTIONS'}
 READ_POST = {'/loading/', '/logout/'}  # lectures de Nodz faites en POST (sa propre dimension vide), et la sortie
+DOOR = re.compile(r'^/r/([^/]+)$')
 
 
 def visitor_of(user):
@@ -67,3 +71,34 @@ class VisitorGate:
                                          or (request.method not in READ and request.path_info not in READ_POST)):
             return HttpResponseForbidden('{"error": "visiteur : lecture seule"}', content_type='application/json')
         return self.get_response(request)
+
+
+class TunnelGate:
+    """Nodz local ouvert au web (deploy/share.sh, NODZ_SHARE) : une requête venue du tunnel (Cf-Connecting-Ip ou
+    X-Forwarded-For) n'atteint que la porte d'un salon ouvert, puis, en visiteur, la page et ses lectures. Le reste :
+    404 en texte simple. Ses erreurs ne sont jamais les pages détaillées de DEBUG (Nodz local tourne en DEBUG)."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if not settings.NODZ_SHARE or not ('HTTP_CF_CONNECTING_IP' in request.META or 'HTTP_X_FORWARDED_FOR' in request.META):
+            return self.get_response(request)
+        if not self.allowed(request):
+            return HttpResponse('Introuvable. / Not found.', status=404, content_type='text/plain; charset=utf-8')
+        response = self.get_response(request)
+        if response.status_code >= 400 and response.get('Content-Type', '').startswith('text/html'):
+            return HttpResponse(f'Erreur {response.status_code}.', status=response.status_code, content_type='text/plain; charset=utf-8')
+        return response
+
+    @staticmethod
+    def allowed(request):
+        path = request.path_info
+        door = DOOR.match(path)
+        if door:
+            return Room.opened(door.group(1))[0] is not None
+        if path.startswith('/static/'):
+            return True
+        return visitor_of(request.user) is not None and (
+            path in ('/', '/universe') or path in READ_POST or (path.startswith('/api/v1/') and request.method in READ))
+

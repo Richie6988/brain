@@ -27,6 +27,12 @@ prévenue. Lecture seule : on lit le fil sans écrire. Texte brut, jamais interp
 propriétaire s'il l'a retouché depuis) ; le panneau du salon déplie une liste « Activité » des 50 derniers gestes, un
 clic mène au node.
 
+**Salon ouvert au web** : `./deploy/share.sh` lance Nodz local derrière un tunnel Cloudflare rapide (adresse
+`https://….trycloudflare.com`, sans compte ; `cloudflared` téléchargé une fois, somme SHA-256 vérifiée). Le panneau du
+salon donne alors les liens publics. Par le tunnel, on n'atteint que la porte d'un salon ouvert, puis ce salon en
+visiteur : connexion, administration, univers du PC et écritures répondent 404 en texte simple, et aucune page d'erreur
+détaillée ne sort. L'ouverture sans connexion du PC refuse aussi les requêtes venues du tunnel.
+
 ## Polices
 
 **Polices intégrées** : le bouton « Aa » propose Cascadia Code, Inter, Lora, Caveat, Courier Prime et Bebas Neue,

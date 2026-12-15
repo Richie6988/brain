@@ -14,7 +14,8 @@ Nodz privé (`NODZ_PRIVATE=1`) : pas de bouton Invité ni d'inscription, `/guest
 - **PC Linux** : `./deploy/local.sh` à la racine du dépôt (voir README). Pas d'écran de connexion : `NODZ_AUTOLOGIN=1`
   ouvre le compte `NODZ_LOCAL_EMAIL` pour les requêtes venues de 127.0.0.1, jamais derrière un proxy ; refusé au
   démarrage sans `DJANGO_DEBUG=1`, donc impossible sur le VPS. Changer un mot de passe sans se connecter :
-  `manage.py changepassword <adresse>`. Données : `db.sqlite3` et `nodzapp/media` ;
+  `manage.py changepassword <adresse>`. Salon ouvert au web : `./deploy/share.sh` (tunnel Cloudflare rapide, voir
+  README) ; par le tunnel, seuls la porte d'un salon ouvert et ce salon en visiteur répondent. Données : `db.sqlite3` et `nodzapp/media` ;
   les copier suffit à sauvegarder. Pour un démarrage automatique à l'ouverture de session,
   `~/.config/systemd/user/nodz.service` :
 

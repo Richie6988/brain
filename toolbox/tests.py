@@ -567,6 +567,44 @@ class VisitorTests(TransactionTestCase):
         self.assertFalse(async_to_sync(knock)(other.token))
 
 
+class TunnelTests(TransactionTestCase):
+    """Nodz local ouvert au web (deploy/share.sh) : par le tunnel, la porte d'un salon ouvert et, en visiteur, ce salon ;
+    rien d'autre, et jamais une page d'erreur détaillée."""
+
+    TUNNEL = {'HTTP_CF_CONNECTING_IP': '203.0.113.9'}
+
+    def setUp(self):
+        from .models import Room
+
+        self.host = NodzUser.objects.create_user(email='local@nodz.local', password='pw-123456', username='Local')
+        self.room = Room.objects.create(host=self.host, name='Atelier')
+
+    def test_only_the_room_is_reachable_through_the_tunnel(self):
+        from django.test import override_settings
+
+        with override_settings(NODZ_SHARE=True, NODZ_AUTOLOGIN=True, DEBUG=True):
+            self.assertContains(self.client.get(f'/r/{self.room.token}', **self.TUNNEL), 'Atelier')
+            for path in ('/login/', '/universe', '/admin/', '/api/v1/toolbox/rooms', '/healthz', '/r/inconnu'):
+                response = self.client.get(path, **self.TUNNEL)
+                self.assertEqual((response.status_code, response['Content-Type']), (404, 'text/plain; charset=utf-8'), path)
+            self.assertNotIn('_auth_user_id', self.client.session)  # AutoLogin : jamais par le tunnel
+            self.client.post(f'/r/{self.room.token}', **self.TUNNEL)
+            self.assertEqual(self.client.get('/universe', **self.TUNNEL).status_code, 200)
+            self.assertNotEqual(self.client.post('/loading/', json.dumps({'layer': 0}), content_type='application/json', **self.TUNNEL).status_code, 404)
+            self.assertEqual(self.client.get(f'/api/v1/toolbox/rooms/{self.room.token}', **self.TUNNEL).status_code, 200)
+            missing = self.client.get('/api/v1/inconnu', **self.TUNNEL)  # page 404 détaillée de DEBUG : remplacée
+            self.assertEqual((missing.status_code, missing['Content-Type']), (404, 'text/plain; charset=utf-8'))
+            self.assertEqual(self.client.post('/save-node/', '{}', content_type='application/json', **self.TUNNEL).status_code, 404)
+
+    def test_without_the_tunnel_nothing_changes(self):
+        from django.test import override_settings
+
+        self.client.force_login(self.host)
+        with override_settings(NODZ_SHARE=True):
+            self.assertEqual(self.client.get('/api/v1/toolbox/rooms').status_code, 200)
+        self.assertEqual(self.client.get('/api/v1/toolbox/rooms', **self.TUNNEL).status_code, 200)  # partage fermé
+
+
 class ReferralTests(TestCase):
     """Parrainage : un filleul inscrit compte un point au parrain, une seule fois, jamais à soi-même ni par un compte
     invité ou ancien."""
