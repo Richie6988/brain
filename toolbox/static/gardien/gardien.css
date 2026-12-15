@@ -719,6 +719,14 @@ body.gardien-reader #gardien-nodebar { visibility: hidden; }
 #gardien-room .gsal-people span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #gardien-room .gsal-people button { padding: 3px 8px !important; font-size: 11px !important; }
 #gardien-room .gsal-actions { display: flex; gap: 6px; justify-content: flex-end; }
+#gardien-room .gsal-activity summary { cursor: pointer; color: #b89af2; }
+#gardien-room .gsal-activity ol { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; max-height: 180px; overflow-y: auto; }
+#gardien-room .gsal-activity li { display: flex; align-items: baseline; gap: 6px; }
+#gardien-room .gsal-activity li button { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;
+    padding: 2px 4px !important; color: #cbd5e1 !important; background: none !important; border: 0 !important; }
+#gardien-room .gsal-activity li button:not(:disabled):hover { color: #33FF99 !important; }
+#gardien-room .gsal-activity li button:disabled { cursor: default; color: #64748b !important; }
+#gardien-room .gsal-activity small { color: #64748b; }
 /* Commentaires (comments.js) : pastille au coin haut droit du node (nombre, ou « + » sur le node sélectionné), fil en
    panneau à droite sous le cube hyperspace, citations @pseudo surlignées. */
 #gardien-comment-badges { position: fixed; inset: 0; z-index: 31; pointer-events: none; overflow: hidden; }

@@ -12,6 +12,7 @@ urlpatterns = [
     path('reminders', api.reminders),
     path('nodes', api.node_index),
     path('nodes/meta', api.node_meta),
+    path('activity', api.activity),
     path('rooms', api.rooms),
     path('dataset', api.dataset),
     path('outline', api.outline),

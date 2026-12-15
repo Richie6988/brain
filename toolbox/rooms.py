@@ -11,8 +11,10 @@ from urllib.parse import parse_qs
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
+from nodzapp.models import Node
+
 from . import comments, visitors
-from .models import Room, Visitor
+from .models import NodeTrace, Room, Visitor
 
 RELAYED = {'hello', 'state', 'save', 'delete', 'type', 'cursor', 'view', 'kick', 'close', 'profile', 'gather', 'comment'}
 HOST_ONLY = {'state', 'kick', 'close', 'gather'}
@@ -63,6 +65,23 @@ shut = database_sync_to_async(visitors.shut)
 
 
 @database_sync_to_async
+def trace(owner, user, name, host, kind, data):
+    """Qui a fait quoi : les nodes d'une sauvegarde ou d'une suppression relayée, au nom signé de leur auteur. Une
+    suppression d'un node verrouillé par un autre que l'hôte n'est pas tracée : l'hôte la refuse (room.js)."""
+    numbers = {int(d['id']) for d in data if isinstance(d, dict) and str(d.get('id', '')).isdigit()} if isinstance(data, list) else set()
+    if not numbers:
+        return
+    if kind == 'delete':
+        kept = set() if host else set(Node.objects.filter(user_id=owner, node_id__in=numbers, lock=True).values_list('node_id', flat=True))
+        rows = [(n, NodeTrace.Kind.DELETE) for n in numbers - kept]
+    else:
+        known = set(Node.objects.filter(user_id=owner, node_id__in=numbers).values_list('node_id', flat=True))
+        known |= set(NodeTrace.objects.filter(owner_id=owner, node_id__in=numbers).values_list('node_id', flat=True))
+        rows = [(n, NodeTrace.Kind.SAVE if n in known else NodeTrace.Kind.CREATE) for n in numbers]
+    NodeTrace.objects.bulk_create([NodeTrace(owner_id=owner, node_id=n, author=user, author_name=name, kind=k) for n, k in rows])
+
+
+@database_sync_to_async
 def comment(room_id, user, name, node, text):
     """Un commentaire dans l'univers de l'hôte, au nom signé de son auteur : ce qu'en reçoit le salon, ou None."""
     written = comments.write(Room.objects.get(pk=room_id).host, node, user, name, text)
@@ -78,7 +97,7 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
         room, self.reader = await enter(self.scope['url_route']['kwargs']['token'], user)
         if room is None:
             return await self.close(code=4403)
-        self.room_id, self.host = room.pk, room.host_id == user.pk
+        self.room_id, self.owner, self.host = room.pk, room.host_id, room.host_id == user.pk
         chosen = parse_qs(self.scope.get('query_string', b'').decode())
         self.who = {'id': user.pk, 'name': pseudo((chosen.get('name') or [''])[0], display_name(user)), 'host': self.host,
                     'avatar': avatar((chosen.get('avatar') or [''])[0]), 'reader': self.reader}
@@ -101,6 +120,8 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
             if not isinstance(content.get('user'), int) or content['user'] == self.who['id']:
                 return
             await ban(self.room_id, content['user'])
+        elif kind in ('save', 'delete') and 'to' not in content:  # un renvoi ciblé de l'hôte n'est pas un geste
+            await trace(self.owner, self.scope['user'], self.who['name'], self.host, kind, content.get('data'))
         elif kind == 'close':
             await shut(self.room_id)
         elif kind == 'comment':  # enregistré ici, puis le salon reçoit le commentaire tel qu'écrit (texte nettoyé)

@@ -22,6 +22,11 @@ le fil : lire, écrire (Entrée publie, Maj+Entrée va à la ligne), effacer le 
 l'univers de l'hôte en direct, signé par le serveur ; « @ » propose les pseudos des présents, et la personne citée est
 prévenue. Lecture seule : on lit le fil sans écrire. Texte brut, jamais interprété en HTML.
 
+**Qui a fait quoi** : dans un salon, le serveur trace chaque node créé, modifié ou supprimé, au nom de son auteur
+(une suppression refusée d'un node verrouillé n'est pas tracée). La visite nomme le dernier auteur d'un node (son
+propriétaire s'il l'a retouché depuis) ; le panneau du salon déplie une liste « Activité » des 50 derniers gestes, un
+clic mène au node.
+
 ## Polices
 
 **Polices intégrées** : le bouton « Aa » propose Cascadia Code, Inter, Lora, Caveat, Courier Prime et Bebas Neue,

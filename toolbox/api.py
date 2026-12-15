@@ -1,6 +1,6 @@
 """API /api/v1/toolbox : ce que l'interface de /universe (toolbox/static/gardien) demande au serveur : recherche, vue de
 côté, dimensions épinglées, galerie personnelle, rappels, traçabilité et filtres des nodes, import (Excel, XMind),
-salons. Tout est limité au compte connecté.
+salons. Tout est limité au compte connecté ; en lecture, à l'univers de l'hôte d'un salon où il est admis (?room=).
 """
 
 import html
@@ -8,6 +8,7 @@ import json
 import math
 import re
 import uuid
+from datetime import timedelta
 
 from django.db import transaction
 from django.db.models import Count, Q
@@ -17,9 +18,10 @@ from graph.api import api
 from graph.services import ChangeError
 from nodzapp.models import Layer, Link, Node
 
+from . import comments
 from . import demos as demo_store
 from . import reminders as reminder_store
-from .models import Preference, Room
+from .models import NodeTrace, Preference, Room
 from .rooms import admit, display_name
 from .visitors import shut, sweep, visitor_of
 
@@ -43,16 +45,33 @@ def search(request, body):
     return JsonResponse({'results': results})
 
 
+TRACE_LAG = timedelta(seconds=10)  # l'hôte enregistre le geste d'un invité juste après sa trace
+
+
 @api('GET')
 def node_meta(request, body):
-    """Traçabilité des nodes (visite) : création, dernière modification et nom de l'auteur. Nodz ne garde pas l'auteur
-    de chaque modification : seule la date."""
+    """Traçabilité des nodes (visite) : création, dernière modification et dernier auteur. Le dernier auteur est
+    celui de la dernière trace d'un salon (NodeTrace), sauf si le node a été modifié depuis : alors son propriétaire.
+    Avec ?room=<jeton>, l'univers de l'hôte du salon."""
+    owner = comments.owner_of(request)
     numbers = [int(r[2:]) for r in request.GET.get('ids', '').split(',')[:300] if r.startswith('N-') and r[2:].isdigit()]
-    me = request.user.username or request.user.email.split('@')[0]
+    me = display_name(owner)
+    last = {n: (name, at) for n, name, at in NodeTrace.objects.filter(owner=owner, node_id__in=numbers).exclude(kind=NodeTrace.Kind.DELETE)
+            .order_by('at', 'pk').values_list('node_id', 'author_name', 'at')}
     nodes = {}
-    for node_id, created, modified in Node.objects.filter(user=request.user, node_id__in=numbers).values_list('node_id', 'created_at', 'modified_at'):
-        nodes[f'N-{node_id}'] = {'created': created.isoformat(), 'modified': modified.isoformat(), 'author': me}
+    for node_id, created, modified in Node.objects.filter(user=owner, node_id__in=numbers).values_list('node_id', 'created_at', 'modified_at'):
+        name, at = last.get(node_id, (me, None))
+        nodes[f'N-{node_id}'] = {'created': created.isoformat(), 'modified': modified.isoformat(),
+                                 'author': name if at and modified <= at + TRACE_LAG else me}
     return JsonResponse({'nodes': nodes})
+
+
+@api('GET')
+def activity(request, body):
+    """Les 50 derniers gestes tracés dans les salons d'un univers (le sien, ou avec ?room=<jeton> celui de l'hôte)."""
+    owner = comments.owner_of(request)
+    rows = NodeTrace.objects.filter(owner=owner).order_by('-at', '-pk')[:50]
+    return JsonResponse({'activity': [{'node': f'N-{r.node_id}', 'author': r.author_name, 'kind': r.kind, 'at': r.at.isoformat()} for r in rows]})
 
 
 @api('GET')

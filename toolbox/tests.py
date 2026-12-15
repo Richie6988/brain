@@ -426,6 +426,72 @@ class CommentTests(TransactionTestCase):
         self.assertEqual(list(Comment.objects.values_list('owner_id', 'node_id', 'author_name')), [(self.host.pk, 9, 'Zoé')])
 
 
+class TraceTests(TransactionTestCase):
+    """Qui a fait quoi : le relais trace chaque node sauvegardé ou supprimé au nom signé de son auteur ; la visite en
+    tire le dernier auteur, le panneau du salon l'activité."""
+
+    def setUp(self):
+        from nodzapp.models import Layer
+
+        from .models import Room
+
+        self.host = NodzUser.objects.create_user(email='hote@nodz.local', password='pw-123456', username='Hote')
+        self.guest = NodzUser.objects.create_user(email='invite@nodz.local', password='pw-123456', username='Invite')
+        self.room = Room.objects.create(host=self.host)
+        self.layer = Layer.objects.create(user=self.host, layer_id=1, layer_name='Home')
+
+    def node(self, number, **fields):
+        from nodzapp.models import Node
+
+        return Node.objects.create(user=self.host, layer=self.layer, node_id=number, **fields)
+
+    def test_the_relay_traces_gestures_and_the_tour_names_the_last_author(self):
+        from asgiref.sync import async_to_sync
+        from channels.routing import URLRouter
+        from channels.testing import WebsocketCommunicator
+
+        from nodzapp.models import Node
+        from nodzapp.routing import websocket_urlpatterns
+
+        from .models import NodeTrace
+
+        self.node(1)
+        self.node(2, lock=True)
+
+        def connect(user, query=''):
+            socket = WebsocketCommunicator(URLRouter(websocket_urlpatterns), f'/ws/room/{self.room.token}/{query}')
+            socket.scope['user'] = user
+            return socket
+
+        async def scenario():
+            host, guest = connect(self.host), connect(self.guest, '?name=Zo%C3%A9')
+            await host.connect()
+            await host.receive_json_from()
+            await guest.connect()
+            await guest.receive_json_from()
+            await guest.send_json_to({'t': 'save', 'data': [{'id': 1, 'x': 5}, {'linkid': 3}]})
+            await guest.send_json_to({'t': 'save', 'data': [{'id': 7}]})
+            await guest.send_json_to({'t': 'delete', 'data': [{'id': 2}, {'id': 7}]})  # 2 verrouillé : l'hôte le garde
+            await host.send_json_to({'t': 'save', 'to': self.guest.pk, 'data': [{'id': 2}]})  # renvoi ciblé : pas un geste
+            await guest.send_json_to({'t': 'save', 'data': 'rien'})
+            await host.receive_nothing(0.3)
+            await guest.disconnect()
+            await host.disconnect()
+
+        async_to_sync(scenario)()
+        self.assertEqual(list(NodeTrace.objects.order_by('pk').values_list('node_id', 'kind', 'author_name')),
+                         [(1, 'save', 'Zoé'), (7, 'create', 'Zoé'), (7, 'delete', 'Zoé')])
+        self.client.force_login(self.host)
+        meta = self.client.get('/api/v1/toolbox/nodes/meta?ids=N-1,N-2').json()['nodes']
+        self.assertEqual((meta['N-1']['author'], meta['N-2']['author']), ('Zoé', 'Hote'))
+        Node.objects.filter(node_id=1).update(modified_at=NodeTrace.objects.get(node_id=1).at + timedelta(minutes=5))
+        self.assertEqual(self.client.get('/api/v1/toolbox/nodes/meta?ids=N-1').json()['nodes']['N-1']['author'], 'Hote')  # retouché depuis
+        self.client.force_login(self.guest)
+        rows = self.client.get(f'/api/v1/toolbox/activity?room={self.room.token}').json()['activity']
+        self.assertEqual([(r['node'], r['kind']) for r in rows], [('N-7', 'delete'), ('N-7', 'create'), ('N-1', 'save')])
+        self.assertEqual(self.client.get('/api/v1/toolbox/activity').json()['activity'], [])  # le sien : rien
+
+
 class VisitorTests(TransactionTestCase):
     """Entrer sans compte par le lien d'un salon : un compte jetable, lié au salon, qui lit sans écrire."""
 

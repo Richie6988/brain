@@ -181,7 +181,8 @@ export function createTour({ bridge, say }) {
         const missing = ids.filter(id => !state.meta.has(id));
         if (!missing.length) return;
         missing.forEach(id => state.meta.set(id, null));
-        api.request('GET', `toolbox/nodes/meta?ids=${missing.join(',')}`)
+        const room = new URLSearchParams(location.search).get('room');  // dans un salon : l'univers de l'hôte
+        api.request('GET', `toolbox/nodes/meta?ids=${missing.join(',')}${room ? `&room=${encodeURIComponent(room)}` : ''}`)
             .then(({ nodes }) => { Object.entries(nodes).forEach(([id, facts]) => state.meta.set(id, facts)); paint(); })
             .catch(() => {});  // sans traçabilité, la visite continue
     }

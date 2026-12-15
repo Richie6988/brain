@@ -61,3 +61,23 @@ class Comment(models.Model):
     class Meta:
         indexes = [models.Index(fields=['owner', 'node_id'])]
         ordering = ['created', 'pk']
+
+
+class NodeTrace(models.Model):
+    """Qui a fait quoi dans un salon : chaque node créé, modifié ou supprimé, au nom signé de son auteur (rooms.py).
+    La visite en tire le dernier auteur d'un node, le panneau du salon la liste « Activité »."""
+
+    class Kind(models.TextChoices):
+        CREATE = 'create'
+        SAVE = 'save'
+        DELETE = 'delete'
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='node_traces')
+    node_id = models.PositiveIntegerField()
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    author_name = models.CharField(max_length=40)
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['owner', 'node_id']), models.Index(fields=['owner', 'at'])]

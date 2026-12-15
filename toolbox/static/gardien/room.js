@@ -89,6 +89,7 @@ export function createRoom({ bridge, say }) {
         if (method === 'POST' && !applying && typeof options.body === 'string') {
             if (path.endsWith('/save-node/')) send({ t: 'save', data: JSON.parse(options.body) });
             else if (path.endsWith('/delete/')) send({ t: 'delete', data: JSON.parse(options.body) });
+            if (/\/(save-node|delete)\/$/.test(path)) later();
         }
         if (role === 'member' && method !== 'GET' && !/\/api\/v1\/|\/logout\//.test(path)) {
             return Promise.resolve(new Response('{"message":"salon"}', { headers: { 'Content-Type': 'application/json' } }));
@@ -355,8 +356,13 @@ export function createRoom({ bridge, say }) {
             say(who.host ? t('room.hostLeft') : t('room.left', { name: who.name }));
             forget(who.id);
         } else if (m.t === 'state' && role === 'member') settle(m);
-        else if (m.t === 'save') apply(m.data, who.host);
-        else if (m.t === 'delete') remove(m.data, who);
+        else if (m.t === 'save') {
+            apply(m.data, who.host);
+            later();
+        } else if (m.t === 'delete') {
+            remove(m.data, who);
+            later();
+        }
         else if (m.t === 'type') {
             const input = byId(String(m.id))?.children[0]?.children[0];
             if (input && input !== document.activeElement && input.closest('.node-group')) input.innerHTML = clean(m.html);
@@ -432,6 +438,7 @@ export function createRoom({ bridge, say }) {
         + ['link', 'linkRead'].map(key => `<div class="gsal-link" data-link="${key}"><small>${t(`room.${key}`)}</small><input readonly aria-label="${t(`room.${key}`)}">`
             + `<button type="button" class="gsal-copy">${t('room.copy')}</button></div>`).join('')
         + '<ul class="gsal-people"></ul>'
+        + `<details class="gsal-activity"><summary>${t('room.activity')}</summary><ol></ol></details>`
         + `<div class="gsal-actions"><button type="button" class="gsal-gather" title="${t('room.gatherTitle')}">${t('room.gather')}</button><button type="button" class="gsal-open">${t('room.open')}</button><button type="button" class="gsal-end">${t('room.end')}</button><button type="button" class="gsal-leave">${t('room.leave')}</button></div>`;
     document.body.append(panel);
     const $ = selector => panel.querySelector(selector);
@@ -476,6 +483,7 @@ export function createRoom({ bridge, say }) {
         $('.gsal-open').hidden = live || !host;
         $('.gsal-end').hidden = !live || !host;
         $('.gsal-gather').hidden = !live || !host || !people.size;
+        $('.gsal-activity').hidden = !live;
         $('.gsal-leave').hidden = host;
         panel.querySelectorAll('.gsal-avatars button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.avatar === profile.avatar)));
         const list = $('.gsal-people');
@@ -549,6 +557,30 @@ export function createRoom({ bridge, say }) {
         await api.request('DELETE', 'toolbox/rooms').catch(() => {});
         render();
     });
+    // Activité : les derniers gestes tracés par le serveur (qui a créé, modifié, supprimé quel node) ; un clic y mène.
+    let pending = 0;
+    async function activity() {
+        const list = $('.gsal-activity ol');
+        if (!$('.gsal-activity').open || !room) return;
+        try {
+            const rows = (await api.request('GET', `toolbox/activity?room=${encodeURIComponent(room.token)}`)).activity;
+            list.replaceChildren(...rows.map(row => {
+                const node = byId(row.node);
+                const label = (node?.querySelector('.node-text-input')?.innerText || node?.getAttribute('filename') || row.node).replace(/\s+/g, ' ').trim();
+                const item = document.createElement('li');
+                const go = Object.assign(document.createElement('button'), { type: 'button', disabled: !node,
+                    textContent: `${row.author} ${t(`room.act.${row.kind}`)} « ${label.slice(0, 30)} »` });
+                go.addEventListener('click', () => bridge.perform({ op: 'frame', refs: [row.node] }));
+                item.append(go, Object.assign(document.createElement('small'), { textContent: new Date(row.at).toLocaleTimeString([], { timeStyle: 'short' }) }));
+                return item;
+            }));
+        } catch { /* l'activité attendra la prochaine ouverture */ }
+    }
+    const later = () => {  // après un geste : la liste se met à jour (une fois par seconde au plus)
+        clearTimeout(pending);
+        pending = setTimeout(activity, 1000);
+    };
+    $('.gsal-activity').addEventListener('toggle', activity);
     $('.gsal-gather').addEventListener('click', () => send({ t: 'gather', ...view(), layer: here() }));
     $('.gsal-leave').addEventListener('click', () => { location.href = `${BASE}/${room?.visitor ? '' : 'universe'}`; });  // un visiteur n'a pas d'univers
     document.addEventListener('click', event => {
