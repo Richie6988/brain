@@ -273,14 +273,11 @@ window.addEventListener('click', function(event) {
                 // Handle scroll behavior manually if needed
             });
         
-            svg.addEventListener('mousedown', function() {
-                if (popup) {
-                    closePopup();    
-                }
-            });
+            svg.addEventListener('mousedown', closePopup);
         
-            function closePopup() {
-                document.body.removeChild(popup);
+            function closePopup() {  // une fois : la popup peut déjà être partie (Ouvrir, autre fermeture)
+                svg.removeEventListener('mousedown', closePopup);
+                popup?.remove();
                 popup = null;
             }
         

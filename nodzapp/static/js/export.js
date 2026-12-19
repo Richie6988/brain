@@ -246,24 +246,17 @@ async function exportNodz(nodesSelection, linksSelection, templatesSelection) {
             updateProgress();
 
         } else if (clone.getAttribute('type') === 'canvas'){
-            for (let j = clone.children[0].children.length - 1; j >= 0; j--) {
-                if (j !== 4) {
-                    clone.children[0].removeChild(clone.children[0].children[j]); 
-                }
-            }
-            const canvas = clone.children[0].children[0];            
+            const canvas = clone.children[0].querySelector('canvas');  // le dessin est redessiné à part, puis posé en image
             const trimmedCanvas = document.createElement("canvas");
             trimmedCanvas.width = width;
             trimmedCanvas.height = height;
-            clone.children[0].removeChild(canvas);
             document.body.appendChild(trimmedCanvas);  // redrawCanvas le cherche dans la page
-            var drawingDataString = clone.getAttribute('canvascontent');
-            // Parse the string back into an array of objects
-            var drawingData = JSON.parse(drawingDataString);  
+            let drawingData = [];  // dessin jamais tracé : pas de contenu, une page vide
+            try { drawingData = JSON.parse(clone.getAttribute('canvascontent')) || []; } catch { /* contenu illisible : vide */ }
             trimmedCanvas.setAttribute('id', 'Clone_'+canvas.getAttribute('id'));  
             const wasDark = dark;
             dark = false;
-            redrawCanvas(trimmedCanvas.id,0, drawingData);
+            if (drawingData.length) redrawCanvas(trimmedCanvas.id,0, drawingData);
             dark = wasDark;
             const dataURL = trimmedCanvas.toDataURL("image/png");
             trimmedCanvas.remove();

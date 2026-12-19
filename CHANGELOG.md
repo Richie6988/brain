@@ -1,5 +1,17 @@
 # Changelog
 
+## Corrections : export PDF et PowerPoint
+
+**Export PDF** : un node dessin vide ou un dessin cherché à une mauvaise place arrêtait l'export
+(`removeChild` sans argument). Le dessin se lit maintenant par sa balise, un dessin vide donne une case vide. La
+popup des liens externes laissait un écouteur sur la carte à chaque clic : l'export (et tout clic) le déclenchait sur
+une popup déjà partie, d'où des erreurs en console. Elle se referme une fois et retire son écouteur.
+
+**PowerPoint** : si pptx-preview ne sait pas rendre une présentation (graphique, SmartArt, forme inconnue), un rendu
+simple prend le relais au lieu de « Aperçu impossible » : chaque diapositive à son format, son fond, ses zones de
+texte, ses images, ses tableaux et ses formes à leur place (positions du masque pour les espaces réservés, couleurs du
+thème Office), les graphiques remplacés par leur cadre.
+
 ## IDE dans le node
 
 **Le code s'édite dans son node**, sans fenêtre en plus. Un clic sur un node de code (ou IDE dans sa barre) en fait un

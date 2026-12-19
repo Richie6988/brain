@@ -83,7 +83,18 @@ async function renderWord(blob) {
     }
 }
 
+// PowerPoint : pptx-preview dessine les diapositives fidèlement ; s'il échoue (graphique, SmartArt, forme qu'il ne
+// connaît pas), le rendu simple prend le relais, pour que toute présentation lisible s'affiche.
 async function renderSlides(blob) {
+    try {
+        return await renderSlidesRich(blob);
+    } catch (error) {
+        console.warn('pptx-preview : rendu simple', error);
+        return renderSlidesPlain(blob);
+    }
+}
+
+async function renderSlidesRich(blob) {
     await script(`${VENDOR}/pptx-preview-1.0.7/pptx-preview.umd.js`);
     const box = frame(SLIDE_WIDTH + 40), doc = box.contentDocument;
     try {
@@ -96,6 +107,168 @@ async function renderSlides(blob) {
         const width = slides[0].offsetWidth, height = slides[0].offsetHeight;
         slides.forEach(slide => slide.classList.add('gd-slide'));
         return { html: doc.documentElement.outerHTML, selector: '.gd-slide', pages: slides.map((_, index) => ({ index, shift: 0 })), width, ratio: width / height };
+    } finally {
+        box.remove();
+    }
+}
+
+// Rendu simple d'un .pptx, lu par JSZip : chaque diapositive est une page à son format, son fond uni, ses zones de
+// texte, ses images et ses tableaux à leur place (positions en EMU, celles du masque pour les espaces réservés). Les
+// graphiques sont remplacés par leur cadre. Tout le texte est échappé par le DOM.
+const EMU = 914400 / 96;  // EMU par px CSS
+// Couleurs du thème Office par défaut, pour les formes colorées par leur thème
+const THEME = { accent1: '#4472C4', accent2: '#ED7D31', accent3: '#A5A5A5', accent4: '#FFC000', accent5: '#5B9BD5', accent6: '#70AD47',
+    dk1: '#000000', lt1: '#FFFFFF', dk2: '#44546A', lt2: '#E7E6E6', tx1: '#000000', bg1: '#FFFFFF', tx2: '#44546A', bg2: '#E7E6E6' };
+async function renderSlidesPlain(blob) {
+    await script(`${VENDOR}/jszip-3.10.1/jszip.min.js`);
+    const zip = await window.JSZip.loadAsync(blob);
+    const xml = async path => {
+        const file = zip.file(path);
+        return file ? new DOMParser().parseFromString(await file.async('string'), 'application/xml') : null;
+    };
+    const near = (path, target) => new URL(target, `http://x/${path}`).pathname.slice(1);  // chemin relatif → chemin de l'archive
+    const relsOf = async path => {
+        const rels = await xml(path.replace(/([^/]+)$/, '_rels/$1.rels'));
+        return new Map([...(rels?.getElementsByTagName('Relationship') || [])].map(r => [r.getAttribute('Id'), { target: near(path, r.getAttribute('Target')), type: r.getAttribute('Type') }]));
+    };
+    const all = (el, name) => [...(el?.getElementsByTagNameNS('*', name) || [])];
+    const one = (el, name) => all(el, name)[0] || null;
+    const kids = (el, names) => [...(el?.children || [])].filter(c => names.includes(c.localName));
+    const presentation = await xml('ppt/presentation.xml');
+    if (!presentation) throw new Error('pptx illisible');
+    const size = one(presentation, 'sldSz');
+    const cx = +size?.getAttribute('cx') || 12192000, cy = +size?.getAttribute('cy') || 6858000;
+    const scale = SLIDE_WIDTH / (cx / EMU), height = Math.round(SLIDE_WIDTH * cy / cx);
+    const px = emu => `${((+emu || 0) / EMU * scale).toFixed(1)}px`;
+    const rels = await relsOf('ppt/presentation.xml');
+    const paths = all(presentation, 'sldId').map(id => rels.get(id.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'))?.target).filter(Boolean);
+    const box = frame(SLIDE_WIDTH + 40), doc = box.contentDocument;
+    const media = new Map();
+    const picture = async path => {
+        if (!media.has(path)) {
+            const file = zip.file(path);
+            const type = /\.(png|gif|bmp|webp)$/i.exec(path)?.[1].toLowerCase() || (/\.svg$/i.test(path) ? 'svg+xml' : 'jpeg');
+            media.set(path, file ? `data:image/${type};base64,${await file.async('base64')}` : '');
+        }
+        return media.get(path);
+    };
+    const color = el => {
+        const rgb = one(el, 'srgbClr')?.getAttribute('val');
+        if (rgb && /^[0-9a-f]{6}$/i.test(rgb)) return `#${rgb}`;
+        return THEME[one(el, 'schemeClr')?.getAttribute('val')] || '';
+    };
+    // Position d'une forme : la sienne, sinon celle de l'espace réservé du même type dans la mise en page puis le masque.
+    const placed = (shape, layouts) => {
+        const own = one(kids(shape, ['spPr', 'grpSpPr'])[0], 'xfrm') || kids(shape, ['xfrm'])[0];
+        if (own && one(own, 'off')) return own;
+        const ph = one(shape, 'ph');
+        if (!ph) return null;
+        const type = ph.getAttribute('type') || 'body', idx = ph.getAttribute('idx');
+        for (const layout of layouts) {
+            const match = all(layout, 'ph').find(p => (idx && p.getAttribute('idx') === idx) || (p.getAttribute('type') || 'body') === type);
+            let holder = match;
+            while (holder && holder.localName !== 'sp') holder = holder.parentNode;
+            const xfrm = one(holder, 'xfrm');
+            if (xfrm && one(xfrm, 'off')) return xfrm;
+        }
+        return null;
+    };
+    try {
+        doc.head.append(Object.assign(doc.createElement('style'), { textContent: `${BASE_CSS}
+.gd-slide { position: relative; overflow: hidden; width: ${SLIDE_WIDTH}px; height: ${height}px; background: #fff; color: #1f2937; }
+.gd-slide > div, .gd-slide > img, .gd-slide > table { position: absolute; box-sizing: border-box; }
+.gd-slide p { margin: 0; line-height: 1.15; white-space: pre-wrap; overflow-wrap: break-word; }
+.gd-slide table { border-collapse: collapse; } .gd-slide td { border: 1px solid #9ca3af; padding: 2px 6px; vertical-align: top; }
+.gd-chart { display: flex; align-items: center; justify-content: center; border: 1px dashed #9ca3af; color: #6b7280; }` }));
+        for (const path of paths) {
+            const slide = await xml(path);
+            if (!slide) continue;
+            const links = await relsOf(path);
+            const layoutPath = [...links.values()].find(l => /slideLayout/.test(l.type))?.target;
+            const layout = layoutPath ? await xml(layoutPath) : null;
+            const masterPath = layoutPath ? [...(await relsOf(layoutPath)).values()].find(l => /slideMaster/.test(l.type))?.target : null;
+            const layouts = [layout, masterPath ? await xml(masterPath) : null].filter(Boolean);
+            const page = doc.createElement('div');
+            page.className = 'gd-slide';
+            const bg = color(one(slide, 'bg')) || layouts.map(l => color(one(l, 'bg'))).find(Boolean);
+            if (bg) page.style.background = bg;
+            const title = shape => /^(title|ctrTitle)$/.test(one(shape, 'ph')?.getAttribute('type') || '');
+            // Une forme et ses enfants ; `map` ramène les coordonnées d'un groupe à celles de la diapositive.
+            const draw = async (shape, map) => {
+                const name = shape.localName;
+                if (name === 'grpSp') {
+                    const xfrm = one(kids(shape, ['grpSpPr'])[0], 'xfrm');
+                    const off = one(xfrm, 'off'), ext = one(xfrm, 'ext'), chOff = one(xfrm, 'chOff'), chExt = one(xfrm, 'chExt');
+                    const kx = (+ext?.getAttribute('cx') || 1) / (+chExt?.getAttribute('cx') || +ext?.getAttribute('cx') || 1);
+                    const ky = (+ext?.getAttribute('cy') || 1) / (+chExt?.getAttribute('cy') || +ext?.getAttribute('cy') || 1);
+                    const inner = (x, y, w, h) => map(+off?.getAttribute('x') + (x - (+chOff?.getAttribute('x') || 0)) * kx,
+                        +off?.getAttribute('y') + (y - (+chOff?.getAttribute('y') || 0)) * ky, w * kx, h * ky);
+                    for (const child of kids(shape, ['sp', 'pic', 'grpSp', 'graphicFrame'])) await draw(child, inner);
+                    return;
+                }
+                const xfrm = placed(shape, layouts);
+                if (!xfrm) return;
+                const off = one(xfrm, 'off'), ext = one(xfrm, 'ext');
+                const [x, y, w, h] = map(+off.getAttribute('x'), +off.getAttribute('y'), +ext?.getAttribute('cx') || 0, +ext?.getAttribute('cy') || 0);
+                let el = null;
+                if (name === 'pic') {
+                    const id = one(shape, 'blip')?.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed');
+                    const source = links.get(id)?.target;
+                    if (!source) return;
+                    el = doc.createElement('img');
+                    el.src = await picture(source);
+                    el.style.objectFit = 'fill';
+                } else if (name === 'graphicFrame') {
+                    const table = one(shape, 'tbl');
+                    if (table) {
+                        el = doc.createElement('table');
+                        all(table, 'tr').forEach(row => {
+                            const tr = el.insertRow();
+                            kids(row, ['tc']).forEach(cell => { tr.insertCell().textContent = all(cell, 't').map(t => t.textContent).join(' '); });
+                        });
+                        el.style.fontSize = `${(14 * scale).toFixed(1)}px`;
+                    } else {
+                        el = doc.createElement('div');
+                        el.className = 'gd-chart';
+                        el.textContent = one(shape, 'chart') ? 'Graphique' : '';
+                    }
+                } else if (name === 'sp') {
+                    const body = one(shape, 'txBody');
+                    const spPr = kids(shape, ['spPr'])[0];
+                    // remplissage propre, sinon celui du style de la forme (couleur du thème Office)
+                    const fill = color(kids(spPr, ['solidFill'])[0]) || (one(spPr, 'prstGeom') && !kids(spPr, ['noFill']).length ? color(one(kids(shape, ['style'])[0], 'fillRef')) : '');
+                    if (!body && !fill) return;
+                    el = doc.createElement('div');
+                    if (fill) el.style.background = fill;
+                    if (/ellipse/.test(one(shape, 'prstGeom')?.getAttribute('prst') || '')) el.style.borderRadius = '50%';
+                    if (/roundRect/.test(one(shape, 'prstGeom')?.getAttribute('prst') || '')) el.style.borderRadius = `${(12 * scale).toFixed(1)}px`;
+                    el.style.padding = `${(5 * scale).toFixed(1)}px ${(10 * scale).toFixed(1)}px`;
+                    el.style.display = 'flex';
+                    el.style.flexDirection = 'column';
+                    el.style.justifyContent = { ctr: 'center', b: 'flex-end' }[one(body, 'bodyPr')?.getAttribute('anchor')] || (fill || title(shape) ? 'center' : 'flex-start');
+                    kids(body, ['p']).forEach(par => {
+                        const p = doc.createElement('p');
+                        p.textContent = all(par, 't').map(t => t.textContent).join('');
+                        const run = one(par, 'rPr') || one(par, 'endParaRPr');
+                        const sz = +run?.getAttribute('sz') || (title(shape) ? 4000 : fill ? 1800 : 2000);
+                        p.style.fontSize = `${(sz / 100 * 96 / 72 * scale).toFixed(1)}px`;
+                        if (run?.getAttribute('b') === '1' || title(shape)) p.style.fontWeight = '600';
+                        if (color(run)) p.style.color = color(run);
+                        else if (fill) p.style.color = '#fff';
+                        p.style.textAlign = { ctr: 'center', r: 'right', just: 'justify' }[one(par, 'pPr')?.getAttribute('algn')] || (fill ? 'center' : 'left');
+                        el.append(p);
+                    });
+                }
+                if (!el) return;
+                Object.assign(el.style, { left: px(x), top: px(y), width: px(w), height: px(h) });
+                page.append(el);
+            };
+            for (const shape of kids(one(slide, 'spTree'), ['sp', 'pic', 'grpSp', 'graphicFrame'])) await draw(shape, (x, y, w, h) => [x, y, w, h]);
+            doc.body.append(page);
+        }
+        const pages = [...doc.querySelectorAll('.gd-slide')];
+        if (!pages.length) throw new Error('pptx vide');
+        return { html: doc.documentElement.outerHTML, selector: '.gd-slide', pages: pages.map((_, index) => ({ index, shift: 0 })), width: SLIDE_WIDTH, ratio: cx / cy };
     } finally {
         box.remove();
     }
