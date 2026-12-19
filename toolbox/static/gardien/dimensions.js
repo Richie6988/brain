@@ -1,11 +1,14 @@
-// Liste des dimensions de Nodz, enrichie sans la réécrire : champ de recherche (Entrée ouvre la première
-// trouvée), dimensions épinglées en tête (gardées sur le serveur), nombre de nodes de chacune. Nodz
-// redessine la liste (renderLayers) ; on la complète à chaque fois.
+// Liste des dimensions de Nodz, mise en page sans la réécrire : un en-tête (titre, nombre), la recherche (Entrée ouvre
+// la première trouvée), puis trois sections, la dimension où l'on est, les épinglées (gardées sur le serveur) et les
+// autres. Chaque ligne a une pastille de couleur à son initiale, son nom, son nombre de nodes, ses boutons Épingler et
+// Renommer ; « Nouvelle dimension » ferme la liste. Nodz redessine la liste (renderLayers) ; on la complète à chaque fois.
 
 import { api } from './api.js';
 import { t } from './i18n.js';
 
 const fold = text => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+// Teinte stable tirée du nom : une dimension garde sa couleur d'une ouverture à l'autre.
+const hue = name => [...name].reduce((h, c) => (h * 31 + c.codePointAt(0)) % 360, 7);
 
 export function createDimensions() {
     const list = document.getElementById('dropdown-content');
@@ -18,6 +21,12 @@ export function createDimensions() {
     search.className = 'gd-search';
     search.setAttribute('aria-label', t('dim.searchLabel'));
     const empty = Object.assign(document.createElement('p'), { className: 'gd-empty', textContent: t('dim.none') });
+    const head = Object.assign(document.createElement('div'), { className: 'gd-dim-head' });
+    const title = Object.assign(document.createElement('strong'), { textContent: t('dim.title') });
+    const total = document.createElement('small');
+    head.append(title, total);
+    const section = key => Object.assign(document.createElement('div'), { className: 'gd-dim-section', textContent: t(key) });
+    const sections = { current: section('dim.current'), pinned: section('dim.pinned'), others: section('dim.others') };
 
     ['keydown', 'keyup', 'keypress'].forEach(type => search.addEventListener(type, event => event.stopPropagation()));
     search.addEventListener('click', event => event.stopPropagation());
@@ -36,6 +45,7 @@ export function createDimensions() {
             if (!item.hidden) shown += 1;
         });
         empty.hidden = !query || shown > 0;
+        Object.values(sections).forEach(label => { label.hidden = !!query; });  // une recherche montre une seule liste
     }
 
     async function save() {
@@ -55,28 +65,38 @@ export function createDimensions() {
             if (!layer) return;
             row.dataset.layer = layer.id;
             row.dataset.name = layer.name;
+            row.title = layer.name;
             const on = pinned.includes(layer.id);
             row.classList.toggle('pinned', on);
+            row.classList.toggle('gd-here', i === 0);
+            row.style.removeProperty('background-color');  // le surlignage de Nodz : remplacé par .gd-here
+            const name = Object.assign(document.createElement('span'), { className: 'gd-dim-name', textContent: layer.name });
+            [...row.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).forEach(n => n.remove());
+            const badge = Object.assign(document.createElement('span'), { className: 'gd-dim-badge', textContent: [...layer.name.trim()][0]?.toUpperCase() || '·' });
+            badge.style.setProperty('--h', hue(layer.name));
+            const n = counts[layer.id] ?? 0;
+            const count = Object.assign(document.createElement('small'), { className: 'gd-dim-count', textContent: n, title: t('dim.nodes', { n }) });
             const pin = Object.assign(document.createElement('button'), { type: 'button', className: `gd-pin ${on ? 'on' : ''}`,
                 title: on ? t('dim.unpin') : t('dim.pin') });
+            pin.setAttribute('aria-pressed', String(on));
             pin.addEventListener('click', event => {
                 event.stopPropagation();  // pas de voyage vers la dimension
                 pinned = on ? pinned.filter(id => id !== layer.id) : [...pinned, layer.id];
                 save();
             });
-            const count = Object.assign(document.createElement('small'), { className: 'gd-count', textContent: counts[layer.id] ?? '' });
-            count.title = 'nodes';
-            row.prepend(pin);
-            row.querySelector('.icon')?.before(count);
+            const edit = row.querySelector('.icon');  // le crayon de Nodz : son clic ouvre le renommage
+            edit?.setAttribute('title', t('dim.rename'));
+            row.prepend(badge, name, count, pin);
+            if (edit) row.append(edit);
         });
-        // Ordre : la dimension courante, les épinglées (ordre d'épinglage), puis les autres.
+        // Sections : la dimension courante, les épinglées (ordre d'épinglage), puis les autres.
         const current = rows[0];
         const pins = pinned.map(id => rows.find(r => Number(r.dataset.layer) === id)).filter(r => r && r !== current);
-        let anchor = current;
-        pins.forEach(row => { anchor.after(row); anchor = row; });
-        if (pins.length) anchor.classList.add('gd-last-pin');
-        list.querySelector('.new')?.after(search);
-        list.append(empty);
+        const others = rows.filter(r => r !== current && !pins.includes(r));
+        const create = list.querySelector('.new');
+        list.replaceChildren(head, search, sections.current, current, ...(pins.length ? [sections.pinned, ...pins] : []),
+            ...(others.length ? [sections.others, ...others] : []), empty, ...(create ? [create] : []));
+        total.textContent = rows.length;
         filter();
         busy = false;
     }

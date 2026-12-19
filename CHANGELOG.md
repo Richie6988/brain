@@ -1,5 +1,13 @@
 # Changelog
 
+## Panneau des dimensions
+
+Refait pour se lire d'un coup d'oeil : un en-tête (titre, nombre de dimensions), la recherche, puis trois sections,
+« Vous êtes ici », « Épinglées » et « Autres dimensions ». Chaque ligne a une pastille de couleur à son initiale
+(couleur stable tirée du nom), son nom (coupé proprement s'il est long, entier au survol), son nombre de nodes et ses
+boutons Épingler et Renommer, discrets au repos et nets au survol (avant : sombres sur fond sombre, presque
+invisibles). « Nouvelle dimension » est un bouton en bas de la liste.
+
 ## Corrections : export PDF et PowerPoint
 
 **Export PDF** : un node dessin vide ou un dessin cherché à une mauvaise place arrêtait l'export
