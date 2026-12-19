@@ -610,7 +610,8 @@ body.gardien-slate .node-text-input { text-shadow: 0 0 4px #1e2633, 0 0 2px #1e2
 #gardien-cutter { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 30; }
 #gardien-cutter polyline { fill: none; stroke: #e9ddff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
     filter: drop-shadow(0 0 4px #1E90FF) drop-shadow(0 0 10px #b89af2); }
-body.gardien-cutting .universe, body.gardien-cutting .universe * { cursor: crosshair !important; }
+/* Curseur ciseaux, lames à gauche : la pointe (3, 16) est le point de coupe. */
+body.gardien-cutting .universe, body.gardien-cutting .universe * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' fill='none' stroke-linecap='round'%3E%3Cg stroke='%23070d1c' stroke-width='4.5'%3E%3Ccircle cx='25' cy='9' r='4'/%3E%3Ccircle cx='25' cy='23' r='4'/%3E%3Cpath d='M21.6 11.2 3 17.6M21.6 20.8 3 14.4'/%3E%3C/g%3E%3Cg stroke='%23f3ecff' stroke-width='2'%3E%3Ccircle cx='25' cy='9' r='4'/%3E%3Ccircle cx='25' cy='23' r='4'/%3E%3Cpath d='M21.6 11.2 3 17.6M21.6 20.8 3 14.4'/%3E%3C/g%3E%3C/svg%3E") 3 16, crosshair !important; }
 @keyframes gardien-spark { from { transform: translate(-50%, -50%) scale(0.3); opacity: 1; } to { transform: translate(-50%, -50%) scale(2.4); opacity: 0; } }
 .gardien-spark { position: fixed; z-index: 31; width: 22px; height: 22px; border-radius: 50%; pointer-events: none;
     background: radial-gradient(circle, #fff 0 18%, #b89af2 30%, rgba(30, 144, 255, 0.6) 50%, transparent 70%);

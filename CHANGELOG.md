@@ -7,6 +7,9 @@
 popup des liens externes laissait un écouteur sur la carte à chaque clic : l'export (et tout clic) le déclenchait sur
 une popup déjà partie, d'où des erreurs en console. Elle se referme une fois et retire son écouteur.
 
+**Curseur ciseaux** : en mode coupe-liens (bouton Ciseaux ou X maintenu), le pointeur devient des ciseaux dont la
+pointe est le point de coupe, au lieu de la croix.
+
 **Nom de fichier retiré** : l'étiquette bleue posée à droite des nodes fichier disparaît (création, placement,
 thème, troncature). Le nom reste au survol du document, dans sa carte de chargement et dans la vue en grand ;
 Télécharger est dans la barre du node.
