@@ -150,12 +150,12 @@ body.nz-light {
 
 /* --- Popups, boutons et accueil */
 
-.popup, #export .exportContent, #templates .templatesContent {
+.popup, #templates .templatesContent {
     border: 1px solid var(--nz-card-line); border-radius: 18px; background: var(--nz-card); color: var(--nz-card-text);
     box-shadow: var(--nz-card-shadow); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     font-family: 'Cascadia Code', monospace;
 }
-.popup .smallmessage, #export .toggle-label { color: var(--nz-card-text); font-family: 'Cascadia Code', monospace; }
+.popup .smallmessage { color: var(--nz-card-text); font-family: 'Cascadia Code', monospace; }
 .popup .message { background: var(--nz-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .popup input:not([type=checkbox]):not([type=radio]), .popup textarea, .popup select {
     background: var(--nz-field); color: var(--nz-card-text); border: 1px solid var(--nz-field-line); border-radius: 12px;

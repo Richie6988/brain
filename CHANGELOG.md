@@ -1,5 +1,18 @@
 # Changelog
 
+## Export PDF
+
+**PDF en tâche de fond** : le bouton PDF du panneau Importer / Exporter prépare le PDF de la sélection ou de la dimension
+sans fenêtre ni second clic. Une ligne en haut suit la progression, la carte reste utilisable, le fichier s'enregistre
+seul à la fin. Le texte de chaque node est rendu dans un iframe isolé : html2canvas y clone quelques éléments au lieu de
+toute la page (10 s par node avant, l'export semblait bloqué ; une fraction de seconde maintenant). La copie de la carte
+vit dans cet iframe : Nodz ne la prend plus pour des nodes (ils disparaissaient du PDF après un déplacement). Le PDF est
+compressé (27 Mo pour 13 nodes avant, 0,8 Mo maintenant) et le dégradé des liens tient en 40 segments au lieu de 1000.
+L'ancienne fenêtre d'export est retirée.
+
+**Messages du haut** : leur texte était noir sur le fond sombre (« Branche rangée », etc.). Il est clair, prune en mode
+clair.
+
 ## Collaboratif
 
 **Visiteur sans compte** : le lien d'un salon est maintenant `r/<jeton>`. Une personne sans compte y voit une porte

@@ -3,7 +3,7 @@
 // - Importer un fichier : un dataset (CSV, TSV, JSON, Excel) ou une carte (Markdown, texte indenté, OPML, FreeMind,
 //   XMind), posé dans la dimension ouverte (dataset.js).
 // - Exporter la sélection, la dimension ou les nodes gardés par les filtres : CSV, Markdown, OPML, FreeMind ; et le PDF
-//   de Nodz (son ancienne fenêtre d'export).
+//   de Nodz, fait en tâche de fond (export.js) : sa progression s'affiche en haut, on continue de travailler.
 // Les nodes et leurs pastilles ne portent plus rien de tout cela.
 
 import { FORMATS, forest } from './branches.js';
@@ -12,8 +12,8 @@ import { t } from './i18n.js';
 
 const SCOPES = [['selection', t('xx.selection')], ['dimension', t('xx.dimension')], ['filters', t('fx.filters')]];
 
-export function createExchange({ dataset, filters }) {
-    let scope = 'dimension', bypass = false;
+export function createExchange({ dataset, filters, say }) {
+    let scope = 'dimension', printing = false;
     const make = (tag, props = {}, ...kids) => {
         const el = Object.assign(document.createElement(tag), props);
         el.append(...kids.flat().filter(k => k !== null && k !== undefined));
@@ -51,12 +51,27 @@ export function createExchange({ dataset, filters }) {
         download(`${name}.${ext}`, write(roots, nameOf()), `${type};charset=utf-8`);
     }
 
-    // Le PDF de Nodz : son ancienne fenêtre, ouverte comme avant par le bouton.
-    function pdf() {
+    // PDF en tâche de fond : une ligne en haut suit sa progression, le panneau se ferme, la carte reste à la main.
+    async function pdf() {
+        const whole = scope !== 'selection';
+        const nodes = whole ? [...universe.querySelectorAll('.node-group')] : selection();
+        const templates = whole ? [...universe.querySelectorAll('.template')] : selectedTemplates.filter(t => t.isConnected);
+        if (printing || !nodes.length && !templates.length) return;
+        printing = true;
         toggle(false);
-        bypass = true;
-        document.getElementById('exportButton')?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-        bypass = false;
+        const line = make('p', { className: 'notice', textContent: t('xx.pdfProgress', { pct: 0 }) });
+        document.getElementById('gardien-toast').append(line);
+        try {
+            await window.exportPDF(nodes, templates, done => { line.textContent = t('xx.pdfProgress', { pct: Math.round(done * 100) }); },
+                `${nameOf()}${whole ? '' : '-selection'}.pdf`);
+            say(t('xx.pdfDone'), 'notice');
+        } catch (error) {
+            console.error(error);
+            say(t('xx.pdfFailed'), 'error');
+        } finally {
+            line.remove();
+            printing = false;
+        }
     }
 
     function render() {
@@ -74,7 +89,7 @@ export function createExchange({ dataset, filters }) {
             make('button', { type: 'button', textContent: 'CSV', title: t('xx.csvTitle'), onclick: () => save('csv') }),
             ...FORMATS.map(([label, ext]) => make('button', { type: 'button', textContent: label, disabled: !tree,
                 title: t('xx.treeTitle', { ext }), onclick: () => save(ext) })),
-            make('button', { type: 'button', textContent: 'PDF', disabled: scope === 'filters', title: t('xx.pdfTitle'), onclick: pdf }));
+            make('button', { type: 'button', textContent: 'PDF', disabled: scope === 'filters' || printing, title: t('xx.pdfTitle'), onclick: pdf }));
         note.textContent = scope === 'filters' ? t('xx.filtersNote') : '';
     }
 
@@ -87,9 +102,9 @@ export function createExchange({ dataset, filters }) {
     const tooltip = window.createTooltip;
     window.createTooltip = (id, text) => tooltip(id, id === 'exportButton' ? t('xx.title') : text);
 
-    // Le bouton Export du dock ouvre ce panneau à la place de l'ancienne fenêtre de Nodz (gardée pour le PDF).
+    // Le bouton Export du dock ouvre ce panneau.
     document.addEventListener('mousedown', event => {
-        if (bypass || !event.target.closest?.('#exportButton') || !document.body.classList.contains('gardien-ready')) return;
+        if (!event.target.closest?.('#exportButton') || !document.body.classList.contains('gardien-ready')) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         toggle();

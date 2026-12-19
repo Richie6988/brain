@@ -123,7 +123,7 @@ createCompact({ bridge, say, onRepel: nodes => {
 const room = createRoom({ bridge, say });  // salons multijoueur : bouton Inviter, curseurs, gestes en direct
 const comments = createComments({ room, say });  // commentaires des nodes : pastille au coin, fil, @pseudo
 const dataset = createDataset({ bridge, say, onDone: refs => bridge.perform({ op: 'frame', refs }) });  // import de cartes et de tableaux
-createExchange({ dataset, filters });  // bouton Export du dock : tout l'import et l'export
+createExchange({ dataset, filters, say });  // bouton Export du dock : tout l'import et l'export
 createSearch({ bridge });  // recherche du dock : toutes les dimensions, compteur x / y, résultat allumé
 createSchemas({ bridge });  // galerie de modèles : schémas faits de nodes et de liens
 const demos = createDemos({ bridge, guide, say });  // univers de démonstration : galerie et accueil

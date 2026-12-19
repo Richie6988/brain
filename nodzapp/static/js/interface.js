@@ -286,36 +286,6 @@ document.getElementById('exportButton').addEventListener('mouseover', function()
     }    
 });
 
-document.getElementById('exportButton').addEventListener('mousedown', function() {
-    // if(guestUser){
-    //     login();
-    //     document.getElementById('loginButton').click();
-    // } else {
-        const exportation = document.getElementById('export');
-        exportation.style.display = 'flex';
-        exportation.children[0].scrollTop = 0; 
-        exportBtn.textContent = 'Exporter';
-        nodesToExport = selectedNodes;
-        templatesToExport = selectedTemplates
-
-        if (selectedNodes.length === 0) {
-            exportBtn.disabled = true;
-        }
-        
-        window.addEventListener('click', function(event) {
-            if (event.target === exportation) {
-                exportation.style.display = 'none';
-                if (extract){
-                    document.body.removeChild(extract);
-                    extract = null;
-                }   
-            }
-        });
- 
-    // }   
-      
-});
-
 //////////////////// COOKIES ////////////////////
 
 function getCookie(name) {
