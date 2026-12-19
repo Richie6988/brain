@@ -38,11 +38,26 @@ ALLOWED_HOSTS = [h for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(','
 
 # Préfixe d'URL quand Nodz est servi sous un chemin (ex. /nodz derrière le nginx de paintit).
 FORCE_SCRIPT_NAME = os.environ.get('NODZ_URL_PREFIX', '').rstrip('/') or None
+# Nodz privé : ni compte invité ni inscription, seuls les comptes créés par `manage.py bootstrap` se connectent.
+NODZ_PRIVATE = os.environ.get('NODZ_PRIVATE', '0') == '1'
+# Nodz sur son PC (deploy/local.sh) : ouvert sans connexion sur le compte NODZ_LOCAL_EMAIL, depuis 127.0.0.1 seulement.
+NODZ_AUTOLOGIN = os.environ.get('NODZ_AUTOLOGIN', '0') == '1'
+if NODZ_AUTOLOGIN and not DEBUG:
+    raise ImproperlyConfigured('NODZ_AUTOLOGIN est réservé au poste local (DJANGO_DEBUG=1)')
+# Salon ouvert au web depuis le PC (deploy/share.sh) : tunnel Cloudflare rapide, adresse publique NODZ_PUBLIC_URL. Par le
+# tunnel, on n'atteint que la porte d'un salon ouvert, puis ce salon en visiteur (toolbox.visitors.TunnelGate).
+NODZ_SHARE = os.environ.get('NODZ_SHARE', '0') == '1'
+NODZ_PUBLIC_URL = os.environ.get('NODZ_PUBLIC_URL', '').rstrip('/') if NODZ_SHARE else ''
+if NODZ_SHARE:
+    ALLOWED_HOSTS.append('.trycloudflare.com')
 # Noms propres à Nodz : sur un domaine partagé, sessionid/csrftoken entreraient en collision.
 SESSION_COOKIE_NAME = 'nodz_sessionid'
 CSRF_COOKIE_NAME = 'nodz_csrftoken'
 SESSION_COOKIE_PATH = CSRF_COOKIE_PATH = (FORCE_SCRIPT_NAME or '') + '/'
 CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o]
+if NODZ_SHARE:
+    CSRF_TRUSTED_ORIGINS.append('https://*.trycloudflare.com')
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')  # le tunnel sert en https, Nodz reçoit du http
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
@@ -66,6 +81,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'nodzapp',
     'graph',
+    'toolbox',
     # 'widget_tweaks',
     # 'django_tex',
     # 'wkhtmltopdf',
@@ -98,6 +114,10 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'toolbox.visitors.TunnelGate',
+    'nodzapp.middleware.AutoLogin',
+    'toolbox.visitors.VisitorGate',
+    'toolbox.middleware.TranslateErrors',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -204,7 +224,7 @@ LOGIN_REDIRECT_URL = 'universe'
 LOGOUT_REDIRECT_URL = 'home'
 
 
-# Add your email configuration
+# Courrier. Avec Postfix sur la machine : EMAIL_HOST=localhost, EMAIL_PORT=25, EMAIL_USE_TLS=0, DEFAULT_FROM_EMAIL=...
 EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
 EMAIL_BACKEND = (
     'django.core.mail.backends.smtp.EmailBackend'
@@ -216,6 +236,4 @@ EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', '1') == '1'
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'nodz@localhost')
-
-STRIPE_SECRET_KEY = os.environ.get('STRIPE_SECRET_KEY', '')
-STRIPE_PUBLISHABLE_KEY = os.environ.get('STRIPE_PUBLISHABLE_KEY', '')
+CONTACT_EMAIL = os.environ.get('CONTACT_EMAIL', DEFAULT_FROM_EMAIL)  # où part chaque message du formulaire de contact

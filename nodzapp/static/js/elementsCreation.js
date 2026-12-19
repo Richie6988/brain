@@ -30,7 +30,6 @@ layer.appendChild(svg);
 const universe = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 universe.setAttribute('transform', `translate(${0},${0}) scale(${1})`);
 universe.setAttribute('id','universe');
-universe.style.perspective = '800px';
 svg.appendChild(universe);
 
 currentZoom = 1;
@@ -56,9 +55,9 @@ svg.addEventListener('dblclick', (event) => {
             if (nodeCounter !== 0){
                 color = getRandomColor();
             }            
-            node = createNode(event.clientX,event.clientY);
-            focusNode(node,false);
+            node = createNode(event.clientX,event.clientY);  // sous le pointeur, la vue ne bouge pas
             CurrentNode(node);
+            event.stopImmediatePropagation();  // le double-clic de focus (mouseEvents.js) ne recentre pas le node qui naît
         }       
     }      
 });
@@ -69,15 +68,14 @@ let zoomX = 0;
 let zoomY = 0;
 let originX = 0;
 let originY = 0;
+let originLayer = null;  // dimension du drapeau : le retour à l'origine y ramène
 let isDragging = false;
 let isTyping = false;
 let isSizing = false;
 let overlay = false;
 let internalLink = false;
-let preview = false;
 let loadimage = false;
 let cancelList = [];
-let doubleCancel = [];
 let cancelIndex = 0;
 let colorContext = '';
 let color = "#33FF99";
@@ -85,6 +83,14 @@ let color = "#33FF99";
 semanticsearch.blur();
 
 //////////////////// NODE CREATION ////////////////////
+
+// Porte d'un portail : son anneau (gardien/portal.js, un SVG animé et son dégradé) n'est dessiné qu'au premier
+// affichage, au lieu d'être posé caché dans chaque node.
+function showPortal(nodeGroup) {
+    const door = nodeGroup.children[3];
+    if (!door.children[0].firstChild && window.portalRing) door.children[0].innerHTML = window.portalRing();
+    door.style.display = 'block';
+}
 
 function createNode(x,y,id) {
     var nodeID = id;
@@ -169,6 +175,7 @@ function createNode(x,y,id) {
         { text: 'Image' },
         { text: 'File' },
         { text: 'Canvas' },
+        { text: 'Code' },
       ];
       
       options.forEach(option => {
@@ -213,7 +220,7 @@ function createNode(x,y,id) {
                 nodeSizing(nodeGroup,dim,dim);
             } 
             prevtextlength = textContent.length;
-            if(nodeGroup.getAttribute('lock') === '0') { 
+            if(nodeGroup.getAttribute('lock') === '0' && !isLoading && !window.nodzQuiet) {  // pas de focus au chargement ni en masse
                 input.focus();
             } 
             break;
@@ -249,6 +256,7 @@ function createNode(x,y,id) {
         
                             img.onload = function() { 
                                 nodeSizing(nodeGroup,250,250);
+                                save(nodeGroup);  // l'image choisie part en base (sinon elle attendait une autre sauvegarde)
                             };
                             // Set the image source to the data URL of the selected file
                             img.src = e.target.result;
@@ -268,7 +276,7 @@ function createNode(x,y,id) {
                         popup.className = 'popup'; 
                         const message = document.createElement('div');
                         message.className = 'smallmessage';                         
-                        message.textContent = `Please select a valid image file\n(PNG, JPG, GIF, or SVG)`;
+                        message.textContent = `Choisis une image valide\n(PNG, JPG, GIF ou SVG)`;
                         message.style.whiteSpace = 'pre-line';                      
                         popup.appendChild(message);
                         document.body.appendChild(popup);
@@ -284,9 +292,23 @@ function createNode(x,y,id) {
                 } 
             });            
             break;
+        case 'code':
+            // Node de code : le code est dans le texte, sous <code data-lang>, et s'édite dans l'IDE du Gardien (ide.js)
+            nodeGroup.setAttribute('type', 'code');
+            input.style.display = 'block';
+            if (!input.querySelector('code')) {
+                const code = document.createElement('code');
+                code.dataset.lang = 'python';
+                code.textContent = input.innerText.trim();
+                input.replaceChildren(code);
+                nodeGroup.setAttribute('textcontent', input.innerHTML);
+            }
+            save(nodeGroup);  // le type et le code partent en base (le texte, lui, se sauve en quittant le node)
+            break;
         case 'file':
             // console.log('Document option selected');
             nodeGroup.setAttribute('type', 'file');
+            if (fileGroup.parentNode !== nodeGroup) nodeGroup.appendChild(fileGroup);  // nom du fichier, posé au premier passage en fichier
             fileContainer.style.display = 'block';
             fileGroup.style.display = 'block';   
             fileGroup.setAttribute('visibility', 'visible');     
@@ -635,6 +657,13 @@ function createNode(x,y,id) {
     img.setAttribute("height", "100%");
     // img.style.cursor = 'pointer';
     foreignObject.appendChild(img);
+    // Image chargée après la pose du node (chargement, copie, Gardien) : le node et son cadre carré prennent ses
+    // proportions, que nodeSizing ne connaissait pas encore (l'image restait étirée en carré).
+    img.addEventListener('load', () => {
+        if (nodeGroup.getAttribute('type') !== 'image' || img.src.includes(NODZ_BASE + '/static/img/newimg')) return;
+        const side = Math.max(parseFloat(foreignObject.getAttribute('width')) || 0, parseFloat(foreignObject.getAttribute('height')) || 0);
+        if (side) nodeSizing(nodeGroup, side, side);
+    });
 
     /////////////// FILE /////////////////////
 
@@ -642,13 +671,6 @@ function createNode(x,y,id) {
     fileContainer.id = `filecontainer-${count}`;
     fileContainer.className = 'filecontainer';
     
-    // Create iframe
-    var filePreview = document.createElement('iframe');
-    filePreview.id = `filePreview-${count}`;
-    filePreview.className = 'filepreview';
-    filePreview.style.display = 'none';
-    fileContainer.appendChild(filePreview);
- 
     // Create spinner
     var spinner = document.createElement('div');
     spinner.className = 'waitingspinner';
@@ -704,22 +726,6 @@ function createNode(x,y,id) {
     fileButton2fo.appendChild(fileButton2div);
     fileGroup.appendChild(fileButton2fo);
 
-    // FileName 
-    var fileButton3fo = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
-    fileButton3fo.style.height = '100px';
-    fileButton3fo.style.width = '90%'
-    
-    var fileButton3div = document.createElement('div');
-    fileButton3div.id = `fileButton3div-${count}`;
-    fileButton3div.setAttribute('class', 'filenamecontainer');
-    if (dark) {
-        fileButton3div.setAttribute('class', 'filename');
-    } else {
-        fileButton3div.setAttribute('class', 'filename-light');
-    }
-    fileButton3div.textContent = '';
-    fileButton3fo.appendChild(fileButton3div);
-    fileGroup.appendChild(fileButton3fo);
     foreignObject.appendChild(fileContainer);
 
     /////////////// CANVAS ///////////////////// 
@@ -728,10 +734,7 @@ function createNode(x,y,id) {
     const canvasID = `canvas-${count}`;
     canvas.setAttribute('id', canvasID);
     canvas.setAttribute("width", "750px");
-    canvas.setAttribute("height", "750px");
-    var ctx = canvas.getContext('2d');
-    ctx.fillStyle = 'rgba(255, 255, 255, 0)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    canvas.setAttribute("height", "750px");  // transparent d'origine : rien à peindre, le contexte se prend au premier trait
 
     const canvasStyleGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     canvasStyleGroup.setAttribute('visibility','hidden');
@@ -894,8 +897,9 @@ function createNode(x,y,id) {
 
     var quantumButtonfo = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
     quantumButtonfo.setAttribute('class', 'stylebutton'); 
-    const quantumButtonimg = document.createElement('img');
-    quantumButtonimg.setAttribute('src', NODZ_BASE + '/static/img/portal.svg');
+    const quantumButtonimg = document.createElement('div');  // anneau vivant autour du node (gardien/portal.js)
+    quantumButtonimg.className = 'portal-door';
+    // anneau dessiné au premier affichage (showPortal)
     quantumButtonimg.style.width = '100%';
     quantumButtonimg.style.height = '100%';
     quantumButtonfo.classList.add("portal");
@@ -906,8 +910,8 @@ function createNode(x,y,id) {
         currentNode = nodeGroup;
         document.addEventListener('keydown', keydownPortal);
     });
-    quantumButtonimg.addEventListener('mouseout', function(){
-        currentNode = null;
+    quantumButtonimg.addEventListener('mouseout', function(event){
+        if (!nodeGroup.contains(event.relatedTarget)) currentNode = null;  // de l'anneau vers l'intérieur : on reste sur le node
         document.removeEventListener('keydown', keydownPortal);
     });
 
@@ -915,10 +919,9 @@ function createNode(x,y,id) {
     nodeGroup.appendChild(hitbox);
     nodeGroup.appendChild(square);
     nodeGroup.appendChild(quantumButtonfo);
-    nodeGroup.appendChild(styleGroup);
-    nodeGroup.appendChild(fileGroup);
-    nodeGroup.appendChild(canvasStyleGroup);
-    nodeGroup.appendChild(typeGroup);      
+    // Barres d'outils du node : gardées hors de la page (la barre HTML du Gardien les pilote), sauf le groupe
+    // fichier (nom du fichier affiché), inséré quand le node devient un fichier. On y accède par node.tools.
+    nodeGroup.tools = { text: styleGroup, file: fileGroup, canvas: canvasStyleGroup, type: typeGroup };
     square.style.display = 'none';   
     universe.appendChild(nodeGroup);
     
@@ -937,6 +940,7 @@ function createNode(x,y,id) {
 
     input.addEventListener('blur', function() {
         styleGroup.setAttribute('visibility', 'hidden'); 
+        nodeGroup.setAttribute('textcontent', input.innerHTML); // avant save : sinon le texte tapé n'est enregistré qu'à la sauvegarde suivante
         save(nodeGroup);
     });
 
@@ -952,7 +956,7 @@ function createNode(x,y,id) {
         typeGroup.style.display = 'none';
     });
 
-    input.focus(); 
+    if (!isLoading && !window.nodzQuiet) input.focus();  // chargement, création en masse : pas de focus (un recalcul de page par node)
       
     function handleInput() {
         nodetypedropdown.value = 'text';    
@@ -961,8 +965,15 @@ function createNode(x,y,id) {
         isTyping = true;
     }
 
+    // Sauvegarde pendant la frappe : une pause de 800 ms suffit, sans attendre de quitter le node.
     input.addEventListener('input', function() { 
         handleInput();
+        clearTimeout(nodeGroup.typingSave);
+        nodeGroup.typingSave = setTimeout(() => {
+            if (!nodeGroup.isConnected) return;  // dimension quittée entre-temps : le node n'est plus dans la page
+            nodeGroup.setAttribute('textcontent', input.innerHTML);
+            save(nodeGroup);
+        }, 800);
     });
     input.addEventListener('blur', function() { 
         nodeGroup.setAttribute('textcontent', input.innerHTML);      
@@ -985,7 +996,7 @@ function createNode(x,y,id) {
             const message = document.createElement('div');
             message.className = 'smallmessage';   
             message.style.marginBottom = '0px';       
-            message.textContent = `Paste content cannot exceed 1000 characters`;
+            message.textContent = `Un collage ne peut pas dépasser 1000 caractères`;
             popup.appendChild(message);
             document.body.appendChild(popup);
             popup.addEventListener('wheel', function(event) {
@@ -1013,35 +1024,10 @@ function createNode(x,y,id) {
     });
 
     nodeGroup.addEventListener('mousedown', function(event) {
-        if (event.button === 2) { 
+        if (event.button === 2) {  // un like : le node tourne, l'éclat de cœurs et la pastille sont dans gardien/likes.js
             flipCoin(this);
-            const heart = document.createElement('img');
-            heart.style.position = 'absolute'; // Change to absolute for precise placement
-            heart.style.pointerEvents = 'none';
-            heart.style.width = '20px';
-            heart.style.height = '20px';
-            heart.style.display = 'block';
-            heart.style.transition = 'width 1s ease, height 1s ease, opacity 0.2s ease'; 
-            const rect =  nodeGroup.children[1].getBoundingClientRect();           
-            const x = 100*(rect.x+rect.width/2)/(window.innerWidth);
-            const y = 100*(rect.y+rect.height/2)/(window.innerHeight);
-            heart.style.left = x+'%'; 
-            heart.style.top = y+'%'; 
-            heart.style.transform = 'translate(-50%, -50%) scale(1)'; 
-            heart.setAttribute('src', NODZ_BASE + '/static/img/hearts.svg');
-            document.body.appendChild(heart);
-            const size = 320*currentZoom
-            setTimeout(() => {
-                heart.style.width = size+'px';
-                heart.style.height = size+'px';              
-            }, 300);
-            setTimeout(() => {
-                heart.style.opacity = '0'; // Fades out           
-            }, 1000);
-            setTimeout(() => {
-                document.body.removeChild(heart);
-                nodeGroup.setAttribute('likes',parseInt(nodeGroup.getAttribute('likes'))+1);
-            }, 1500);
+            nodeGroup.setAttribute('likes', (parseInt(nodeGroup.getAttribute('likes')) || 0) + 1);
+            save(nodeGroup);
         }
     });
 
@@ -1221,8 +1207,8 @@ function createNode(x,y,id) {
         setTimeout(function() {            
             input.focus(); 
             restoreSelection(fontSavedSelection);
-            document.execCommand('fontSize', false, selectedOption); 
-            event.target.value = '';
+            document.execCommand('fontSize', false, selectedOption);
+            fontdropdown.value = '';
         }, 200); 
     });
 
@@ -1597,9 +1583,6 @@ function createNode(x,y,id) {
                 if (!response.ok) {
                     throw new Error('Network response was not ok');
                 }
-                console.log(name,fileButton3div)
-                fileButton3div.textContent = name;
-                fileButton3div.setAttribute('class', 'filename-content');
                 const container = document.getElementById(`stlContainer-${nodeID}`);
 
                 if (container) {
@@ -1613,48 +1596,23 @@ function createNode(x,y,id) {
                     // Remove the container element
                     container.parentNode.removeChild(container);
                 }
-                return response.blob(); // Clone the response and get response body as Blob
-            }).then(blob => {
+            }).then(() => {
                 if (name.endsWith('.stl')) {
                     // Do something specific for .stl files
                     console.log('STL file detected');
                     spinner.style.display = 'none';
-                    filePreview.style.display = 'none';
+                    showDocument(nodeGroup, file, name);  // l'aperçu d'un document précédent s'efface
                     setTimeout(function() {
                         openFile(file, fileContainer);
                     }, 100);
                     nodeSizing(nodeGroup,200,200);
-                }  else if (name.endsWith('.pdf')){
-                    // Create an object URL from the Blob
-                    var objectURL = URL.createObjectURL(blob);
-                    const srcWithParams = objectURL + '#view=FitH&toolbar=1&navpanes=0&statusbar=0';
-                    filePreview.style.display = 'block';                    
-                    // Set the created PDF object as the src of the iframe
-                    filePreview.src = srcWithParams;
+                } else {
                     spinner.style.display = 'none';
                     nodeGroup.setAttribute('file',nodeGroup.getAttribute('id'));
-                    nodeSizing(nodeGroup,200,200);
-                }  else  {
-                    var fileTypeImg = document.createElement('img');
-                    fileTypeImg.id = `fileTypeImg-${count}`;
-                    fileTypeImg.className = 'filetypeimg';  
-                    fileTypeImg.style.display = 'none'; 
-                    fileContainer.appendChild(fileTypeImg);
-                    var objectURL = URL.createObjectURL(blob);
-                    filePreview.style.display = 'none';
-                    fileTypeImg.style.display = 'block';        
-                    fileTypeImg.src = objectURL; 
-                    spinner.style.display = 'none';
-                    nodeGroup.setAttribute('file',nodeGroup.getAttribute('id'));
-                    nodeSizing(nodeGroup,125,125);
-                }                  
+                    showDocument(nodeGroup, file, name);  // PDF, Word, Excel, PowerPoint : dessinés dans le node (gardien/documents.js)
+                }
                 
                 save(nodeGroup); 
-                // nodeSelection(nodeGroup);    
-                // nodeUnselection(nodeGroup);                
-                fileButton3div.addEventListener('mouseover', function() {
-                    createTooltip(fileButton3div.id,name);
-                })
             })
             .catch(error => {
                 console.error('Error fetching data:', error);
@@ -1664,7 +1622,7 @@ function createNode(x,y,id) {
 
     fileButton1div.addEventListener('mouseover', function() {
         svg.style.cursor = 'pointer';
-        createTooltip (fileButton1img.id,'Upload file \n preview pdf/doc/ppt/stl');  
+        createTooltip (fileButton1img.id,'Upload file \n preview pdf/docx/xlsx/pptx/stl');  
     });
 
     fileButton1div.addEventListener('mousedown', function() {
@@ -1751,7 +1709,7 @@ function createNode(x,y,id) {
                 let radius = parseFloat(node.children[1].getAttribute('r'));
                 if (((x + radius) < (mouseoverX + mouseoverRadius)) && ((x - radius) > (mouseoverX - mouseoverRadius)) 
                 && ((y + radius) < (mouseoverY + mouseoverRadius)) && ((y - radius) > (mouseoverY - mouseoverRadius))) {
-                    if (radius < maxRadius && !preview) {
+                    if (radius < maxRadius) {
                         maxRadius = radius;
                         universe.insertBefore(node, null);
                     }
@@ -1771,56 +1729,8 @@ function createNode(x,y,id) {
         }           
     });
    
-    foreignObject.addEventListener('click', function() {
-        if (nodeGroup.getAttribute('type') === 'file' && filePreview.style.display === 'block' && filePreview.src !== '' && hitbox.style.fill === 'none' && !preview) {
-            if (currentZoom > 0.5) {
-                var wheelEvent = new WheelEvent('wheel', {
-                    clientX: centerX,
-                    clientY: centerY,
-                    deltaX: 0, 
-                    deltaY: 1,             
-                });    
-                while (currentZoom >= 0.5) {
-                    zoom(wheelEvent)
-                }
-            } else {
-                var wheelEvent = new WheelEvent('wheel', {
-                    clientX: centerX,
-                    clientY: centerY,
-                    deltaX: 0, 
-                    deltaY: -1,             
-                });    
-                while (currentZoom <= 0.5) {
-                    zoom(wheelEvent)
-                }
-            }
-            focusNode(nodeGroup);
-            const screenSize = 4*window.innerHeight;
-            nodeSizing(nodeGroup,screenSize,screenSize);
-            filePreview.style.pointerEvents = 'auto';                  
-            universe.insertBefore(nodeGroup, null); 
-            setTimeout(() => {preview = true;}, 1000);  
-        }                 
-    });
-
     nodeGroup.addEventListener('mouseout', function(event) {
         deleteTooltip(); 
-        if(nodeGroup.getAttribute('type') === 'file' && preview && filePreview.src !== ''){
-            preview = false;
-            filePreview.style.pointerEvents = 'none';
-            nodeSizing(nodeGroup,200,200);
-            var wheelEvent = new WheelEvent('wheel', {
-                clientX: centerX,
-                clientY: centerY,
-                deltaX: 0, 
-                deltaY: -1,             
-            });             
-            
-            while (currentZoom <= 0.7) {
-                zoom(wheelEvent)
-            }     
-            focusNode(nodeGroup);    
-        }  
     });
 
           
@@ -1859,7 +1769,7 @@ function createNode(x,y,id) {
             if (shapeButtonimg.getAttribute('src') === NODZ_BASE + '/static/img/circle.svg') {
                 selectedNodes.forEach(nodeGroup => {
                     if (nodeGroup.getAttribute('lock') === '0') {
-                        nodeGroup.children[7].children[5].children[0].setAttribute('src', NODZ_BASE + '/static/img/square.svg');
+                        nodeGroup.tools.type.children[5].children[0].setAttribute('src', NODZ_BASE + '/static/img/square.svg');
                         nodeGroup.children[1].style.stroke = 'transparent'; 
                         nodeGroup.setAttribute('shape','square');
                         nodeGroup.children[2].style.display = 'block';  
@@ -1876,7 +1786,7 @@ function createNode(x,y,id) {
             } else if (shapeButtonimg.getAttribute('src') === NODZ_BASE + '/static/img/square.svg') {
                 selectedNodes.forEach(nodeGroup => {
                     if (nodeGroup.getAttribute('lock') === '0') {
-                        nodeGroup.children[7].children[5].children[0].setAttribute('src', NODZ_BASE + '/static/img/hide.svg');
+                        nodeGroup.tools.type.children[5].children[0].setAttribute('src', NODZ_BASE + '/static/img/hide.svg');
                         nodeGroup.setAttribute('shape','none');
                         nodeGroup.children[2].style.display = 'none';                           
                     }
@@ -1884,7 +1794,7 @@ function createNode(x,y,id) {
             } else if (shapeButtonimg.getAttribute('src') === NODZ_BASE + '/static/img/hide.svg') {
                 selectedNodes.forEach(nodeGroup => {
                     if (nodeGroup.getAttribute('lock') === '0') {
-                        nodeGroup.children[7].children[5].children[0].setAttribute('src', NODZ_BASE + '/static/img/circle.svg');
+                        nodeGroup.tools.type.children[5].children[0].setAttribute('src', NODZ_BASE + '/static/img/circle.svg');
                         nodeGroup.children[1].style.stroke = '#f3ee58'; 
                         nodeGroup.children[1].setAttribute('class', 'selectednode'); 
                         nodeGroup.setAttribute('shape','circle');
@@ -1895,7 +1805,7 @@ function createNode(x,y,id) {
             if (shapeButtonimg.getAttribute('src') === NODZ_BASE + '/static/img/circle-light.svg') {
                 selectedNodes.forEach(nodeGroup => {
                     if (nodeGroup.getAttribute('lock') === '0') {
-                        nodeGroup.children[7].children[5].children[0].setAttribute('src', NODZ_BASE + '/static/img/square-light.svg');
+                        nodeGroup.tools.type.children[5].children[0].setAttribute('src', NODZ_BASE + '/static/img/square-light.svg');
                         nodeGroup.children[1].style.stroke = 'transparent'; 
                         nodeGroup.setAttribute('shape','square');
                         nodeGroup.children[2].style.display = 'block';  
@@ -1912,7 +1822,7 @@ function createNode(x,y,id) {
             } else if (shapeButtonimg.getAttribute('src') === NODZ_BASE + '/static/img/square-light.svg') {
                 selectedNodes.forEach(nodeGroup => {
                     if (nodeGroup.getAttribute('lock') === '0') {
-                        nodeGroup.children[7].children[5].children[0].setAttribute('src', NODZ_BASE + '/static/img/hide-light.svg');
+                        nodeGroup.tools.type.children[5].children[0].setAttribute('src', NODZ_BASE + '/static/img/hide-light.svg');
                         nodeGroup.setAttribute('shape','none');
                         nodeGroup.children[2].style.display = 'none';                           
                     }
@@ -1920,7 +1830,7 @@ function createNode(x,y,id) {
             } else if (shapeButtonimg.getAttribute('src') === NODZ_BASE + '/static/img/hide-light.svg') {
                 selectedNodes.forEach(nodeGroup => {
                     if (nodeGroup.getAttribute('lock') === '0') {
-                        nodeGroup.children[7].children[5].children[0].setAttribute('src', NODZ_BASE + '/static/img/circle-light.svg');
+                        nodeGroup.tools.type.children[5].children[0].setAttribute('src', NODZ_BASE + '/static/img/circle-light.svg');
                         nodeGroup.children[1].style.stroke = nodeGroup.getAttribute('color'); 
                         nodeGroup.children[1].setAttribute('class', 'hitbox'); 
                         nodeGroup.setAttribute('shape','circle');
@@ -1934,6 +1844,7 @@ function createNode(x,y,id) {
 
     calendarButtonimg.addEventListener('click', function() { 
         const calendarOverlay = document.getElementById('calendarOverlay');
+        CurrentNode(nodeGroup);  // le calendrier lit et écrit le rappel de currentNode
         if(nodeGroup.getAttribute('notification') !== '') {
             fp.setDate(nodeGroup.getAttribute('notification'));
         } else {
@@ -1959,13 +1870,13 @@ function createNode(x,y,id) {
         if(dark) {
             if (lockButtonimg.getAttribute('src') === NODZ_BASE + '/static/img/lock.svg') {
                 selectedNodes.forEach(nodeGroup => {
-                    nodeGroup.children[7].children[7].children[0].setAttribute('src', NODZ_BASE + '/static/img/unlock.svg');
+                    nodeGroup.tools.type.children[7].children[0].setAttribute('src', NODZ_BASE + '/static/img/unlock.svg');
                     nodeGroup.setAttribute('lock','0');
                     nodetypedropdown.disabled = false;
                 });
             } else if (lockButtonimg.getAttribute('src') === NODZ_BASE + '/static/img/unlock.svg') {
                 selectedNodes.forEach(nodeGroup => {
-                    nodeGroup.children[7].children[7].children[0].setAttribute('src', NODZ_BASE + '/static/img/lock.svg');
+                    nodeGroup.tools.type.children[7].children[0].setAttribute('src', NODZ_BASE + '/static/img/lock.svg');
                     nodeGroup.setAttribute('lock','1');
                     nodetypedropdown.disabled = true;
                 });
@@ -1973,13 +1884,13 @@ function createNode(x,y,id) {
         } else {
             if (lockButtonimg.getAttribute('src') === NODZ_BASE + '/static/img/lock-light.svg') {
                 selectedNodes.forEach(nodeGroup => {
-                    nodeGroup.children[7].children[7].children[0].setAttribute('src', NODZ_BASE + '/static/img/unlock-light.svg');
+                    nodeGroup.tools.type.children[7].children[0].setAttribute('src', NODZ_BASE + '/static/img/unlock-light.svg');
                     nodeGroup.setAttribute('lock','0');
                     nodetypedropdown.disabled = false;
                 });
             } else if (lockButtonimg.getAttribute('src') === NODZ_BASE + '/static/img/unlock-light.svg') {
                 selectedNodes.forEach(nodeGroup => {
-                    nodeGroup.children[7].children[7].children[0].setAttribute('src', NODZ_BASE + '/static/img/lock-light.svg');
+                    nodeGroup.tools.type.children[7].children[0].setAttribute('src', NODZ_BASE + '/static/img/lock-light.svg');
                     nodeGroup.setAttribute('lock','1');
                     nodetypedropdown.disabled = true;
                 });

@@ -1,0 +1,385 @@
+"""API /api/v1/toolbox : ce que l'interface de /universe (toolbox/static/gardien) demande au serveur : recherche, vue de
+côté, dimensions épinglées, galerie personnelle, rappels, traçabilité et filtres des nodes, import (Excel, XMind),
+salons. Tout est limité au compte connecté ; en lecture, à l'univers de l'hôte d'un salon où il est admis (?room=).
+"""
+
+import html
+import json
+import math
+import re
+import uuid
+from datetime import timedelta
+
+from django.db import transaction
+from django.db.models import Count, Q
+from django.http import JsonResponse
+
+from graph.api import api
+from graph.services import ChangeError
+from nodzapp.models import Layer, Link, Node
+
+from . import demos as demo_store
+from . import reminders as reminder_store
+from .models import NodeTrace, Preference, Room
+from .rooms import admit, display_name
+from .visitors import shut, sweep, visitor_of
+
+
+@api('GET')
+def search(request, body):
+    """Recherche du haut : nodes de toutes les dimensions, classés par le score de la recherche de Nodz,
+    avec leur dimension et un extrait (carrousel précédent / suivant)."""
+    from nodzapp.views import calculate_matching_score
+
+    query = request.GET.get('q', '').strip()[:200]
+    if not query:
+        return JsonResponse({'results': []})
+    names = dict(Layer.objects.filter(user=request.user).values_list('layer_id', 'layer_name'))
+    nodes = Node.objects.filter(user=request.user, archive=False).values(
+        'node_id', 'layer__layer_id', 'text_content', 'image_content', 'file_name', 'file_text_content', 'created_at', 'modified_at')
+    scored = [(calculate_matching_score(n, query), n) for n in nodes]
+    results = [{'id': f"N-{n['node_id']}", 'layer': n['layer__layer_id'], 'dimension': names.get(n['layer__layer_id'], ''),
+                'text': ' '.join(re.sub(r'<[^>]+>', ' ', html.unescape(n['text_content'] or n['file_name'] or '')).split())[:80], 'score': score}
+               for score, n in sorted(scored, key=lambda item: -item[0]) if score > 0][:200]
+    return JsonResponse({'results': results})
+
+
+TRACE_LAG = timedelta(seconds=10)  # l'hôte enregistre le geste d'un invité juste après sa trace
+
+
+class NotFound(ChangeError):
+    status = 404
+
+
+def owner_of(request):
+    """L'univers lu : le sien, ou, avec ?room=<jeton>, celui de l'hôte d'un salon où l'on est admis."""
+    token = request.GET.get('room')
+    if not token:
+        return request.user
+    room, _ = admit(token, request.user)
+    if room is None:
+        raise NotFound('salon fermé ou introuvable')
+    return room.host
+
+
+@api('GET')
+def node_meta(request, body):
+    """Traçabilité des nodes (visite) : création, dernière modification et dernier auteur. Le dernier auteur est
+    celui de la dernière trace d'un salon (NodeTrace), sauf si le node a été modifié depuis : alors son propriétaire.
+    Avec ?room=<jeton>, l'univers de l'hôte du salon."""
+    owner = owner_of(request)
+    numbers = [int(r[2:]) for r in request.GET.get('ids', '').split(',')[:300] if r.startswith('N-') and r[2:].isdigit()]
+    me = display_name(owner)
+    last = {n: (name, at) for n, name, at in NodeTrace.objects.filter(owner=owner, node_id__in=numbers).exclude(kind=NodeTrace.Kind.DELETE)
+            .order_by('at', 'pk').values_list('node_id', 'author_name', 'at')}
+    nodes = {}
+    for node_id, created, modified in Node.objects.filter(user=owner, node_id__in=numbers).values_list('node_id', 'created_at', 'modified_at'):
+        name, at = last.get(node_id, (me, None))
+        nodes[f'N-{node_id}'] = {'created': created.isoformat(), 'modified': modified.isoformat(),
+                                 'author': name if at and modified <= at + TRACE_LAG else me}
+    return JsonResponse({'nodes': nodes})
+
+
+@api('GET')
+def activity(request, body):
+    """Les 50 derniers gestes tracés dans les salons d'un univers (le sien, ou avec ?room=<jeton> celui de l'hôte)."""
+    owner = owner_of(request)
+    rows = NodeTrace.objects.filter(owner=owner).order_by('-at', '-pk')[:50]
+    return JsonResponse({'activity': [{'node': f'N-{r.node_id}', 'author': r.author_name, 'kind': r.kind, 'at': r.at.isoformat()} for r in rows]})
+
+
+@api('GET')
+def node_index(request, body):
+    """Filtres de toutes les dimensions : dates, dimension et début du texte de chaque node, et noms des dimensions."""
+    nodes = Node.objects.filter(user=request.user, archive=False).values_list(
+        'node_id', 'created_at', 'modified_at', 'layer__layer_id', 'text_content', 'file_name')
+    plain = lambda t: ' '.join(re.sub(r'<[^>]+>', ' ', html.unescape(t or '')).split())[:300]  # la recherche par mot-clé
+    return JsonResponse({
+        'nodes': {f'N-{i}': {'created': c.timestamp(), 'modified': m.timestamp(), 'layer': layer, 'text': plain(text or name)}
+                  for i, c, m, layer, text, name in nodes},
+        'layers': dict(Layer.objects.filter(user=request.user).values_list('layer_id', 'layer_name')),
+    })
+
+
+@api('GET', 'POST')
+def reminders(request, body):
+    """Rappels de toutes les dimensions (GET) ; POST {ref, at} pose ou déplace le rappel d'un node, at vide le retire.
+    L'heure est celle de l'humain (le calendrier de Nodz l'écrit ainsi)."""
+    if request.method == 'POST':
+        try:
+            when = reminder_store.parse(body.get('at')) if body.get('at') else None
+            reminder_store.put(request.user, body.get('ref'), when)
+        except reminder_store.ReminderError as e:
+            return JsonResponse({'error': str(e)}, status=400)
+    return JsonResponse({'reminders': reminder_store.listing(request.user)})
+
+
+SIDE_NODES = 4000  # nodes au plus dans la vue de côté
+
+
+@api('GET')
+def side(request, body):
+    """Vue de côté de l'univers : tous les nodes de toutes les dimensions, en léger (dimension, position, couleur, forme,
+    début du texte), les liens de chaque dimension et les portails entre nodes (champ quantum de Nodz)."""
+    nodes = list(Node.objects.filter(user=request.user, archive=False).order_by('layer__layer_id', 'node_id').values(
+        'node_id', 'layer__layer_id', 'x_coordinate', 'y_coordinate', 'color', 'shape', 'radius', 'type', 'text_content', 'file_name',
+        'image_content', 'quantum')[:SIDE_NODES])
+    ids = {f"N-{n['node_id']}" for n in nodes}
+    portals = set()
+    for n in nodes:
+        try:
+            targets = json.loads(n['quantum'] or '[]')
+        except json.JSONDecodeError:
+            targets = []
+        for target in targets if isinstance(targets, list) else []:
+            other = str(target.get('node') or '') if isinstance(target, dict) else ''
+            other = other if other.startswith('N-') else f'N-{other}'
+            if other in ids and other != f"N-{n['node_id']}":
+                portals.add(tuple(sorted((f"N-{n['node_id']}", other))))
+    links = [[a, b] for a, b in Link.objects.filter(user=request.user, archive=False).values_list('linkA', 'linkB') if a in ids and b in ids]
+    return JsonResponse({
+        'layers': [{'id': i, 'name': name} for i, name in Layer.objects.filter(user=request.user).order_by('layer_id').values_list('layer_id', 'layer_name')],
+        'nodes': [{'id': f"N-{n['node_id']}", 'layer': n['layer__layer_id'], 'x': round(n['x_coordinate']), 'y': round(n['y_coordinate']),
+                   'color': n['color'], 'shape': n['shape'], 'radius': round(n['radius'] or 0), 'type': n['type'],
+                   # l'image telle que Nodz la charge (src du node) ; un fichier par son nom, comme sa carte
+                   **({'image': n['image_content']} if n['type'] == 'image' and n['image_content'] else {}),
+                   **({'file': n['file_name']} if n['type'] == 'file' and n['file_name'] else {}),
+                   'html': (n['text_content'] or html.escape(n['file_name'] or ''))[:3000],  # son propre texte, rendu comme Nodz le rend
+                   'text': ' '.join(re.sub(r'<[^>]+>', ' ', html.unescape(n['text_content'] or n['file_name'] or '')).split())[:60]} for n in nodes],
+        'links': links,
+        'portals': [list(p) for p in sorted(portals)],
+    })
+
+
+def _listed(text):
+    """Champ JSON de liste de Nodz (links, siblings, quantum), vide ou abîmé compris."""
+    try:
+        value = json.loads(text or '[]')
+    except json.JSONDecodeError:
+        return []
+    return value if isinstance(value, list) else []
+
+
+@api('POST')
+@transaction.atomic
+def move(request, body):
+    """Hyperspace : un node change de dimension, à la hauteur `y`. Un lien ne traverse pas les dimensions : chacun de ses
+    liens devient un portail entre lui et l'ancien voisin (le lien est archivé, comme une suppression de Nodz) ; rien
+    de la relation n'est perdu. Ses portails suivent : leur autre bout pointe vers sa nouvelle dimension."""
+    ref, number, y = body.get('ref'), body.get('layer'), body.get('y')
+    if not isinstance(ref, str) or not re.fullmatch(r'N-\d+', ref):
+        raise ChangeError('ref : identifiant de node (N-12)')
+    if not isinstance(number, int) or isinstance(number, bool):
+        raise ChangeError('layer : numéro de dimension')
+    if not isinstance(y, (int, float)) or isinstance(y, bool) or not math.isfinite(y):
+        raise ChangeError('y : nombre')
+    node = Node.objects.select_for_update().filter(user=request.user, node_id=int(ref[2:]), archive=False).select_related('layer').first()
+    target = Layer.objects.filter(user=request.user, layer_id=number).first()
+    if not node or not target:
+        raise ChangeError('node ou dimension introuvable')
+    if node.layer_id == target.id:
+        raise ChangeError('le node est déjà dans cette dimension')
+    mine = lambda other: Node.objects.select_for_update().filter(user=request.user, node_id=int(other[2:])).first() if re.fullmatch(r'N-\d+', other) else None
+    origin, portals, cut = str(node.layer.layer_id), _listed(node.quantum), []
+    # Les portails existants : leur autre bout pointe désormais vers la nouvelle dimension.
+    for entry in portals:
+        other = mine(str(entry.get('node', ''))) if isinstance(entry, dict) else None
+        if other:
+            other.quantum = json.dumps([{**e, 'layer': str(number)} if isinstance(e, dict) and e.get('node') == ref else e for e in _listed(other.quantum)])
+            other.save(update_fields=['quantum'])
+    # Chaque lien devient un portail des deux côtés.
+    for link in Link.objects.filter(user=request.user, archive=False, layer=node.layer).filter(Q(linkA=ref) | Q(linkB=ref)):
+        name = f'L-{link.link_id}'
+        far = link.linkB if link.linkA == ref else link.linkA
+        link.archive = True
+        link.save(update_fields=['archive'])
+        other = mine(far)
+        if other:
+            other.links = json.dumps([i for i in _listed(other.links) if i != name])
+            other.siblings = json.dumps([i for i in _listed(other.siblings) if i != ref])
+            theirs = _listed(other.quantum)
+            if not any(isinstance(e, dict) and e.get('node') == ref for e in theirs):
+                other.quantum = json.dumps(theirs + [{'node': ref, 'layer': str(number)}])
+            other.save(update_fields=['links', 'siblings', 'quantum'])
+        if not any(isinstance(e, dict) and e.get('node') == far for e in portals):
+            portals.append({'node': far, 'layer': origin})
+        cut.append([ref, far])
+    node.links = node.siblings = '[]'  # un lien ne vit que dans sa dimension : tous sont devenus des portails
+    node.quantum = json.dumps(portals)
+    node.layer = target
+    node.y_coordinate = float(y)
+    node.save(update_fields=['links', 'siblings', 'quantum', 'layer', 'y_coordinate'])
+    return JsonResponse({'portals': cut})
+
+
+@api('GET', 'PATCH')
+def dimensions(request, body):
+    """Liste des dimensions : épinglées (gardées sur le serveur) et nombre de nodes de chacune."""
+    prefs, _ = Preference.objects.get_or_create(owner=request.user)
+    if request.method == 'PATCH':
+        pinned = body.get('pinned') if isinstance(body, dict) else None
+        if not isinstance(pinned, list) or not all(isinstance(i, int) for i in pinned):
+            raise ChangeError('pinned : liste de numéros de dimension')
+        mine = set(Layer.objects.filter(user=request.user).values_list('layer_id', flat=True))
+        prefs.pinned_layers = [i for i in dict.fromkeys(pinned) if i in mine][:50]
+        prefs.save(update_fields=['pinned_layers'])
+    counts = dict(Node.objects.filter(user=request.user, archive=False).values_list('layer__layer_id').annotate(n=Count('id')))
+    return JsonResponse({'pinned': prefs.pinned_layers, 'counts': {str(k): v for k, v in counts.items()}})
+
+
+GALLERY_MAX = 60  # modèles personnels par compte
+GALLERY_NODES = 200
+HEX = re.compile(r'^#[0-9a-fA-F]{3,8}$')
+
+
+def gallery_model(body):
+    """Un modèle de la galerie fait d'une sélection : nodes (position relative, texte, couleur, forme, rayon) et liens."""
+    name = str(body.get('name') or '').strip()[:60]
+    nodes, links = body.get('nodes'), body.get('links') or []
+    if not name:
+        raise ChangeError('nom du modèle requis')
+    if not isinstance(nodes, list) or not 0 < len(nodes) <= GALLERY_NODES or not isinstance(links, list):
+        raise ChangeError(f'de 1 à {GALLERY_NODES} nodes')
+    kept = []
+    for n in nodes:
+        if not isinstance(n, dict) or not all(isinstance(n.get(k), (int, float)) for k in ('x', 'y')):
+            raise ChangeError('node : x et y requis')
+        color = str(n.get('color') or '')
+        kept.append({'x': round(float(n['x']), 1), 'y': round(float(n['y']), 1), 'text': str(n.get('text') or '')[:4000],
+                     'color': color if HEX.match(color) else '', 'shape': n.get('shape') if n.get('shape') in ('square', 'none') else '',
+                     'radius': min(600.0, max(20.0, float(n['radius']))) if isinstance(n.get('radius'), (int, float)) else 60.0})
+    pairs = [[a, b] for a, b in (l for l in links if isinstance(l, list) and len(l) == 2)
+             if isinstance(a, int) and isinstance(b, int) and 0 <= a < len(kept) and 0 <= b < len(kept) and a != b][:GALLERY_NODES * 2]
+    return {'id': uuid.uuid4().hex[:12], 'name': name, 'nodes': kept, 'links': pairs}
+
+
+@api('GET', 'POST', 'DELETE')
+def gallery(request, body):
+    """Modèles personnels de la galerie : liste, ajout (une sélection de nodes et ses liens), retrait (?id=)."""
+    prefs, _ = Preference.objects.get_or_create(owner=request.user)
+    if request.method == 'POST':
+        if len(prefs.gallery) >= GALLERY_MAX:
+            raise ChangeError(f'{GALLERY_MAX} modèles au plus : retires-en un')
+        prefs.gallery = [*prefs.gallery, gallery_model(body if isinstance(body, dict) else {})]
+        prefs.save(update_fields=['gallery'])
+    elif request.method == 'DELETE':
+        prefs.gallery = [m for m in prefs.gallery if m.get('id') != request.GET.get('id')]
+        prefs.save(update_fields=['gallery'])
+    return JsonResponse({'models': prefs.gallery})
+
+
+@api('GET', 'POST')
+def demos(request, body):
+    """Univers de démonstration (demos.py) : GET les liste (et dit si le compte est encore vide, pour l'accueil) ;
+    POST {key, lang} pose l'univers dans de nouvelles dimensions et rend la première, où la vue entre."""
+    lang = body.get('lang') if isinstance(body, dict) and body.get('lang') in ('fr', 'en') else request.GET.get('lang', 'fr')
+    if request.method == 'POST':
+        key = body.get('key') if isinstance(body, dict) else None
+        if key not in demo_store.BY_KEY:
+            raise ChangeError('univers de démonstration inconnu')
+        return JsonResponse({'layer': demo_store.plant(request.user, key, lang)})
+    return JsonResponse({'demos': demo_store.catalogue(lang if lang in ('fr', 'en') else 'fr'),
+                         'empty': not Node.objects.filter(user=request.user, archive=False).exists()})
+
+
+MAX_SHEET_ROWS, MAX_SHEET_COLUMNS = 2000, 40
+
+
+@api('POST')
+def dataset(request, body):
+    """Lignes d'un classeur Excel envoyé pour l'import de dataset (dataset.js) : la première feuille, sa première
+    ligne comme en-têtes, des valeurs en texte. Rien n'est gardé sur le serveur."""
+    upload = request.FILES.get('file')
+    if upload is None or upload.size > 10 * 1024 * 1024:
+        raise ChangeError('classeur requis (10 Mo au plus)')
+    from openpyxl import load_workbook
+
+    try:
+        sheet = load_workbook(upload, read_only=True, data_only=True).worksheets[0]
+        raw = [row[:MAX_SHEET_COLUMNS] for row in sheet.iter_rows(values_only=True, max_row=MAX_SHEET_ROWS + 1)]
+    except Exception as e:  # tout fichier illisible (zip abîmé, format inattendu) : la raison à l'humain
+        raise ChangeError(f'classeur illisible : {type(e).__name__}') from None
+    filled = lambda row: [i for i, v in enumerate(row) if v not in (None, '')]
+    raw = [row for row in raw if filled(row)]
+    if not raw:
+        return JsonResponse({'rows': []})
+    width = max(filled(row)[-1] for row in raw) + 1  # les colonnes vides du bord de la feuille ne comptent pas
+    head = [str(h).strip() if h not in (None, '') else f'colonne {i + 1}' for i, h in enumerate((list(raw[0]) + [None] * width)[:width])]
+    text = lambda v: '' if v is None else v.isoformat(sep=' ') if hasattr(v, 'isoformat') else str(v)
+    return JsonResponse({'rows': [dict(zip(head, map(text, (list(row) + [None] * width)[:width]))) for row in raw[1:]]})
+
+
+MAX_TOPICS = 2000
+
+
+def _xmind_tree(archive):
+    """L'arbre de la première feuille d'un fichier XMind : XMind 8 et plus récent (content.json), ou l'ancien format
+    (content.xml) ; {text, kids}, 2000 sujets au plus."""
+    import zipfile
+    from xml.etree import ElementTree
+
+    count = [0]
+
+    def topic(text, kids):
+        count[0] += 1
+        return {'text': str(text or '')[:500], 'kids': kids if count[0] < MAX_TOPICS else []}
+
+    with zipfile.ZipFile(archive) as zf:
+        names = set(zf.namelist())
+        if 'content.json' in names:
+            def walk(t):
+                return topic(t.get('title'), [walk(k) for k in ((t.get('children') or {}).get('attached') or [])][:MAX_TOPICS])
+            sheets = json.loads(zf.read('content.json'))
+            return walk((sheets[0] if isinstance(sheets, list) else sheets)['rootTopic'])
+        root = ElementTree.fromstring(zf.read('content.xml'))
+        local = lambda el: el.tag.rsplit('}', 1)[-1]
+
+        def walk_xml(el):
+            title = next((c.text for c in el if local(c) == 'title'), '')
+            kids = [t for c in el if local(c) == 'children' for topics in c if local(topics) == 'topics'
+                    and topics.get('type', 'attached') == 'attached' for t in topics if local(t) == 'topic']
+            return topic(title, [walk_xml(k) for k in kids][:MAX_TOPICS])
+        first = next(el for el in root.iter() if local(el) == 'topic')
+        return walk_xml(first)
+
+
+@api('POST')
+def outline(request, body):
+    """Carte XMind envoyée pour l'import (dataset.js) : son arbre, rien n'est gardé sur le serveur."""
+    upload = request.FILES.get('file')
+    if upload is None or upload.size > 20 * 1024 * 1024:
+        raise ChangeError('fichier XMind requis (20 Mo au plus)')
+    try:
+        return JsonResponse({'tree': _xmind_tree(upload)})
+    except Exception as e:  # archive abîmée, format inconnu : la raison à l'humain
+        raise ChangeError(f'fichier XMind illisible : {type(e).__name__}') from None
+
+
+@api('GET', 'POST', 'DELETE')
+def rooms(request, body):
+    """Le salon de l'humain (un seul à la fois) : GET le rend s'il est ouvert, POST l'ouvre (ou le renomme), DELETE
+    le ferme ; les liens d'accès sont r/<token> et, en lecture seule, r/<view_token> (visitors.py : avec ou sans compte)."""
+    room = Room.objects.filter(host=request.user, closed=False).first()
+    if request.method == 'POST':
+        name = str(body.get('name') or '')[:120]
+        if room is None:
+            sweep(request.user)
+            room = Room.objects.create(host=request.user, name=name)
+        elif name:
+            Room.objects.filter(pk=room.pk).update(name=name)
+            room.name = name
+    elif request.method == 'DELETE' and room:
+        shut(room.pk)
+        room = None
+    return JsonResponse({'room': room and {'token': room.token, 'view_token': room.view_token, 'name': room.name}})
+
+
+@api('GET')
+def room(request, body, token):
+    """Un salon, vu par qui veut y entrer : son nom, son hôte ; introuvable s'il est fermé ou si l'on en est exclu."""
+    found, reader = admit(token, request.user)
+    if found is None:
+        return JsonResponse({'error': 'salon fermé ou introuvable'}, status=404)
+    mine = found.host_id == request.user.pk
+    return JsonResponse({'name': found.name, 'host': display_name(found.host), 'mine': mine,
+                         'visitor': visitor_of(request.user) is not None, 'reader': reader})

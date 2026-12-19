@@ -1,90 +1,56 @@
-const squares = document.querySelectorAll('.square');
-const progressText = document.getElementById('progress');
-const loaderContainer = document.getElementById('loader');
-const exportBtn = document.getElementById('exportBtn');
+// Export PDF de la sélection ou de la dimension, en tâche de fond (bouton PDF du panneau Importer / Exporter).
+// Les nodes, liens et cadres sont copiés d'un coup : la carte peut changer pendant l'export sans le troubler. Le texte
+// de chaque node est ensuite rendu en image dans un iframe isolé, où html2canvas clone un document de quelques
+// éléments au lieu de toute la page (10 s par node avant, moins d'un dixième après). Entre deux nodes, la main revient
+// à la page : on continue de travailler pendant l'export.
 let exportMax = 0;
 let exportIter = 0;
-const toggleSwitch = document.getElementById('toggleSwitch');
-let selectedMode = 'selected_nodes'; // Default value
-let nodesToExport;
-let templatesToExport;
-
-toggleSwitch.addEventListener('change', () => {
-    selectedMode = toggleSwitch.checked ? 'whole_dimension' : 'selected_nodes';
-    if (selectedMode === 'whole_dimension'){
-        exportBtn.disabled = false;
-        nodesToExport = document.querySelectorAll('.node-group');
-        templatesToExport = document.querySelectorAll('.template');
-    } else if(selectedNodes.length > 0 || selectedTemplates.length > 0) {   
-        nodesToExport = selectedNodes;
-        templatesToExport = selectedTemplates
-        exportBtn.disabled = false;
-    } else {
-        exportBtn.disabled = true;
-    }
-});
+let exportProgress = null;
+let exportFrame = null;
 
 function updateProgress() {
-  const progress = Math.round((100*exportIter)/exportMax);
-  if (progress < 100) {
-    const squaresToFill = Math.floor((progress / 100) * squares.length);
-    squares.forEach((square, index) => {
-      if (index < squaresToFill) {
-        square.classList.add('active');
-      } else {
-        square.classList.remove('active');
-      }
-    });
-    progressText.textContent = `${progress}%`;
-  } else {
-    exportBtn.disabled = false;
-    exportBtn.textContent = 'Save';
-
-    setTimeout(() => {
-      loaderContainer.style.display = 'none';
-      progressText.textContent = '';
-      currentProgress = 0;
-    }, 100);
-  }
+    if (exportProgress) exportProgress(Math.min(1, exportIter / exportMax));
 }
 
-exportBtn.addEventListener('click', () => {  
-    toggleSwitch.value = 'selected_nodes';
-    toggleSwitch.checked = false;
-    exportIter = 0;  
-    if (exportBtn.textContent === 'Save') {    
-        exportSVGToPDF(extract);
-        document.body.removeChild(extract);
-        document.getElementById('export').style.display = 'none';
-        extract = null;
-        return     
-    } else { 
-        exportBtn.disabled = true;
-        loaderContainer.style.display = 'flex';
-        squares.forEach(square => square.classList.remove('active'));
-
-        selectedLinks.length = 0;
-        nodesToExport.forEach(node => {
-            var links = JSON.parse(node.getAttribute('links'));
-            links.forEach(id => {
-                // Check if the ID is not already in the links array
-                if (!selectedLinks.includes(id)) {
-                    selectedLinks.push(id);
-                }
-            });
-        });
-        exportMax = nodesToExport.length + selectedLinks.length + templatesToExport.length;
-        updateProgress();
-        setTimeout(() => {
-            exportNodz(nodesToExport,selectedLinks, templatesToExport);
-        }, 50);
+async function exportPDF(nodes, templates, onProgress, filename) {
+    const links = [];
+    nodes.forEach(node => JSON.parse(node.getAttribute('links') || '[]').forEach(id => {
+        if (!links.includes(id) && document.getElementById(id)) links.push(id);
+    }));
+    exportIter = 0;
+    exportMax = Math.max(1, nodes.length + links.length + templates.length);
+    exportProgress = onProgress;
+    let extract = null;
+    try {
+        exportFrame = await isolatedFrame();
+        extract = await exportNodz(nodes, links, templates);
+        await exportSVGToPDF(extract, filename);
+    } finally {
+        extract?.remove();
+        exportFrame?.remove();
+        exportFrame = null;
+        exportProgress = null;
     }
-});
+}
 
-let extract;
+// Iframe hors écran avec les feuilles de style et les classes de la page : le texte y a son rendu de l'univers.
+async function isolatedFrame() {
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.tabIndex = -1;
+    frame.style.cssText = 'position: fixed; left: -10000px; top: 0; width: 1200px; height: 800px; border: 0; visibility: hidden;';
+    const sheets = [...document.querySelectorAll('link[rel="stylesheet"]')].map(link => `<link rel="stylesheet" href="${link.href}">`).join('');
+    frame.srcdoc = `<!doctype html><html class="${document.documentElement.className}"><head><meta charset="utf-8">${sheets}</head>`
+        + `<body class="${document.body.className}" style="margin: 0; background: none;"></body></html>`;
+    const loaded = new Promise(resolve => { frame.onload = resolve; });
+    document.body.appendChild(frame);
+    await loaded;
+    await frame.contentDocument.fonts.ready;
+    return frame;
+}
 
 async function exportNodz(nodesSelection, linksSelection, templatesSelection) {
-    extract = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const extract = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     extract.style.position = 'fixed';
     extract.style.left = 0;  
     extract.style.top = 0;
@@ -92,7 +58,7 @@ async function exportNodz(nodesSelection, linksSelection, templatesSelection) {
     extract.style.height = 500;
     extract.style.pointerEvents = 'none';
     extract.style.zIndex = -1000;
-    document.body.appendChild(extract);
+    exportFrame.contentDocument.body.appendChild(extract);  // hors de la page : Nodz n'y voit pas de nodes
 
     let minX = Infinity, maxY = -Infinity;
     // Find relative position to place nodes in extract
@@ -100,8 +66,8 @@ async function exportNodz(nodesSelection, linksSelection, templatesSelection) {
         if (node.getAttribute('type') === 'file'){
             const type = node.getAttribute('type');
             var event = new Event('change');
-            node.children[7].children[0].children[0].value = 'text';    
-            node.children[7].children[0].children[0].dispatchEvent(event); 
+            node.tools.type.children[0].children[0].value = 'text';    
+            node.tools.type.children[0].children[0].dispatchEvent(event); 
             node.children[0].children[0].innerHTML = '<span style="color: black; text-decoration: underline;font-size: smaller;">Get file:</span>\n' + '<span style="color: black; font-size: small;">' + node.getAttribute('filename') + '</span>';
             var inputEvent = new Event('input');
             node.children[0].children[0].dispatchEvent(inputEvent);
@@ -177,7 +143,7 @@ async function exportNodz(nodesSelection, linksSelection, templatesSelection) {
         extract.appendChild(clone);
         clone.style.display = 'block';
 
-        const computedStyle = window.getComputedStyle(clone);
+        const computedStyle = window.getComputedStyle(link);
         clone.setAttribute("stroke-width", computedStyle.strokeWidth);   
         
         if (linkState === 1) {
@@ -190,7 +156,7 @@ async function exportNodz(nodesSelection, linksSelection, templatesSelection) {
             if(node1Color === node2Color) {
                 clone.style.stroke = node1Color;
             } else {
-                replaceGradientWithSegments(clone, node1Color, node2Color, 1000);
+                replaceGradientWithSegments(clone, node1Color, node2Color, 40);
             }         
         }
         exportIter += 1;
@@ -198,6 +164,7 @@ async function exportNodz(nodesSelection, linksSelection, templatesSelection) {
     });
 
 
+    const texts = [];
     for (const node of nodesSelection) {
         const clone = node.cloneNode(true);
         clone.id = 'Clone_'+node.id;
@@ -208,7 +175,7 @@ async function exportNodz(nodesSelection, linksSelection, templatesSelection) {
         const height = parseFloat(clone.children[0].getAttribute("height"))
         const cloneX = parseFloat(node.getAttribute('x'));
         const cloneY = parseFloat(node.getAttribute('y'));
-        const computedStyle = window.getComputedStyle(clone.children[1]);
+        const computedStyle = window.getComputedStyle(node.children[1]);
         if (node.getAttribute('transparent') === '1') {
             clone.children[1].setAttribute("stroke", 'transparent');
         } else {
@@ -236,8 +203,8 @@ async function exportNodz(nodesSelection, linksSelection, templatesSelection) {
 
         if (node.getAttribute('type') === 'file'){
             node.children[0].children[0].innerHTML = node.getAttribute('textcontent');
-            node.children[7].children[0].children[0].value = 'file'; 
-            node.children[7].children[0].children[0].dispatchEvent(event); 
+            node.tools.type.children[0].children[0].value = 'file'; 
+            node.tools.type.children[0].children[0].dispatchEvent(event); 
             
             const imageElem = document.createElementNS("http://www.w3.org/2000/svg", "image");
             imageElem.setAttribute("x", x + width/2 - 20);
@@ -259,7 +226,7 @@ async function exportNodz(nodesSelection, linksSelection, templatesSelection) {
                     clone.children[0].removeChild(clone.children[0].children[j]); 
                 }
             }
-            await captureForeignObject(clone);
+            texts.push(clone);
 
         } else if (clone.getAttribute('type') === 'image'){
             for (let j = clone.children[0].children.length - 1; j >= 0; j--) {
@@ -279,24 +246,20 @@ async function exportNodz(nodesSelection, linksSelection, templatesSelection) {
             updateProgress();
 
         } else if (clone.getAttribute('type') === 'canvas'){
-            for (let j = clone.children[0].children.length - 1; j >= 0; j--) {
-                if (j !== 4) {
-                    clone.children[0].removeChild(clone.children[0].children[j]); 
-                }
-            }
-            const canvas = clone.children[0].children[0];            
+            const canvas = clone.children[0].querySelector('canvas');  // le dessin est redessiné à part, puis posé en image
             const trimmedCanvas = document.createElement("canvas");
             trimmedCanvas.width = width;
             trimmedCanvas.height = height;
-            clone.children[0].replaceChild(trimmedCanvas, canvas);
-            var drawingDataString = clone.getAttribute('canvascontent');
-            // Parse the string back into an array of objects
-            var drawingData = JSON.parse(drawingDataString);  
+            document.body.appendChild(trimmedCanvas);  // redrawCanvas le cherche dans la page
+            let drawingData = [];  // dessin jamais tracé : pas de contenu, une page vide
+            try { drawingData = JSON.parse(clone.getAttribute('canvascontent')) || []; } catch { /* contenu illisible : vide */ }
             trimmedCanvas.setAttribute('id', 'Clone_'+canvas.getAttribute('id'));  
-            dark = false;         
-            redrawCanvas(trimmedCanvas.id,0, drawingData);
-            dark = true;
+            const wasDark = dark;
+            dark = false;
+            if (drawingData.length) redrawCanvas(trimmedCanvas.id,0, drawingData);
+            dark = wasDark;
             const dataURL = trimmedCanvas.toDataURL("image/png");
+            trimmedCanvas.remove();
             const imageElem = document.createElementNS("http://www.w3.org/2000/svg", "image");
             imageElem.setAttribute("x", x);
             imageElem.setAttribute("y", y);
@@ -308,6 +271,11 @@ async function exportNodz(nodesSelection, linksSelection, templatesSelection) {
             updateProgress();
         } 
     }
+    for (const clone of texts) {
+        await captureForeignObject(clone);
+        await new Promise(resolve => setTimeout(resolve));
+    }
+    return extract;
 }
 
 
@@ -320,7 +288,7 @@ async function setDownloadLink(node_id, filename, clone) {
 
 async function fileDownloadLink(node_id, filename) {
     try {
-        const response = await fetch(`/generate-download-link/${node_id}/${filename}/`);
+        const response = await fetch(`${NODZ_BASE}/generate-download-link/${node_id}/${filename}/`);
         if (!response.ok) {
             throw new Error(`Error: ${response.status}`);
         }
@@ -484,21 +452,21 @@ async function captureForeignObject(svgElement) {
     const htmlContent = foreignObj.innerHTML;
 
     // Create a temporary container for the HTML content
-    const tempDiv = document.createElement("div");
+    const tempDiv = exportFrame.contentDocument.createElement("div");
     tempDiv.style.position = "absolute";
     tempDiv.style.whiteSpace = "normal"; // Ensure wrapping
     tempDiv.style.width = parseFloat(foreignObj.getAttribute('width')) + "px";
     tempDiv.style.height = "auto"; 
     tempDiv.style.zIndex = -1000;
     tempDiv.innerHTML = htmlContent;
-    document.body.appendChild(tempDiv);
+    exportFrame.contentDocument.body.appendChild(tempDiv);
     const content = tempDiv.firstChild; 
 
     await html2canvas(content, {
         backgroundColor: null, 
         removeContainer: true,
         logging: false, 
-        scale: window.devicePixelRatio * 7,  // Increase resolution
+        scale: 4,  // quatre fois la taille du node : net à l'impression, sans PDF de plusieurs dizaines de Mo
         useCORS: true, // Fix cross-origin images
     }).then(function (canvas) {
         // Once all foreignObjects are processed, download the image
@@ -521,14 +489,13 @@ async function captureForeignObject(svgElement) {
 
         // Replace the foreignObject with the image
         foreignObj.parentNode.replaceChild(imageElem, foreignObj);
-        // Clean up temporary elements
-        document.body.removeChild(tempDiv);
+        tempDiv.remove();
         exportIter += 1;
         updateProgress();
     });  
 }
 
-async function exportSVGToPDF(svgElement, filename = 'Nod-Z.pdf') {
+async function exportSVGToPDF(svgElement, filename = 'Nodz.pdf') {
     // Get SVG dimensions
     const bbox = svgElement.getBBox();
     svgElement.setAttribute("transform", "scale(0.3)");
@@ -537,8 +504,8 @@ async function exportSVGToPDF(svgElement, filename = 'Nod-Z.pdf') {
 
     const img = new Image(); 
     img.src = NODZ_BASE + "/static/img/logo_img.png"; 
+    await img.decode();
     const logoScale = 0.002*(width+height)/2;
-    console.log(logoScale);
     const imgHeight = Math.max(49.5,49.5*logoScale);
     const imgWidth = Math.max(60,60*logoScale);
     
@@ -546,6 +513,7 @@ async function exportSVGToPDF(svgElement, filename = 'Nod-Z.pdf') {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({
         unit: 'px',
+        compress: true,
         format: [width*1.2 + imgWidth, height*1.2 + imgHeight],
         orientation: width > height ? 'landscape' : 'portrait'
     });
@@ -560,42 +528,35 @@ async function exportSVGToPDF(svgElement, filename = 'Nod-Z.pdf') {
     const centeredX = (pdfWidth - width) / 2;
     const centeredY = (pdfHeight - height) / 2 + imgHeight/2;
     
-    try {
-        // Convert SVG to PDF      
-        await window.svg2pdf.svg2pdf(svgElement, doc, {
-            x: centeredX, 
-            y: centeredY,
-            width: width/0.3,
-            height: height/0.3,
-            useCSS: true,
-            preserveAspectRatio: 'xMidYMid meet',
-        });
+    // Convert SVG to PDF      
+    await window.svg2pdf.svg2pdf(svgElement, doc, {
+        x: centeredX, 
+        y: centeredY,
+        width: width/0.3,
+        height: height/0.3,
+        useCSS: true,
+        preserveAspectRatio: 'xMidYMid meet',
+    });
 
-        const objects = svgElement.querySelectorAll('.node-group');
-        objects.forEach(obj => {
-            if (obj.getAttribute('href')) {             
-                const X = parseFloat(obj.getAttribute('x'));
-                const Y = parseFloat(obj.getAttribute('y'));   
-                const href = obj.getAttribute('href'); 
-                // Convert to PDF coordinates
-                const pdfX = centeredX + X * 0.3;
-                const pdfY = centeredY + Y * 0.3;
-                const pdfWidth = parseFloat(obj.children[1].getAttribute('r'))*2*0.3;
-                const pdfHeight = parseFloat(obj.children[1].getAttribute('r'))*2*0.3;
-                doc.link(pdfX - pdfWidth/2 , pdfY - pdfHeight/2 , pdfWidth, pdfHeight, { url: href });
-                // doc.setFillColor(255, 0, 0);  // Red color for testing
-                // doc.rect(pdfX - pdfWidth/2 , pdfY - pdfHeight/2 , pdfWidth, pdfHeight, 'F'); // Debugging rect (remove later)
-            }            
-        });
-        // Logo
-        const nodz = window.location.href;
-        doc.link(width*1.2 -20*Math.max(1,logoScale), 10*Math.max(1,logoScale), imgWidth, imgHeight, { url: nodz });
+    const objects = svgElement.querySelectorAll('.node-group');
+    objects.forEach(obj => {
+        if (obj.getAttribute('href')) {             
+            const X = parseFloat(obj.getAttribute('x'));
+            const Y = parseFloat(obj.getAttribute('y'));   
+            const href = obj.getAttribute('href'); 
+            // Convert to PDF coordinates
+            const pdfX = centeredX + X * 0.3;
+            const pdfY = centeredY + Y * 0.3;
+            const pdfWidth = parseFloat(obj.children[1].getAttribute('r'))*2*0.3;
+            const pdfHeight = parseFloat(obj.children[1].getAttribute('r'))*2*0.3;
+            doc.link(pdfX - pdfWidth/2 , pdfY - pdfHeight/2 , pdfWidth, pdfHeight, { url: href });
+        }            
+    });
+    // Logo
+    const nodz = window.location.href;
+    doc.link(width*1.2 -20*Math.max(1,logoScale), 10*Math.max(1,logoScale), imgWidth, imgHeight, { url: nodz });
 
-        // Save the PDF
-        doc.save(filename);
-    } catch (error) {
-        console.error('Error converting SVG to PDF:', error);
-    }
+    doc.save(filename);
 }
 
 
@@ -615,15 +576,3 @@ function getGradientStops(gradientId) {
 
     return colorStops;
 }
-
-
-
-document.getElementById('export').addEventListener('mousedown', () => {
-    event.preventDefault();
-});
-
-document.getElementById('export').addEventListener('contextmenu', () => {
-    event.preventDefault();
-});
-
-

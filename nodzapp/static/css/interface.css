@@ -244,14 +244,6 @@
   background-size: 100%;
 }
 
-#statsButton::after {
-  background: url('../img/stats.svg')no-repeat center/cover;
-  background-size: 80%;
-}
-#statsButton {
-  background-color: #e9ec8b;
-}
-
 #usersButton::after {
   background: url('../img/users.svg')no-repeat center/cover;
   background-size: 80%;
@@ -816,27 +808,6 @@
   overflow: visible;
 }
 
-.filepreview {
-  width:100%;
-  height: 100%;
-  justify-content: center;
-  align-items: center;
-  border: none;
-  background-color: transparent;
-  margin-right: 1px;
-  z-index: -10000; 
-  pointer-events: none;
-}
-
-.filetypeimg {
-  position: relative; 
-  width: 50%;
-  height: 50%;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%); 
-}
-
 .fileinput {
   width: 20px;
   appearance: none;
@@ -909,34 +880,6 @@
   to {
       transform: rotate(360deg);
   }
-}
-
-/* //// File ///// */
-.filenamecontainer { 
-  padding: 20px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  pointer-events: none;
-  max-width: 100%;
-  text-align: center;
-}
-
-.filename{
-  font-size: small;
-  color: ivory;
-  text-align: center;
-}
-.filename-light{
-  font-size: small;
-  color: #102341;
-  text-align: center;
-}
-.filename-content{
-  font-size: small;
-  color: #379be7;
-  text-decoration: underline;
-  text-align: center;
 }
 
 #customCursor {
@@ -1359,18 +1302,4 @@ label {
 .delete-layer {
   cursor: pointer;
   margin-left: 7px;
-}
-
-/*//////////////////////  MULTI USERS  //////////////////////*/
-
-.user-cursor {
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-
-.user-tooltip {
-  margin-left: 15px;
-  font-size: smaller;
 }

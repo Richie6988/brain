@@ -1,0 +1,174 @@
+// Les ajouts à Nodz (/universe) : barre d'outils du node, Disposition, branches, filtres, import et export, salons,
+// rappels, recherche, visite, vue de côté, galerie de schémas, IDE des nodes de code, sons, thème, guide.
+
+import { createAdmin } from './admin.js';
+import { createBranches } from './branches.js';
+import { createBridge } from './bridge.js';
+import { createCorners } from './corners.js';
+import { createCutter } from './cutter.js';
+import { createDataset } from './dataset.js';
+import { createDemos } from './demos.js';
+import { createExchange } from './exchange.js';
+import { createIde } from './ide.js';
+import { createDimensions } from './dimensions.js';
+import { createDisposition } from './disposition.js';
+import { createFilters } from './filters.js';
+import { createGrab } from './grab.js';
+import { createGuide } from './guide.js';
+import { createHistory } from './history.js';
+import { createLabels } from './labels.js';
+import { createLinkJump } from './linkjump.js';
+import { createLinkDrop } from './linkdrop.js';
+import { createLikes } from './likes.js';
+import { createNodebar } from './nodebar.js';
+import { createPhysics } from './physics.js';
+import './portal.js';  // window.portalRing : l'anneau vivant des portails, que Nodz pose en créant un node
+import { createReminders } from './reminders.js';
+import { createRoom } from './room.js';
+import { createSchemas } from './schemas.js';
+import { createSearch } from './search.js';
+import { createSfx } from './sfx.js';
+import { createSide } from './side.js';
+import { createTextFit } from './textfit.js';
+import { createTheme } from './theme.js';
+import { createTour } from './tour.js';
+import { langSwitch, syncAccount, t, translateDom } from './i18n.js';
+
+const toast = document.getElementById('gardien-toast');
+
+// Messages courts (légendes de visite, imports, erreurs) : une carte en bas de l'écran.
+function say(text, kind = '') {
+    const line = document.createElement('p');
+    line.className = kind;
+    line.textContent = text;
+    toast.append(line);
+    setTimeout(() => line.classList.add('fade'), kind === 'guide' ? 6000 : 4500);
+    setTimeout(() => line.remove(), kind === 'guide' ? 7000 : 5500);
+    return line;
+}
+
+// Un geste commencé sur l'univers (sélection rectangle, glissé) traverse les éléments flottants (barre du node,
+// lecteur de visite) : le relâcher par-dessus ne le coupe pas.
+svg.addEventListener('mousedown', () => document.body.classList.add('gardien-gesture'), true);
+window.addEventListener('mouseup', () => requestAnimationFrame(() => document.body.classList.remove('gardien-gesture')), true);
+
+// États de Nodz lus par le CSS sur le body, en classes : un body:has() (#smileys[style*="flex"]…) fait recalculer le
+// style de toute la page à chaque style.display écrit par le dispatcher, soit des centaines de ms par image à 1000 nodes.
+const mirror = () => {
+    const shown = id => document.getElementById(id)?.style.display === 'flex';
+    document.body.classList.toggle('nz-smileys', shown('smileys'));
+    document.body.classList.toggle('nz-templates', shown('templates'));
+    document.body.classList.toggle('nz-login', !!document.getElementById('loginPopup'));
+};
+const watched = new MutationObserver(mirror);
+watched.observe(document.body, { childList: true });
+['smileys', 'templates'].forEach(id => { const el = document.getElementById(id); if (el) watched.observe(el, { attributes: true, attributeFilter: ['style'] }); });
+mirror();
+
+// Échap ferme la fenêtre de Nodz ouverte au-dessus de l'univers (galerie de modèles, profil, export, smileys,
+// calendrier), comme les panneaux ajoutés ; avant, la galerie restait ouverte et couvrait le dock.
+document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const open = [...document.querySelectorAll('.overlay')].filter(o => o.style.display && o.style.display !== 'none').pop();
+    if (!open) return;
+    open.style.display = 'none';
+    overlay = false;
+});
+
+// Filtres et barre du dock n'apparaissent qu'une fois connecté (LOGIN ou GUEST de Nodz).
+const signedIn = setInterval(() => {
+    if (typeof isLoggedIn === 'undefined' || !isLoggedIn) return;
+    document.body.classList.add('gardien-ready');
+    clearInterval(signedIn);
+    syncAccount();  // la langue du compte (invité compris)
+    reminders.refresh();
+    dimensions.refresh();
+    demos.welcome(guide.welcome);  // univers vide : l'accueil propose les univers de démonstration ; sinon le guide
+    room.start();  // salon du lien (?room=) ou le sien resté ouvert
+}, 400);
+
+const branches = createBranches({ say });  // replier, ranger en arbre (menu Branche de la barre d'outils du node)
+const filters = createFilters();  // filtres de toutes les dimensions, au-dessus du dock
+const dimensions = createDimensions();  // recherche, épinglées et nombre de nodes dans la liste des dimensions
+createNodebar({ onBranch: (node, anchor) => branches.open(node, anchor), onLayout: anchor => disposition.open(anchor) });  // barre d'outils du node, à la place des barres SVG de Nodz
+createGrab();  // zone de saisie du node allumée au survol
+createTextFit();  // le texte d'un node n'est jamais rogné : le node grandit juste assez
+createCorners();  // le nombre des indicateurs de coin sursaute quand il change
+createLabels();  // libellés d'icônes au style HYPERSPACE, à la place des infobulles
+translateDom();  // textes des gabarits (profil, liste des dimensions, export) dans la langue choisie
+document.getElementById('pf-lang')?.append(langSwitch());  // bascule FR | EN du profil
+createTheme();  // bouton jour / nuit : Nuit ou Ardoise (gris-bleu sombre), plus d'univers blanc
+const sfx = createSfx();  // effets sonores des gestes : création, lien, suppression, portail…
+const guide = createGuide();  // présentation et tous les contrôles : bouton « ? » du menu, touche « ? »
+createLinkDrop();  // un node tenu contre un autre une demi-seconde s'y relie au relâcher
+createLinkJump();  // près d'un lien, une grosse flèche (style de la visite) y voyage d'un clic
+createAdmin({ say });  // console du bouton administrateur Utilisateurs
+const bridge = createBridge();
+const reminders = createReminders({ bridge, say, sfx });  // rappels : compte à rebours, notifications, panneau de la cloche
+const tour = createTour({ bridge, say });
+// Visite : bouton du dock, à partir du node sélectionné (le dernier d'une multisélection).
+const visitButton = Object.assign(document.createElement('button'), { type: 'button', className: 'menuBtn', id: 'visitButton', title: t('g.visit') });
+document.getElementById('originButton')?.after(visitButton);
+visitButton.addEventListener('click', () => {
+    const node = selectedNodes.filter(n => n.isConnected).at(-1);
+    if (node) tour.start(node);
+    else say(t('g.visitPick'));
+});
+const room = createRoom({ bridge, say });  // salons multijoueur : bouton Inviter, curseurs, gestes en direct
+createLikes();  // clic droit sur un node : un like, son éclat de cœurs et sa pastille
+const dataset = createDataset({ bridge, say, onDone: refs => bridge.perform({ op: 'frame', refs }) });  // import de cartes et de tableaux
+createExchange({ dataset, filters, say });  // bouton Export du dock : tout l'import et l'export
+createSearch({ bridge });  // recherche du dock : toutes les dimensions, compteur x / y, résultat allumé
+createSchemas({ bridge });  // galerie de modèles : schémas faits de nodes et de liens
+const demos = createDemos({ bridge, guide, say });  // univers de démonstration : galerie et accueil
+const ide = createIde({ say, bridge });  // IDE des nodes de code, exécution dans le navigateur
+createSide({ bridge, say, filters });  // vue de côté : X = numéro de dimension, Y = Y
+const timeline = createHistory({ onGesture: kind => sfx.play(kind) });  // Ctrl+Z / Ctrl+Y sur tout geste, du clavier ou de la souris
+// Ouvrir une dimension (portail, Entrée sur un node) : l'arpège du passage.
+const nodzNewLayer = window.createNewLayer;
+window.createNewLayer = (...args) => {
+    sfx.play('portal');
+    return nodzNewLayer(...args);
+};
+const physics = createPhysics({ timeline });
+// Disposition : la sélection rangée pour de bon en arbre, nuage, ligne, colonne, grille, ou écartée par Répulsion
+const disposition = createDisposition({ bridge, say, onRepel: nodes => {
+    sfx.play('arrange');
+    physics.arrange(nodes)?.then(() => bridge.perform({ op: 'frame', refs: nodes.map(node => node.id) }));  // gros ensemble : cadré une fois posé
+} });
+createCutter({ timeline });  // X maintenu ou Ciseaux : un trait tranche les liens qu'il traverse
+
+// Maj, Espace, Suppr, Tab, Ctrl+Z… sont des raccourcis de Nodz tant qu'on n'écrit pas. Écrire, c'est avoir le focus
+// dans un champ, où qu'il soit (recherche, panneaux, IDE), pas seulement dans le texte d'un node.
+const EDITABLE = 'textarea, select, [contenteditable=""], [contenteditable="true"], .cm-editor, '
+    + 'input:not([type=checkbox], [type=radio], [type=range], [type=button], [type=submit], [type=color], [type=file])';
+const editable = element => !!element?.closest?.(EDITABLE);
+document.addEventListener('focusin', event => { if (editable(event.target)) isTyping = true; });
+document.addEventListener('focusout', event => { if (editable(event.target) && !editable(event.relatedTarget)) isTyping = false; });
+// Un clic dans le texte déjà en cours d'écriture remet isTyping à faux (Nodz) sans changer le focus : Maj ouvrait
+// alors la liste des dimensions. Un clic dans le texte d'un node, c'est écrire (après les écouteurs de Nodz).
+document.addEventListener('mouseup', event => {
+    if (event.target.closest?.('.node-group [contenteditable="true"]')) setTimeout(() => { if (editable(document.activeElement)) isTyping = true; });
+}, true);
+
+// Un clic (sans glisser) sur un node : vu de haut, on y descend en travelling ; de près, un node de code ouvre son
+// IDE. Vu de haut, un clic sur sa poignée de taille descend aussi. Les autres outils gardent leur clic (couleur, type…).
+const ALTITUDE = 0.45;  // zoom sous lequel on est « en altitude »
+let press = null;
+svg.addEventListener('pointerdown', event => {
+    const node = event.target.closest?.('.node-group');
+    const tool = node && Object.values(node.tools || {}).some(t => t?.contains?.(event.target));
+    press = event.button === 0 && node && !tool && !event.ctrlKey && !event.shiftKey
+        ? { node, x: event.clientX, y: event.clientY, at: performance.now(), high: Number(currentZoom) < ALTITUDE } : null;
+}, true);
+svg.addEventListener('pointerup', event => {
+    const target = press;
+    press = null;
+    if (!target || Math.hypot(event.clientX - target.x, event.clientY - target.y) > 5 || performance.now() - target.at > 400) return;
+    clickNode(target.node, target.high, [event.clientX, event.clientY]);
+}, true);
+document.addEventListener('gardien-node-click', ({ detail }) => { if (Number(currentZoom) < ALTITUDE) clickNode(detail.node, true); });
+function clickNode(node, high, at) {
+    if (high) bridge.perform({ op: 'focus', ref: node.id, zoom: 1 }).catch(() => {});
+    else if (node.getAttribute('type') === 'code') ide.open(node, at).catch(error => say(t('g.ide', { error: error.message }), 'error'));
+}

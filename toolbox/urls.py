@@ -1,0 +1,22 @@
+from django.urls import path
+
+from . import admin, api
+
+urlpatterns = [
+    path('dimensions', api.dimensions),
+    path('gallery', api.gallery),
+    path('demos', api.demos),
+    path('search', api.search),
+    path('side', api.side),
+    path('move', api.move),
+    path('reminders', api.reminders),
+    path('nodes', api.node_index),
+    path('nodes/meta', api.node_meta),
+    path('activity', api.activity),
+    path('rooms', api.rooms),
+    path('dataset', api.dataset),
+    path('outline', api.outline),
+    path('rooms/<str:token>', api.room),
+    path('admin/users', admin.users),
+    path('admin/users/<int:user_id>', admin.user_detail),
+]
