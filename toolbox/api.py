@@ -18,7 +18,6 @@ from graph.api import api
 from graph.services import ChangeError
 from nodzapp.models import Layer, Link, Node
 
-from . import comments
 from . import demos as demo_store
 from . import reminders as reminder_store
 from .models import NodeTrace, Preference, Room
@@ -48,12 +47,27 @@ def search(request, body):
 TRACE_LAG = timedelta(seconds=10)  # l'hôte enregistre le geste d'un invité juste après sa trace
 
 
+class NotFound(ChangeError):
+    status = 404
+
+
+def owner_of(request):
+    """L'univers lu : le sien, ou, avec ?room=<jeton>, celui de l'hôte d'un salon où l'on est admis."""
+    token = request.GET.get('room')
+    if not token:
+        return request.user
+    room, _ = admit(token, request.user)
+    if room is None:
+        raise NotFound('salon fermé ou introuvable')
+    return room.host
+
+
 @api('GET')
 def node_meta(request, body):
     """Traçabilité des nodes (visite) : création, dernière modification et dernier auteur. Le dernier auteur est
     celui de la dernière trace d'un salon (NodeTrace), sauf si le node a été modifié depuis : alors son propriétaire.
     Avec ?room=<jeton>, l'univers de l'hôte du salon."""
-    owner = comments.owner_of(request)
+    owner = owner_of(request)
     numbers = [int(r[2:]) for r in request.GET.get('ids', '').split(',')[:300] if r.startswith('N-') and r[2:].isdigit()]
     me = display_name(owner)
     last = {n: (name, at) for n, name, at in NodeTrace.objects.filter(owner=owner, node_id__in=numbers).exclude(kind=NodeTrace.Kind.DELETE)
@@ -69,7 +83,7 @@ def node_meta(request, body):
 @api('GET')
 def activity(request, body):
     """Les 50 derniers gestes tracés dans les salons d'un univers (le sien, ou avec ?room=<jeton> celui de l'hôte)."""
-    owner = comments.owner_of(request)
+    owner = owner_of(request)
     rows = NodeTrace.objects.filter(owner=owner).order_by('-at', '-pk')[:50]
     return JsonResponse({'activity': [{'node': f'N-{r.node_id}', 'author': r.author_name, 'kind': r.kind, 'at': r.at.isoformat()} for r in rows]})
 

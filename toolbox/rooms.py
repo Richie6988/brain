@@ -13,10 +13,10 @@ from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
 from nodzapp.models import Node
 
-from . import comments, visitors
+from . import visitors
 from .models import NodeTrace, Room, Visitor
 
-RELAYED = {'hello', 'state', 'save', 'delete', 'type', 'cursor', 'view', 'kick', 'close', 'profile', 'gather', 'comment'}
+RELAYED = {'hello', 'state', 'save', 'delete', 'type', 'cursor', 'view', 'kick', 'close', 'profile', 'gather'}
 HOST_ONLY = {'state', 'kick', 'close', 'gather'}
 READER = {'hello', 'cursor', 'view', 'profile'}  # entré par le lien de lecture : il se montre, il ne change rien
 
@@ -81,13 +81,6 @@ def trace(owner, user, name, host, kind, data):
     NodeTrace.objects.bulk_create([NodeTrace(owner_id=owner, node_id=n, author=user, author_name=name, kind=k) for n, k in rows])
 
 
-@database_sync_to_async
-def comment(room_id, user, name, node, text):
-    """Un commentaire dans l'univers de l'hôte, au nom signé de son auteur : ce qu'en reçoit le salon, ou None."""
-    written = comments.write(Room.objects.get(pk=room_id).host, node, user, name, text)
-    return written and comments.described(written)
-
-
 class RoomConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
         user = self.scope.get('user')
@@ -124,12 +117,6 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
             await trace(self.owner, self.scope['user'], self.who['name'], self.host, kind, content.get('data'))
         elif kind == 'close':
             await shut(self.room_id)
-        elif kind == 'comment':  # enregistré ici, puis le salon reçoit le commentaire tel qu'écrit (texte nettoyé)
-            written = await comment(self.room_id, self.scope['user'], self.who['name'], content.get('node'), content.get('text'))
-            if written is None:
-                return
-            content = {'t': 'comment', 'comment': written}
-            await self.send_json({**content, 'from': self.who})  # son auteur aussi : il l'affiche avec son numéro
         elif kind == 'profile':  # nouveau pseudo ou avatar : la signature suit, le message ne porte rien d'autre
             self.who = {**self.who, 'name': pseudo(content.get('name'), self.who['name']), 'avatar': avatar(content.get('avatar'))}
             content = {'t': 'profile'}

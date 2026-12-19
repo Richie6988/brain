@@ -203,6 +203,7 @@ function displayNode(node) {
     newNode.setAttribute('ratio', node.ratio || 0);  // rectangle étiré : ses proportions (nodeSizing)
     newNode.setAttribute('type', node.type);
     newNode.setAttribute('color', node.color);
+    newNode.setAttribute('likes', node.likes || 0);  // relu : sans lui, le prochain enregistrement remettait 0
     newNode.setAttribute('shape', node.shape);
     if(node.shape === 'none'){
         newNode.style.stroke = 'transparent';

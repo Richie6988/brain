@@ -1065,35 +1065,10 @@ function createNode(x,y,id) {
     });
 
     nodeGroup.addEventListener('mousedown', function(event) {
-        if (event.button === 2) { 
+        if (event.button === 2) {  // un like : le node tourne, l'éclat de cœurs et la pastille sont dans gardien/likes.js
             flipCoin(this);
-            const heart = document.createElement('img');
-            heart.style.position = 'absolute'; // Change to absolute for precise placement
-            heart.style.pointerEvents = 'none';
-            heart.style.width = '20px';
-            heart.style.height = '20px';
-            heart.style.display = 'block';
-            heart.style.transition = 'width 1s ease, height 1s ease, opacity 0.2s ease'; 
-            const rect =  nodeGroup.children[1].getBoundingClientRect();           
-            const x = 100*(rect.x+rect.width/2)/(window.innerWidth);
-            const y = 100*(rect.y+rect.height/2)/(window.innerHeight);
-            heart.style.left = x+'%'; 
-            heart.style.top = y+'%'; 
-            heart.style.transform = 'translate(-50%, -50%) scale(1)'; 
-            heart.setAttribute('src', NODZ_BASE + '/static/img/hearts.svg');
-            document.body.appendChild(heart);
-            const size = 320*currentZoom
-            setTimeout(() => {
-                heart.style.width = size+'px';
-                heart.style.height = size+'px';              
-            }, 300);
-            setTimeout(() => {
-                heart.style.opacity = '0'; // Fades out           
-            }, 1000);
-            setTimeout(() => {
-                document.body.removeChild(heart);
-                nodeGroup.setAttribute('likes',parseInt(nodeGroup.getAttribute('likes'))+1);
-            }, 1500);
+            nodeGroup.setAttribute('likes', (parseInt(nodeGroup.getAttribute('likes')) || 0) + 1);
+            save(nodeGroup);
         }
     });
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## Likes
+
+**Les commentaires des nodes sont retirés** (pastille, fil, citations @pseudo, relais du salon, API). La migration 0018
+supprime leur table. À la place, le like : clic droit sur un node, il tourne sur lui-même, un cœur éclate en son centre
+et des petits cœurs s'en échappent. Une pastille rose au coin haut droit porte le nombre de likes (cachée quand le node
+est trop petit à l'écran, règle d'attrape). Le like est enregistré aussitôt et relu au chargement : avant, chaque node
+repartait à 0 et le prochain enregistrement effaçait ses likes.
+
 ## Export PDF
 
 **PDF en tâche de fond** : le bouton PDF du panneau Importer / Exporter prépare le PDF de la sélection ou de la dimension

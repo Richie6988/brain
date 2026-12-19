@@ -727,43 +727,26 @@ body.gardien-reader #gardien-nodebar { visibility: hidden; }
 #gardien-room .gsal-activity li button:not(:disabled):hover { color: #33FF99 !important; }
 #gardien-room .gsal-activity li button:disabled { cursor: default; color: #64748b !important; }
 #gardien-room .gsal-activity small { color: #64748b; }
-/* Commentaires (comments.js) : pastille au coin haut droit du node (nombre, ou « + » sur le node sélectionné), fil en
-   panneau à droite sous le cube hyperspace, citations @pseudo surlignées. */
-#gardien-comment-badges { position: fixed; inset: 0; z-index: 31; pointer-events: none; overflow: hidden; }
-#gardien-comment-badges .gcm-badge { position: absolute; left: 0; top: 0; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box;
-    pointer-events: auto; cursor: pointer; font: 700 11px 'Cascadia Code', monospace; color: #050c17; background: #FFD93D;
-    border: 2px solid #050c17; border-radius: 11px 11px 11px 3px; box-shadow: 0 0 8px rgba(255, 217, 61, 0.45); }
-#gardien-comment-badges .gcm-badge.empty { color: #FFD93D; background: #050c17; border-color: #FFD93D; box-shadow: none; }
-#gardien-comment-badges .gcm-badge[hidden] { display: none; }
-#gardien-comments {
-    position: fixed; top: 184px; right: 56px; z-index: 45; width: min(340px, calc(100vw - 32px)); max-height: calc(100vh - 290px); box-sizing: border-box;
-    display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 10px; padding: 12px 14px; font: 12px 'Cascadia Code', monospace; color: #e2e8f0;
-    background: rgba(5, 12, 23, 0.9); border: 1px solid rgba(255, 217, 61, 0.45); border-radius: 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
-}
-#gardien-comments[hidden], #gardien-comments [hidden] { display: none !important; }
-#gardien-comments header { display: flex; align-items: center; gap: 4px; }
-#gardien-comments header b { color: #FFD93D; letter-spacing: 0.06em; }
-#gardien-comments .gcm-where { flex: 1; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#gardien-comments .gcm-x, #gardien-comments .gcm-erase { background: none; border: 0; color: #94a3b8; font-size: 16px; cursor: pointer; }
-#gardien-comments .gcm-erase { font-size: 13px; color: #64748b; }
-#gardien-comments .gcm-erase:hover { color: #FF6B6B; }
-#gardien-comments .gcm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; overflow-y: auto; }
-#gardien-comments .gcm-list li div { display: flex; align-items: baseline; gap: 8px; }
-#gardien-comments .gcm-list b { color: #b89af2; }
-#gardien-comments .gcm-list small { flex: 1; color: #64748b; }
-#gardien-comments .gcm-list p, #gardien-comments .gcm-none { margin: 2px 0 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: #cbd5e1; }
-#gardien-comments mark { color: #050c17; background: #FFD93D; border-radius: 3px; padding: 0 2px; }
-#gardien-comments .gcm-form { position: relative; display: grid; gap: 6px; }
-#gardien-comments textarea { resize: vertical; padding: 7px 10px; font: inherit; color: #e2e8f0; background: #0b1220; border: 1px solid #1e293b; border-radius: 8px; }
-#gardien-comments textarea:focus { outline: none; border-color: #FFD93D; }
-#gardien-comments .gcm-form button { justify-self: end; padding: 6px 12px; font: inherit; color: #050c17; background: #FFD93D; border: 0; border-radius: 8px; cursor: pointer; font-weight: 700; }
-#gardien-comments .gcm-suggest { position: absolute; left: 0; bottom: 100%; margin: 0 0 4px; padding: 4px; list-style: none; background: #0b1220;
-    border: 1px solid rgba(255, 217, 61, 0.45); border-radius: 8px; }
-#gardien-comments .gcm-suggest li { padding: 4px 8px; border-radius: 6px; cursor: pointer; }
-#gardien-comments .gcm-suggest li:first-child, #gardien-comments .gcm-suggest li:hover { background: rgba(255, 217, 61, 0.18); }
-body.nz-light #gardien-comments { color: #440852; background: rgba(255, 255, 255, 0.95); }
-body.nz-light #gardien-comments textarea { color: #440852; background: #fff; }
-body.nz-light #gardien-comments .gcm-list p { color: #440852; }
+/* Likes (likes.js) : pastille rose au coin haut droit du node (cœur et nombre), éclat de cœurs à chaque like. */
+#gardien-likes { position: fixed; inset: 0; z-index: 31; pointer-events: none; overflow: hidden; }
+#gardien-likes .glk-badge { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 3px; height: 20px; padding: 0 7px 0 5px;
+    box-sizing: border-box; font: 700 11px 'Cascadia Code', monospace; color: #fff; background: #ff4d8d; border: 2px solid #050c17;
+    border-radius: 10px; box-shadow: 0 0 10px rgba(255, 77, 141, 0.55); }
+#gardien-likes .glk-badge[hidden] { display: none; }
+#gardien-likes .glk-badge.bump { animation: glk-bump 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
+#gardien-likes .glk-icon { width: 11px; height: 11px; fill: currentColor; }
+#gardien-likes .glk-burst { position: absolute; width: 0; height: 0; }
+#gardien-likes .glk-big, #gardien-likes .glk-spark { position: absolute; left: 0; top: 0; fill: #ff4d8d; overflow: visible; }
+#gardien-likes .glk-big { width: var(--size); height: var(--size); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+    filter: drop-shadow(0 0 12px rgba(255, 77, 141, 0.8)); animation: glk-pop 1.1s cubic-bezier(0.2, 1.4, 0.4, 1) forwards; }
+#gardien-likes .glk-spark { width: 16px; height: 16px; margin: -8px 0 0 -8px; opacity: 0; animation: glk-fly 0.9s ease-out forwards; }
+#gardien-likes .glk-spark:nth-child(odd) { fill: #b89af2; }
+@keyframes glk-pop { 0% { transform: scale(0); opacity: 0; } 30% { transform: scale(1.15); opacity: 0.95; } 55% { transform: scale(0.95); opacity: 0.9; }
+    100% { transform: scale(1.1); opacity: 0; } }
+@keyframes glk-fly { 0% { transform: translate(0, 0) scale(0.4); opacity: 0; } 20% { opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; } }
+@keyframes glk-bump { 50% { scale: 1.35; } }
+@media (prefers-reduced-motion: reduce) { #gardien-likes .glk-spark { display: none; } #gardien-likes .glk-big { animation-duration: 0.6s; } }
 #gardien-room-cursors { position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
 .gsal-cursor { position: absolute; left: 0; top: 0; display: flex; align-items: flex-start; gap: 2px; transition: transform 0.08s linear; }
 .gsal-cursor[hidden] { display: none; }

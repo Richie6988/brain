@@ -4,7 +4,6 @@
 import { createAdmin } from './admin.js';
 import { createBranches } from './branches.js';
 import { createBridge } from './bridge.js';
-import { createComments } from './comments.js';
 import { createCompact } from './compact.js';
 import { createCorners } from './corners.js';
 import { createCutter } from './cutter.js';
@@ -20,6 +19,7 @@ import { createHistory } from './history.js';
 import { createLabels } from './labels.js';
 import { createLinkJump } from './linkjump.js';
 import { createLinkDrop } from './linkdrop.js';
+import { createLikes } from './likes.js';
 import { createNodebar } from './nodebar.js';
 import { createPhysics } from './physics.js';
 import './portal.js';  // window.portalRing : l'anneau vivant des portails, que Nodz pose en créant un node
@@ -85,7 +85,6 @@ const signedIn = setInterval(() => {
     dimensions.refresh();
     demos.welcome(guide.welcome);  // univers vide : l'accueil propose les univers de démonstration ; sinon le guide
     room.start();  // salon du lien (?room=) ou le sien resté ouvert
-    comments.refresh();
 }, 400);
 
 const branches = createBranches({ say });  // replier, ranger en arbre (menu Branche de la barre d'outils du node)
@@ -121,7 +120,7 @@ createCompact({ bridge, say, onRepel: nodes => {
     physics.arrange(nodes)?.then(() => bridge.perform({ op: 'frame', refs: nodes.map(node => node.id) }));  // gros ensemble : cadré une fois posé
 } });
 const room = createRoom({ bridge, say });  // salons multijoueur : bouton Inviter, curseurs, gestes en direct
-const comments = createComments({ room, say });  // commentaires des nodes : pastille au coin, fil, @pseudo
+createLikes();  // clic droit sur un node : un like, son éclat de cœurs et sa pastille
 const dataset = createDataset({ bridge, say, onDone: refs => bridge.perform({ op: 'frame', refs }) });  // import de cartes et de tableaux
 createExchange({ dataset, filters, say });  // bouton Export du dock : tout l'import et l'export
 createSearch({ bridge });  // recherche du dock : toutes les dimensions, compteur x / y, résultat allumé
