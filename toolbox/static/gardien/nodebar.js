@@ -273,8 +273,11 @@ export function createNodebar({ onBranch }) {
     }, true);
 
     const editing = () => (document.activeElement?.isContentEditable ? document.activeElement.closest('.node-group') : null);
+    // Plusieurs nodes sélectionnés : la barre du node (forme, couleur, verrou…), même si le dernier cliqué a son texte en
+    // édition ; la barre de texte ne vaut que pour un node seul.
     const active = () => {
-        const node = editing();
+        const many = typeof selectedNodes !== 'undefined' && selectedNodes.length > 1;
+        const node = many ? null : editing();
         if (node) return [node, ['text']];
         const selected = typeof selectedNodes !== 'undefined' && selectedNodes.length ? selectedNodes[selectedNodes.length - 1] : null;
         const target = selected?.isConnected ? selected : drawn?.isConnected ? drawn : null;

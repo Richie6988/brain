@@ -10,6 +10,9 @@ vit dans cet iframe : Nodz ne la prend plus pour des nodes (ils disparaissaient 
 compressé (27 Mo pour 13 nodes avant, 0,8 Mo maintenant) et le dégradé des liens tient en 40 segments au lieu de 1000.
 L'ancienne fenêtre d'export est retirée.
 
+**Plusieurs nodes sélectionnés** : la barre du node (type, couleur, forme…) s'affiche, même quand le texte du dernier
+node cliqué a le focus (après un glissé de la sélection, par exemple). La barre de texte ne vaut que pour un node seul.
+
 **Messages du haut** : leur texte était noir sur le fond sombre (« Branche rangée », etc.). Il est clair, prune en mode
 clair.
 
