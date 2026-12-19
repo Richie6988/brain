@@ -430,6 +430,11 @@ def save_node(request):
                     # Handle the case where no results are found
                     newfile = None
                     newpreview = None
+                # Node collé : il partage le fichier de son original, nommé par `file` (« N-<id> ») ; les fichiers ne
+                # sont jamais effacés du stockage, l'original peut disparaître sans lui.
+                source = re.fullmatch(r'N-(\d+)', str(group_data.get('file') or ''))
+                if not newfile and source and int(source.group(1)) != int(group_data['id']):
+                    newfile = Node.objects.filter(user=user, node_id=int(source.group(1))).values_list('file', flat=True).first() or None
 
                 # Fetch layer by user and layer_id
                 try:

@@ -72,8 +72,6 @@ function removeFile(node) {
     documents.forget(node);
     node.setAttribute('filename', '');
     node.setAttribute('file', '');
-    const name = node.tools.file.children[2]?.querySelector('div');
-    if (name) name.textContent = '';
     save(node);
 }
 

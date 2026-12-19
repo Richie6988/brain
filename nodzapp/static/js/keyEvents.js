@@ -382,7 +382,6 @@ function pastenodes(tunnel) {
             pasteNode.setAttribute('imagecontent',element.children[0].children[1].src);
             // File
             const fileName = element.getAttribute('filename');
-            pasteNode.tools.file.children[2].children[0].textContent = element.querySelector('.filename, .filename-light')?.textContent || '';  // copie : un clone, sans node.tools
             
             // Canvas
             pasteNode.setAttribute('canvascontent',element.getAttribute('canvascontent'));

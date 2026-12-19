@@ -7,6 +7,13 @@
 popup des liens externes laissait un écouteur sur la carte à chaque clic : l'export (et tout clic) le déclenchait sur
 une popup déjà partie, d'où des erreurs en console. Elle se referme une fois et retire son écouteur.
 
+**Nom de fichier retiré** : l'étiquette bleue posée à droite des nodes fichier disparaît (création, placement,
+thème, troncature). Le nom reste au survol du document, dans sa carte de chargement et dans la vue en grand ;
+Télécharger est dans la barre du node.
+
+**Node fichier collé** : il partage le fichier de son original (le serveur le relie à la sauvegarde). Avant, il
+s'affichait puis revenait vide au rechargement.
+
 **PowerPoint** : si pptx-preview ne sait pas rendre une présentation (graphique, SmartArt, forme inconnue), un rendu
 simple prend le relais au lieu de « Aperçu impossible » : chaque diapositive à son format, son fond, ses zones de
 texte, ses images, ses tableaux et ses formes à leur place (positions du masque pour les espaces réservés, couleurs du

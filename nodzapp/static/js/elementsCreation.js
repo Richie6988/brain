@@ -726,22 +726,6 @@ function createNode(x,y,id) {
     fileButton2fo.appendChild(fileButton2div);
     fileGroup.appendChild(fileButton2fo);
 
-    // FileName 
-    var fileButton3fo = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
-    fileButton3fo.style.height = '100px';
-    fileButton3fo.style.width = '90%'
-    
-    var fileButton3div = document.createElement('div');
-    fileButton3div.id = `fileButton3div-${count}`;
-    fileButton3div.setAttribute('class', 'filenamecontainer');
-    if (dark) {
-        fileButton3div.setAttribute('class', 'filename');
-    } else {
-        fileButton3div.setAttribute('class', 'filename-light');
-    }
-    fileButton3div.textContent = '';
-    fileButton3fo.appendChild(fileButton3div);
-    fileGroup.appendChild(fileButton3fo);
     foreignObject.appendChild(fileContainer);
 
     /////////////// CANVAS ///////////////////// 
@@ -1599,9 +1583,6 @@ function createNode(x,y,id) {
                 if (!response.ok) {
                     throw new Error('Network response was not ok');
                 }
-                console.log(name,fileButton3div)
-                fileButton3div.textContent = name;
-                fileButton3div.setAttribute('class', 'filename-content');
                 const container = document.getElementById(`stlContainer-${nodeID}`);
 
                 if (container) {
@@ -1632,11 +1613,6 @@ function createNode(x,y,id) {
                 }
                 
                 save(nodeGroup); 
-                // nodeSelection(nodeGroup);    
-                // nodeUnselection(nodeGroup);                
-                fileButton3div.addEventListener('mouseover', function() {
-                    createTooltip(fileButton3div.id,name);
-                })
             })
             .catch(error => {
                 console.error('Error fetching data:', error);

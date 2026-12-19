@@ -882,34 +882,6 @@
   }
 }
 
-/* //// File ///// */
-.filenamecontainer { 
-  padding: 20px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  pointer-events: none;
-  max-width: 100%;
-  text-align: center;
-}
-
-.filename{
-  font-size: small;
-  color: ivory;
-  text-align: center;
-}
-.filename-light{
-  font-size: small;
-  color: #102341;
-  text-align: center;
-}
-.filename-content{
-  font-size: small;
-  color: #379be7;
-  text-decoration: underline;
-  text-align: center;
-}
-
 #customCursor {
   position: absolute;
   /* top: -10px; /* Adjust as needed */

@@ -177,3 +177,13 @@ class FileTests(TestCase):
 
     def test_unknown_file_is_404(self):
         self.assertEqual(self.load('absent.docx').status_code, 404)
+
+    def test_pasted_node_shares_the_original_file(self):
+        self.upload('rapport.pdf', b'%PDF-1.4 rapport')
+        node = {'id': 8, 'x': 0, 'y': 0, 'type': 'file', 'color': '#33FF99', 'shape': 'circle', 'likes': '0', 'radius': 60, 'ratio': 0,
+                'layer': 1, 'textContent': '', 'imgContent': '', 'canvasContent': '[]', 'links': '[]', 'siblings': '[]', 'quantum': '[]',
+                'fileName': 'rapport.pdf', 'file': 'N-7', 'notification': '', 'lock': '0'}
+        self.client.post('/save-node/', json.dumps([node]), content_type='application/json')
+        response = self.client.post('/load-file/', json.dumps({'nodeID': 8, 'fileName': 'rapport.pdf'}), content_type='application/json')
+        self.assertEqual(response.status_code, 200)  # avant : 404 au rechargement, le collé n'avait pas de fichier
+        self.assertEqual(b''.join(response.streaming_content), b'%PDF-1.4 rapport')

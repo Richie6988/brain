@@ -480,11 +480,6 @@ document.getElementById('darkButton').addEventListener('mousedown', function() {
             } 
         });
 
-        const names = document.querySelectorAll('.filename');
-        names.forEach(name => {
-            name.setAttribute('class', 'filename-light');
-        });
-
         const triangles = document.querySelectorAll('.triangle');
         triangles.forEach(triangle => {
             triangle.setAttribute('class', 'triangle-light');
@@ -564,11 +559,6 @@ document.getElementById('darkButton').addEventListener('mousedown', function() {
             if(disk.style.fill !== 'none'){
                 disk.style.fill = paramColor;
             } 
-        });
-
-        const names = document.querySelectorAll('.filename-light');
-        names.forEach(name => {
-            name.setAttribute('class', 'filename');
         });
 
         const triangles = document.querySelectorAll('.triangle-light');
@@ -1094,21 +1084,6 @@ function formatDate(date) {
     const hours = String(date.getHours()).padStart(2, '0'); 
     const minutes = String(date.getMinutes()).padStart(2, '0');
     return `${day}-${month}-${year} ${hours}:${minutes}`; 
-}
-
-//////////////////// FILE NAME TRUNCATION ////////////////////
-
-function truncateMiddleText(original, element, maxLength) {
-    let text = original.trim();     
-    let startLength = Math.ceil(maxLength / 2) - 2;
-    let endLength = Math.floor(maxLength / 2) - 1;
-    let start = text.slice(0, Math.ceil(maxLength / 2) - 2); // First part
-    let end = text.slice(-Math.floor(maxLength / 2) + 2); // Last part
-    if (startLength + endLength >= text.length) {
-        element.innerText = text; 
-    } else {
-        element.innerText = start + "..." + end; // Insert middle ellipsis
-    }       
 }
 
 //////////////////// NOTIFICATION ////////////////////

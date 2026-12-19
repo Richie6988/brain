@@ -610,10 +610,6 @@ function nodeSizing(nodeGroup,w,h) {
 
     let fileButton1fo = nodeGroup.tools.file.children[0];
     let fileButton2fo = nodeGroup.tools.file.children[1];
-    let fileButton3fo = nodeGroup.tools.file.children[2];
-
-    fileButton3fo.style.width = w;  
-    truncateMiddleText(nodeGroup.getAttribute('filename'),fileButton3fo.children[0], w/11);
 
     if(['', null, 'null'].includes(nodeGroup.getAttribute('filename'))){
         fileButton1fo.setAttribute('x', centerX - 11); 
@@ -622,11 +618,6 @@ function nodeSizing(nodeGroup,w,h) {
         fileButton1fo.style.height ='22px';
 
         fileButton2fo.style.display ='none';
-        fileButton3fo.style.display ='none';
-
-        fileButton3fo.setAttribute('x', centerX-parseFloat(fileButton3fo.style.width)/2);
-        fileButton3fo.setAttribute('y', centerY - 0.9*hitboxRadius);
-
     } else {
         fileButton1fo.style.width ='22px';
         fileButton1fo.style.height ='22px';
@@ -634,12 +625,8 @@ function nodeSizing(nodeGroup,w,h) {
         fileButton1fo.setAttribute('y', centerY + 0.8*hitboxRadius - 10);
 
         fileButton2fo.style.display ='block';
-        fileButton3fo.style.display ='block';
         fileButton2fo.setAttribute('x', centerX +22); 
         fileButton2fo.setAttribute('y', centerY + 0.8*hitboxRadius - 10);
-
-        fileButton3fo.setAttribute('x', centerX-parseFloat(fileButton3fo.style.width)/2);
-        fileButton3fo.setAttribute('y', centerY - 0.9*hitboxRadius);
     }
     
   

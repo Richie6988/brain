@@ -405,6 +405,7 @@ async function show(node, blob, name) {
     if (!node?.isConnected) return;
     forget(node);
     const kind = kindOf(name), box = element(node);
+    box.title = name;  // le nom du fichier au survol (le node n'a plus d'étiquette de nom)
     const doc = { node, box, kind, name, blob, page: 0, pages: 1, query: '' };
     docs.set(node, doc);
     card(box, name, kind === 'other' ? (/\.(doc|ppt)$/i.test(name) ? t('doc.legacy') : '') : t('doc.loading'));
