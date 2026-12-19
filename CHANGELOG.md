@@ -42,10 +42,13 @@ compris. Les nodes écrits avec les anciennes polices (Georgia, Segoe Script, Co
 
 ## Texte net
 
-**Texte des nodes** : il n'est plus flou après un zoom (Chromium, Brave). L'anneau des portails tournait par une
-animation CSS de `transform`, qui lui donnait sa propre couche graphique ; les textes posés par-dessus en prenaient une
-aussi, que Chromium agrandissait au zoom sans la redessiner (net seulement après une sélection). La rotation passe par
-SMIL : plus aucune couche dans l'univers. Au survol, le pointillé de l'anneau file plus vite au lieu de tourner plus vite.
+**Texte des nodes** : après un zoom ou un déplacement, Brave gardait les tuiles de l'univers rastérisées à l'échelle
+d'avant, puis agrandies : texte et traits flous, couture entre deux tuiles, net seulement dans la zone repeinte (texte en
+édition). Le geste fini (180 ms sans mouvement), le SVG de l'univers passe une image dans son propre calque puis en
+ressort : les tuiles sont refaites à l'échelle courante. Rien ne change pendant le geste. L'anneau des portails tourne
+désormais par SMIL et non plus par une animation CSS de `transform`, qui lui donnait sa propre couche graphique. Au
+survol, son pointillé file plus vite au lieu de tourner plus vite. La `perspective` posée sur le groupe de l'univers,
+sans effet sur un `g` SVG, est retirée.
 
 ## Gros volumes
 

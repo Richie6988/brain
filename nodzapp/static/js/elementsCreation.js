@@ -30,7 +30,6 @@ layer.appendChild(svg);
 const universe = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 universe.setAttribute('transform', `translate(${0},${0}) scale(${1})`);
 universe.setAttribute('id','universe');
-universe.style.perspective = '800px';
 svg.appendChild(universe);
 
 currentZoom = 1;

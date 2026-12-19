@@ -20,9 +20,24 @@ function dragUniverse(dragX,dragY,selection,zoom) {
     // Functions to display or not nodes depending if they are on screen and count them
     // (the first half of a zoom step skips it: the second half dispatches once for both)
     if (zoom !== 'zoom') dispatcher();
+    sharpen();
     // Create and dispatch custom event "nodeSizing"
     // const sizeEvent = new Event('nodeSizing');
     // document.dispatchEvent(sizeEvent);
+}
+
+// Univers net après un geste : pendant le zoom ou le déplacement, Chromium peut garder les tuiles de l'univers rastérisées
+// à l'échelle d'avant, agrandies (texte et traits flous, couture entre deux tuiles) ; seule une zone repeinte, le texte
+// en édition, redevient nette. Le geste fini, le SVG passe une image dans son propre calque puis en ressort : les tuiles
+// sont refaites à l'échelle courante. Rien pendant le geste, le feel de navigation ne change pas.
+const SHARPEN_DELAY = 180;  // ms sans nouveau mouvement
+let sharpenTimer = 0;
+function sharpen() {
+    clearTimeout(sharpenTimer);
+    sharpenTimer = setTimeout(() => {
+        svg.style.willChange = 'transform';
+        requestAnimationFrame(() => requestAnimationFrame(() => { svg.style.willChange = ''; }));
+    }, SHARPEN_DELAY);
 }
 
 //////////////////////////////// DISPATCHER ////////////////////////////////
