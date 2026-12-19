@@ -65,9 +65,8 @@ const SHORTCUTS_FR = [
         ['[Échap]', 'Fermer un panneau ; rafraîchir l\'affichage'],
         ['[?]', 'Ce guide'],
     ]],
-    ['Visite et Configs', [
+    ['Visite', [
         ['Visite : [←] [↑] [→] [↓] [Retour arrière] [Échap]', 'Prendre la flèche de cette direction, revenir, arrêter'],
-        ['[C]', 'Configs (2 nodes sélectionnés au moins) : la sélection rangée en texte net ; 1 Arbre, 2 Nuage, 3 Processus horizontal, 4 vertical, 5 Répulsion ; C ou Échap : retour'],
     ]],
 ];
 
@@ -76,7 +75,8 @@ const CARDS_FR = [
         + 'Amont (ses parents), Aval (ses enfants) ou Tout ce qui lui est relié.'],
     ['Visite', 'Bouton du dock : de grosses flèches entourent le node sélectionné, une par lien. Survole-en une : l\'aperçu en haut '
         + 'montre le node où elle mène ; clique : la caméra y glisse. Un clic sur un autre node en fait le centre.'],
-    ['Configs', 'Bouton du dock, avec deux nodes sélectionnés ou plus : Arbre, Nuage, Horizontal, Vertical, ou Répulsion (la physique les éclate puis les pose).'],
+    ['Disposition', 'Bouton de la barre du node, avec deux nodes sélectionnés ou plus : Arbre, Nuage, Ligne, Colonne, Grille ou Répulsion. '
+        + 'Le rangement est enregistré, chaque node compte pour sa vraie taille (image, document), un seul Ctrl+Z revient.'],
     ['Importer / Exporter', 'Bouton du dock : une carte (Markdown, OPML, FreeMind, XMind) se pose en arbre, un tableau (CSV, Excel, JSON) '
         + 'en nodes, un CSV exporté par Nodz redonne ses nodes et ses liens ; la sélection, la dimension ou les filtres repartent en CSV, '
         + 'Markdown, OPML, FreeMind ou PDF.'],
@@ -130,9 +130,8 @@ const SHORTCUTS_EN = [
         ['[Esc]', 'Close a panel; refresh the display'],
         ['[?]', 'This guide'],
     ]],
-    ['Tour and Configs', [
+    ['Tour', [
         ['Tour: [←] [↑] [→] [↓] [Backspace] [Esc]', 'Take the arrow in that direction, go back, stop'],
-        ['[C]', 'Configs (at least 2 selected nodes): the selection tidied as clean text; 1 Tree, 2 Cloud, 3 Horizontal process, 4 vertical, 5 Repulsion; C or Esc: back'],
     ]],
 ];
 
@@ -141,7 +140,8 @@ const CARDS_EN = [
         + 'Upstream (its parents), Downstream (its children) or Everything linked to it.'],
     ['Tour', 'Dock button: big arrows surround the selected node, one per link. Hover one: the preview at the top '
         + 'shows the node it leads to; click: the camera glides there. A click on another node makes it the center.'],
-    ['Configs', 'Dock button, with two or more selected nodes: Tree, Cloud, Horizontal, Vertical, or Repulsion (physics spreads them out, then settles them).'],
+    ['Layout', 'Node toolbar button, with two or more selected nodes: Tree, Cloud, Row, Column, Grid or Repulsion. '
+        + 'The arrangement is saved, each node counts at its real size (image, document), a single Ctrl+Z goes back.'],
     ['Import / Export', 'Dock button: a map (Markdown, OPML, FreeMind, XMind) lands as a tree, a table (CSV, Excel, JSON) '
         + 'as nodes, a CSV exported by Nodz restores its nodes and links; the selection, the dimension or the filters go out as CSV, '
         + 'Markdown, OPML, FreeMind or PDF.'],

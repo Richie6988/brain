@@ -1,4 +1,4 @@
-// Physique de la Répulsion (barre Configs) : les nodes se repoussent comme des charges (loi en 1/d², de Coulomb), leurs
+// Physique de la Répulsion (menu Disposition) : les nodes se repoussent comme des charges (loi en 1/d², de Coulomb), leurs
 // liens les retiennent comme des ressorts (Hooke), un léger rappel les ramène vers le centre de la zone, et
 // l'amortissement les pose. On les voit glisser, s'écarter, rebondir un peu puis se poser. Les autres nodes ne bougent
 // pas mais repoussent ; un node verrouillé ou tenu à la souris ne bouge pas non plus. Une fois posés, les nodes sont

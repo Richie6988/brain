@@ -1,4 +1,4 @@
-// Pont vers Nodz (/universe) : les modules (import, galerie, recherche, visite, rappels, salons, vue de côté, Configs)
+// Pont vers Nodz (/universe) : les modules (import, galerie, recherche, visite, rappels, salons, vue de côté, Disposition)
 // posent leurs nodes avec les fonctions de Nodz (createNode, checkExistingLinks, nodeSizing, save, load, les boutons
 // forme et verrou du node) et naviguent avec les gestes de l'utilisateur (crans de molette sur le SVG, dragUniverse)
 // joués avec un tempo de réalisateur.

@@ -14,6 +14,7 @@
 
 import { setStyle, show } from './frames.js';
 import { dragging as gesture } from './gesture.js';
+import { ICON_LAYOUT } from './disposition.js';
 import { t } from './i18n.js';
 
 const TYPE = 'type', TEXT = 'text', FILE = 'file', CANVAS = 'canvas';  // barres d'outils du node (node.tools, elementsCreation.js)
@@ -85,6 +86,7 @@ const TOOLS = {
         { icon: 'layer', title: t('nb.portal'), group: TYPE, index: 8, on: 'click' },
         { kind: 'menu', menu: 'branch', svg: ICON_BRANCH, title: t('nb.branch'), when: node => kin(node, 'down').length },  // une branche : des enfants
         { kind: 'menu', menu: 'pick', svg: ICON_PICK, title: t('nb.pick'), when: node => kin(node, 'all').length },  // rien de relié : rien à sélectionner
+        { kind: 'menu', menu: 'layout', svg: ICON_LAYOUT, title: t('nb.layout'), when: () => selectedNodes.length > 1 },  // ranger la sélection
     ],
     text: [
         { icon: 'bold', title: t('nb.bold'), group: TEXT, index: 0, on: 'mousedown' },
@@ -223,7 +225,7 @@ function createSizer() {
     })();
 }
 
-export function createNodebar({ onBranch }) {
+export function createNodebar({ onBranch, onLayout }) {
     createSizer();
     const bar = document.createElement('div');
     bar.id = 'gardien-nodebar';
@@ -341,16 +343,17 @@ export function createNodebar({ onBranch }) {
             b.addEventListener('click', () => { tool.run(node); key = ''; });
             return b;
         }
-        if (tool.kind === 'menu') {  // Branche et Sélection : un appui ouvre le menu, un second le referme
+        if (tool.kind === 'menu') {  // Branche, Sélection et Disposition : un appui ouvre le menu, un second le referme
             const b = Object.assign(document.createElement('button'), { type: 'button', title: tool.title, innerHTML: tool.svg });
             b.addEventListener('click', () => {
-                const branchMenu = document.getElementById('gardien-branch');
-                const open = tool.menu === 'branch' ? branchMenu?.hidden === false : !pickMenu.hidden;
-                pickMenu.hidden = true;
-                if (branchMenu) branchMenu.hidden = true;
+                const menus = { branch: document.getElementById('gardien-branch'), pick: pickMenu, layout: document.getElementById('gardien-layout') };
+                const open = menus[tool.menu]?.hidden === false;
+                Object.values(menus).forEach(menu => { if (menu) menu.hidden = true; });
                 if (open) return;
-                if (tool.menu === 'branch') onBranch(node, b.getBoundingClientRect());
-                else openPick(node, b.getBoundingClientRect());
+                const anchor = b.getBoundingClientRect();
+                if (tool.menu === 'branch') onBranch(node, anchor);
+                else if (tool.menu === 'layout') onLayout(anchor);
+                else openPick(node, anchor);
             });
             return b;
         }
@@ -387,7 +390,7 @@ export function createNodebar({ onBranch }) {
     }
 
     function render(node, modes) {
-        const next = `${node.id}|${modes}|${node.getAttribute('shape')}|${node.getAttribute('lock')}|${node.getAttribute('type')}|${node.getAttribute('links')}|${typeof dark !== 'undefined' && dark}`;
+        const next = `${node.id}|${modes}|${node.getAttribute('shape')}|${node.getAttribute('lock')}|${node.getAttribute('type')}|${node.getAttribute('links')}|${typeof dark !== 'undefined' && dark}|${selectedNodes.length > 1}`;
         if (next === key) return;
         key = next;
         bar.replaceChildren(...modes.flatMap((mode, i) => [

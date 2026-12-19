@@ -1,10 +1,9 @@
-// Les ajouts à Nodz (/universe) : barre d'outils du node, Configs, branches, filtres, import et export, salons,
+// Les ajouts à Nodz (/universe) : barre d'outils du node, Disposition, branches, filtres, import et export, salons,
 // rappels, recherche, visite, vue de côté, galerie de schémas, IDE des nodes de code, sons, thème, guide.
 
 import { createAdmin } from './admin.js';
 import { createBranches } from './branches.js';
 import { createBridge } from './bridge.js';
-import { createCompact } from './compact.js';
 import { createCorners } from './corners.js';
 import { createCutter } from './cutter.js';
 import { createDataset } from './dataset.js';
@@ -12,6 +11,7 @@ import { createDemos } from './demos.js';
 import { createExchange } from './exchange.js';
 import { createIde } from './ide.js';
 import { createDimensions } from './dimensions.js';
+import { createDisposition } from './disposition.js';
 import { createFilters } from './filters.js';
 import { createGrab } from './grab.js';
 import { createGuide } from './guide.js';
@@ -90,7 +90,7 @@ const signedIn = setInterval(() => {
 const branches = createBranches({ say });  // replier, ranger en arbre (menu Branche de la barre d'outils du node)
 const filters = createFilters();  // filtres de toutes les dimensions, au-dessus du dock
 const dimensions = createDimensions();  // recherche, épinglées et nombre de nodes dans la liste des dimensions
-createNodebar({ onBranch: (node, anchor) => branches.open(node, anchor) });  // barre d'outils du node, à la place des barres SVG de Nodz
+createNodebar({ onBranch: (node, anchor) => branches.open(node, anchor), onLayout: anchor => disposition.open(anchor) });  // barre d'outils du node, à la place des barres SVG de Nodz
 createGrab();  // zone de saisie du node allumée au survol
 createTextFit();  // le texte d'un node n'est jamais rogné : le node grandit juste assez
 createCorners();  // le nombre des indicateurs de coin sursaute quand il change
@@ -114,11 +114,6 @@ visitButton.addEventListener('click', () => {
     if (node) tour.start(node);
     else say(t('g.visitPick'));
 });
-// Configs : la sélection rangée en arbre, nuage ou processus, en texte net, ou écartée par Répulsion (C)
-createCompact({ bridge, say, onRepel: nodes => {
-    sfx.play('arrange');
-    physics.arrange(nodes)?.then(() => bridge.perform({ op: 'frame', refs: nodes.map(node => node.id) }));  // gros ensemble : cadré une fois posé
-} });
 const room = createRoom({ bridge, say });  // salons multijoueur : bouton Inviter, curseurs, gestes en direct
 createLikes();  // clic droit sur un node : un like, son éclat de cœurs et sa pastille
 const dataset = createDataset({ bridge, say, onDone: refs => bridge.perform({ op: 'frame', refs }) });  // import de cartes et de tableaux
@@ -136,6 +131,11 @@ window.createNewLayer = (...args) => {
     return nodzNewLayer(...args);
 };
 const physics = createPhysics({ timeline });
+// Disposition : la sélection rangée pour de bon en arbre, nuage, ligne, colonne, grille, ou écartée par Répulsion
+const disposition = createDisposition({ bridge, say, onRepel: nodes => {
+    sfx.play('arrange');
+    physics.arrange(nodes)?.then(() => bridge.perform({ op: 'frame', refs: nodes.map(node => node.id) }));  // gros ensemble : cadré une fois posé
+} });
 createCutter({ timeline });  // X maintenu ou Ciseaux : un trait tranche les liens qu'il traverse
 
 // Maj, Espace, Suppr, Tab, Ctrl+Z… sont des raccourcis de Nodz tant qu'on n'écrit pas. Écrire, c'est avoir le focus

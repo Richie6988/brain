@@ -68,3 +68,15 @@ export async function bulk(job) {
         if (!depth && pending.size) await flush();
     }
 }
+
+// Exécute job tout de suite ; ses enregistrements partent groupés, sans le mode silencieux de bulk() (focus et frappe
+// gardés) : Ctrl+Z et Ctrl+Y rejouent un geste de plusieurs nodes en une requête.
+export function group(job) {
+    depth += 1;
+    try {
+        return job();
+    } finally {
+        depth -= 1;
+        if (!depth && pending.size) flush();
+    }
+}

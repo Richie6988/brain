@@ -1,5 +1,18 @@
 # Changelog
 
+## Disposition
+
+**Configs devient Disposition**, un menu permanent de la barre du node, comme Branche : il apparaît dès que deux nodes
+au moins sont sélectionnés. Six rangements, chacun avec son icône et une ligne d'explication : Arbre, Nuage, Ligne,
+Colonne, Grille et Répulsion. Fini la vue compacte temporaire : le rangement est enregistré, les nodes glissent à leur
+place autour de l'endroit où ils étaient, la vue cadre le résultat, et un seul Ctrl+Z revient en arrière.
+Chaque node compte pour sa vraie taille (forme, image, document) : une grosse image ne chevauche plus ses voisins.
+Testé sur 13 nodes, dont une image 1600 x 900 : aucun chevauchement dans les cinq rangements.
+
+**Ctrl+Z / Ctrl+Y d'un geste sur beaucoup de nodes** : les enregistrements partent en une requête. Envoyés un par node,
+ils dépassaient la limite de 64 Ko des requêtes keepalive du navigateur. Les derniers échouaient (« Failed to fetch »)
+et les positions rétablies se perdaient au rechargement.
+
 ## Likes
 
 **Les commentaires des nodes sont retirés** (pastille, fil, citations @pseudo, relais du salon, API). La migration 0018

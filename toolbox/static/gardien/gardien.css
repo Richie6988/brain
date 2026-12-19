@@ -764,20 +764,28 @@ body.nz-light #gardien-room p, body.nz-light #gardien-room .gsal-link input, bod
    chaque node à l'écran), pastille +N pour déplier, menu Branche de la pastille d'un node. */
 .node-group.gardien-folded, .link.gardien-folded { display: none !important; }
 #gardien-folds { position: fixed; inset: 0; z-index: 25; pointer-events: none; }
-#gardien-folds[hidden], body.gardien-compact #gardien-folds { display: none; }
+#gardien-folds[hidden] { display: none; }
 #gardien-folds .gf-badge { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; pointer-events: auto; min-width: 26px; height: 20px; padding: 0 7px; cursor: pointer;
     font: 600 11px 'Cascadia Code', monospace; color: #050c17; background: #b89af2; border: 0; border-radius: 10px; box-shadow: 0 0 10px rgba(184, 154, 242, 0.6); }
 #gardien-folds .gf-badge:hover { background: #33FF99; }
 #gardien-folds .gf-badge[hidden] { display: none; }
-:is(#gardien-branch, #gardien-pick) { position: fixed; z-index: 46; display: grid; gap: 4px; min-width: 180px; padding: 8px; box-sizing: border-box;
+:is(#gardien-branch, #gardien-pick, #gardien-layout) { position: fixed; z-index: 46; display: grid; gap: 4px; min-width: 180px; padding: 8px; box-sizing: border-box;
     font: 12px 'Cascadia Code', monospace; color: #e2e8f0; background: rgba(5, 12, 23, 0.92); border: 1px solid rgba(104, 72, 166, 0.55);
     border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-:is(#gardien-branch, #gardien-pick)[hidden] { display: none; }
+:is(#gardien-branch, #gardien-pick, #gardien-layout)[hidden] { display: none; }
 #gardien-pick button:disabled { opacity: 0.4; cursor: default; }
-:is(#gardien-branch, #gardien-pick) button { text-align: left; padding: 6px 10px; font: inherit; color: inherit; background: transparent; border: 0; border-radius: 8px; cursor: pointer; }
-:is(#gardien-branch, #gardien-pick) button:hover:not(:disabled) { background: rgba(104, 72, 166, 0.45); }
+:is(#gardien-branch, #gardien-pick, #gardien-layout) button { text-align: left; padding: 6px 10px; font: inherit; color: inherit; background: transparent; border: 0; border-radius: 8px; cursor: pointer; }
+:is(#gardien-branch, #gardien-pick, #gardien-layout) button:hover:not(:disabled) { background: rgba(104, 72, 166, 0.45); }
 #gardien-branch small { margin: 4px 10px 0; color: #94a3b8; font-size: 10px; letter-spacing: 0.06em; }
-body.nz-light :is(#gardien-branch, #gardien-pick) { color: #440852; background: rgba(255, 255, 255, 0.96); }
+body.nz-light :is(#gardien-branch, #gardien-pick, #gardien-layout) { color: #440852; background: rgba(255, 255, 255, 0.96); }
+/* Disposition (disposition.js) : un rangement par ligne, son icône, son nom et ce qu'il fait. */
+#gardien-layout { width: 280px; }
+#gardien-layout header { margin: 2px 10px 4px; color: #94a3b8; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; }
+#gardien-layout button { display: grid; grid-template-columns: 22px 1fr; align-items: center; gap: 10px; }
+#gardien-layout svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#gardien-layout b { display: block; font-weight: 600; }
+#gardien-layout small { display: block; margin-top: 1px; color: #94a3b8; font-size: 10px; line-height: 1.35; }
+body.nz-light #gardien-layout :is(header, small) { color: #6b5a80; }
 
 /* Texte des nodes (textfit.js) : interligne à la mesure de chaque police (Nodz fixait la hauteur de ligne à la plus
    grande taille du texte : les lignes d'une grande police se chevauchaient) ; un mot n'est coupé que s'il ne tient
@@ -846,41 +854,6 @@ body.nz-light .selectionBox { stroke: #6848A6; }
     .gl-window.ga-window { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: 92vh; }
     .ga-body { padding-left: 14px; padding-right: 14px; }
 }
-/* Mode compact (compact.js) : formes effacées, seul le contenu reste, en texte net à la couleur du node. */
-#compactButton::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5'/%3E%3C/svg%3E") no-repeat center / 90%; }
-#compactButton[hidden] { display: none; }
-#compactButton.on { box-shadow: 0 0 0 2px #1E90FF, 0 0 14px rgba(30, 144, 255, 0.6); }
-body.gardien-compact .node-group :is(.hitbox, .squareShape, .selectednode) { stroke-opacity: 0 !important; fill-opacity: 0 !important; filter: none !important; }
-body.gardien-compact .node-group :is(.portal-door, .gf-badge) { display: none; }
-body.gardien-compact .node-group .node-text-input { font-size: var(--gc-font, 17px) !important; line-height: 1.35 !important; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9); }
-/* Le texte n'est plus tenu par le cercle effacé : sa largeur suit le contenu (15 em au plus), centré, mots entiers. */
-body.gardien-compact .node-group > foreignObject { overflow: visible; }
-body.gardien-compact .node-group .node-text-input { width: max-content !important; max-width: 15em; left: 50%; transform: translate(-50%, -50%);
-    word-break: normal; overflow-wrap: normal; overflow: visible; }
-body.gardien-compact .node-group .node-text-input::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%;
-    vertical-align: 1px; background: var(--node-color, #33FF99); box-shadow: 0 0 8px var(--node-color, #33FF99); }
-body.gardien-compact :is(#gardien-sizer, #gardien-nodebar) { display: none !important; }
-body.gardien-compact .link { stroke-opacity: 0.22; }
-/* Hors d'une sélection rangée : le reste de la carte s'efface. */
-body.gardien-compact .gc-out { opacity: 0.06; pointer-events: none; }
-/* Barre des rangements du compact, en haut au centre. */
-#gardien-compact-bar { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 31; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box;
-    display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 7px 8px 7px 14px; font: 12px 'Cascadia Code', monospace; color: #e2e8f0;
-    border-radius: 999px; border: 1px solid transparent;
-    background: linear-gradient(rgba(8, 13, 28, 0.94), rgba(8, 13, 28, 0.94)) padding-box, linear-gradient(135deg, #b89af2, #6848A6 45%, #1E90FF) border-box;
-    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: gardien-appear 0.18s ease-out; }
-#gardien-compact-bar[hidden] { display: none; }
-#gardien-compact-bar .gc-count { color: #94a3b8; margin-right: 4px; white-space: nowrap; }
-#gardien-compact-bar button { display: inline-flex; align-items: center; gap: 6px; font: inherit; color: #cbd5e1; background: rgba(148, 163, 184, 0.1);
-    border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 999px; padding: 5px 11px; cursor: pointer; white-space: nowrap; }
-#gardien-compact-bar button:hover { color: #fff; background: rgba(104, 72, 166, 0.45); }
-#gardien-compact-bar button.on { color: #fff; background: rgba(30, 144, 255, 0.28); border-color: #1E90FF; }
-#gardien-compact-bar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-#gardien-compact-bar .gc-quit { color: #fff; background: rgba(104, 72, 166, 0.55); border-color: #b89af2; }
-@media (max-width: 720px) { #gardien-compact-bar button span { display: none; } }
-body.nz-light #gardien-compact-bar { color: #440852; background: linear-gradient(rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.96)) padding-box,
-    linear-gradient(135deg, #b89af2, #6848A6 45%, #1E90FF) border-box; }
-body.nz-light #gardien-compact-bar button:not(.on, .gc-quit) { color: #440852; }
 
 /* Console d'administration (admin.js) : même fenêtre sombre que le guide, sans barre latérale (l'en-tête
    tombait dans la colonne de 220 px), tableaux sombres lisibles (texte clair sur fond blanc avant). */

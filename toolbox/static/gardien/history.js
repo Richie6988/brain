@@ -5,6 +5,8 @@
 // d'une même opération (coupe, Répulsion) forment une transaction, qu'un Ctrl+Z défait d'un coup.
 // Dans un texte en cours de frappe, Ctrl+Z reste celui du navigateur.
 
+import { group } from './bulk.js';
+
 const FIELDS = ['x', 'y', 'type', 'color', 'shape', 'ratio', 'layer', 'textcontent', 'imagecontent', 'canvascontent',
     'filename', 'file', 'lock', 'notification'];
 const IDLE = 300;      // ms sans nouvelle note : le geste est fini
@@ -115,13 +117,15 @@ export function createHistory({ onGesture = () => {} } = {}) {  // onGesture(gen
         const entries = forward ? transaction.entries : [...transaction.entries].reverse();
         replaying += 1;
         try {
-            entries.forEach(entry => {
+            // Les enregistrements partent groupés : un par node, d'un coup, dépassaient les 64 Ko que le navigateur
+            // accorde aux requêtes keepalive en vol, et les derniers se perdaient (Ctrl+Y d'un rangement de 13 nodes).
+            group(() => entries.forEach(entry => {
                 try {
                     reach(entry, forward ? entry.after : entry.before);
                 } catch (error) {
                     console.error('historique :', error);
                 }
-            });
+            }));
         } finally {
             replaying -= 1;
             settled = performance.now() + SETTLE;
