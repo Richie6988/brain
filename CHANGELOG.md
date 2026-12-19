@@ -1,5 +1,19 @@
 # Changelog
 
+## IDE dans le node
+
+**Le code s'édite dans son node**, sans fenêtre en plus. Un clic sur un node de code (ou IDE dans sa barre) en fait un
+éditeur : langage, Exécuter, Vider, Enregistrer en tête, le code dessous, la console en bas. L'éditeur colle au node
+pendant qu'on déplace ou zoome la carte, son texte à l'échelle du node ; le curseur se pose là où l'on a cliqué. Le node
+grandit avec le code et sa console. En HTML, la page rendue s'affiche sous le code pendant la frappe. Échap ou un clic
+à côté enregistre et referme ; un glissé déplace la carte sans fermer. La molette au-dessus de l'éditeur fait défiler un
+code long, sinon elle zoome la carte comme ailleurs. Si le node est trop petit à l'écran, la caméra le cadre d'abord.
+
+**Environnement Python de l'univers** : tous les nodes de code de l'univers partagent le même Python (une variable
+définie dans un node sert dans un autre), et les paquets importés s'installent seuls à la première exécution : ceux
+fournis par Pyodide (numpy, pandas, matplotlib, scikit-learn…), sinon depuis PyPI par micropip (paquets en pur
+Python). Le délai d'exécution repart à chaque message, une installation n'est plus prise pour une boucle infinie.
+
 ## Documents dans les nodes
 
 **PDF, Word, Excel et PowerPoint s'affichent dans le node**, dessinés par le navigateur. Le node prend la forme de sa

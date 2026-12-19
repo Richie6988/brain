@@ -421,8 +421,8 @@ body.nz-light #gardien-label { color: #6848A6; background: rgba(255, 255, 255, 0
 #gardien-cube.on .gc3 { animation: none; transform: rotateX(-22deg) rotateY(90deg); transition: transform 1.3s cubic-bezier(0.65, 0, 0.35, 1); }
 #gardien-cube.on .gc3 i { border-color: #1E90FF; box-shadow: inset 0 0 16px rgba(30, 144, 255, 0.7), 0 0 16px rgba(30, 144, 255, 0.6); }
 
-/* Nodes de code : bloc monospace aligné à gauche dans le node ; IDE (ide.js) en verre sombre, CodeMirror au thème de
-   Nodz, console sous l'éditeur. */
+/* Nodes de code : bloc monospace aligné à gauche dans le node ; l'IDE (ide.js) s'ouvre dans le node, CodeMirror au
+   thème de Nodz, console sous l'éditeur. */
 .node-group[type=code] .node-text-input { text-align: left; }
 .node-group[type=code] .node-text-input code {
     display: block; white-space: pre; overflow: hidden; font: 11px/1.4 'Cascadia Code', ui-monospace, monospace; color: #c4b5fd; tab-size: 4;
@@ -436,38 +436,39 @@ body.nz-light .node-group[type=code] .node-text-input code { color: #440852; }
 .node-group[type=code] .node-text-input iframe.code-output { width: 100%; height: 200px; box-sizing: border-box; padding: 0; border: 0; border-left: 2px solid #33FF99; background: #fff; }
 body.nz-light .node-group[type=code] .node-text-input pre.code-output { color: #440852; background: rgba(68, 8, 82, 0.06); }
 #gardien-nodebar .gn-action { width: auto; padding: 0 10px; border-radius: 999px; font-weight: 600; }
+/* L'éditeur posé sur le node (ide.js) : place, taille et corps du texte suivent le node à l'écran (en ligne), tout le
+   reste est en em pour garder les proportions du node à tous les zooms. */
 #gardien-ide {
-    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 45; width: min(960px, calc(100vw - 40px)); height: min(680px, calc(100vh - 80px));
-    display: grid; grid-template-rows: auto 1fr auto minmax(90px, 28%); font: 12px 'Cascadia Code', monospace; color: #e2e8f0;
-    background: linear-gradient(rgba(8, 13, 28, 0.97), rgba(8, 13, 28, 0.97)) padding-box, linear-gradient(135deg, #6848A6, #1E90FF) border-box;
-    border: 1px solid transparent; border-radius: 20px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6), 0 0 30px rgba(104, 72, 166, 0.35); overflow: hidden;
-    animation: gardien-appear 0.2s ease-out;
+    position: fixed; left: 0; top: 0; z-index: 30; box-sizing: border-box; transform-origin: 0 0;
+    display: grid; grid-template-rows: auto minmax(0, 1fr) auto; font-family: 'Cascadia Code', ui-monospace, monospace; color: #e2e8f0;
+    background: #070d1c; border-radius: 0.6em; box-shadow: 0 0 0 0.12em rgba(104, 72, 166, 0.9), 0 0 2.4em rgba(104, 72, 166, 0.45); overflow: hidden;
 }
 #gardien-ide[hidden] { display: none; }
-#gardien-ide header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid rgba(148, 163, 184, 0.15); }
-#gardien-ide header strong { flex: 1; color: #b89af2; letter-spacing: 0.04em; }
-#gardien-ide .gi-logo { padding: 2px 8px; border-radius: 8px; color: #fff; background: linear-gradient(135deg, #6848A6, #1E90FF); font-weight: 700; }
+#gardien-ide header { display: flex; align-items: center; gap: 0.5em; padding: 0.45em 0.6em; border-bottom: 1px solid rgba(148, 163, 184, 0.15); white-space: nowrap; overflow: hidden; }
 #gardien-ide select, #gardien-ide button {
-    font: inherit; color: #e2e8f0; background: rgba(148, 163, 184, 0.12); border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 999px; padding: 5px 12px; cursor: pointer;
+    font: inherit; font-size: 0.95em; line-height: 1.2; color: #e2e8f0; background: rgba(148, 163, 184, 0.12); border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 999px; padding: 0.25em 0.8em; cursor: pointer;
 }
 #gardien-ide button:hover:not(:disabled) { background: rgba(104, 72, 166, 0.5); }
 #gardien-ide button:disabled { opacity: 0.5; cursor: progress; }
-#gardien-ide .gi-run { color: #fff; background: linear-gradient(135deg, #6848A6, #1E90FF); border: 0; font-weight: 700; box-shadow: 0 0 14px rgba(104, 72, 166, 0.5); }
+#gardien-ide .gi-run { color: #fff; background: linear-gradient(135deg, #6848A6, #1E90FF); border-color: transparent; font-weight: 700; }
 #gardien-ide .gi-save { border-color: rgba(51, 255, 153, 0.5); }
-#gardien-ide .gi-main { display: grid; grid-template-columns: 1fr; min-height: 0; }
-#gardien-ide.html .gi-main { grid-template-columns: 1fr 1fr; }
-#gardien-ide .gi-preview { display: none; width: 100%; height: 100%; border: 0; border-left: 1px solid rgba(148, 163, 184, 0.15); background: #fff; }
-#gardien-ide.html .gi-preview { display: block; }
-#gardien-ide .gi-editor { min-height: 0; }
-#gardien-ide .gi-editor .CodeMirror { height: 100%; font: 13px/1.55 'Cascadia Code', ui-monospace, monospace; }
-#gardien-ide footer { display: flex; justify-content: space-between; padding: 6px 14px; color: #94a3b8; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
-    border-top: 1px solid rgba(148, 163, 184, 0.15); background: rgba(5, 12, 23, 0.6); }
-#gardien-ide .gi-status { text-transform: none; letter-spacing: 0; }
+#gardien-ide .gi-status { flex: 1; overflow: hidden; text-overflow: ellipsis; font-size: 0.9em; color: #94a3b8; }
 #gardien-ide .gi-status.ok { color: #33FF99; }
 #gardien-ide .gi-status.bad { color: #FF6B6B; }
-#gardien-ide .gi-console { margin: 0; padding: 10px 14px; overflow: auto; white-space: pre-wrap; background: #03070f; font: 12px/1.5 'Cascadia Code', ui-monospace, monospace; }
+#gardien-ide .gi-main { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; }
+#gardien-ide.html .gi-main { grid-template-rows: minmax(0, 1fr) 21em; }
+#gardien-ide .gi-preview { display: none; width: 100%; height: 100%; border: 0; border-top: 1px solid rgba(148, 163, 184, 0.15); background: #fff; }
+#gardien-ide.html .gi-preview { display: block; }
+#gardien-ide .gi-editor { min-height: 0; }
+#gardien-ide .gi-editor .CodeMirror { height: 100%; font: 1em/1.4 'Cascadia Code', ui-monospace, monospace; }
+#gardien-ide .gi-console { margin: 0; max-height: 14em; padding: 0.5em 0.7em; overflow: auto; white-space: pre-wrap; border-top: 1px solid rgba(148, 163, 184, 0.15);
+    background: #03070f; font: 1em/1.4 'Cascadia Code', ui-monospace, monospace; }
+#gardien-ide .gi-console:empty { display: none; }
 #gardien-ide .gi-console .err { color: #FF6B6B; }
 #gardien-ide .gi-console .info { color: #b89af2; }
+/* Le node en édition laisse la place à l'éditeur (son texte reste dessous, hors de la vue). */
+.node-group.gi-editing > foreignObject:first-child { visibility: hidden; }
 /* Thème CodeMirror « nodz » */
 .cm-s-nodz.CodeMirror { background: #070d1c; color: #e2e8f0; }
 .cm-s-nodz .CodeMirror-gutters { background: #050a16; border-right: 1px solid rgba(148, 163, 184, 0.12); }

@@ -1,10 +1,12 @@
-// IDE des nodes de code : une fenêtre CodeMirror (Python, JavaScript, Bash, HTML) au-dessus de l'univers, ouverte d'un
-// clic sur le node de code (ou par « IDE » dans sa barre) et refermée d'un clic en dehors ; le ▶ de la barre exécute le
-// code sans ouvrir l'IDE. Le code vit dans
-// le texte du node (<code data-lang>), donc il se sauvegarde, se recharge et se copie comme un texte ; l'enregistrer
-// étire le node en rectangle à sa taille. Le résultat de la dernière exécution s'affiche dans le node, sous le code
-// (sortie de la console, ou page rendue pour le HTML, dans une iframe isolée).
-// HTML : visionneuse à côté de l'éditeur, mise à jour pendant la frappe.
+// IDE des nodes de code, dans le node lui-même : un clic sur le node de code (ou « IDE » dans sa barre) en fait un
+// éditeur CodeMirror (Python, JavaScript, Bash, HTML), sans fenêtre. L'éditeur est posé exactement sur le rectangle du
+// node à l'écran et le suit (déplacement, zoom), son texte à l'échelle de la carte : CodeMirror place mal le curseur
+// dans un élément mis à l'échelle par CSS, d'où un éditeur à l'échelle de l'écran plutôt que dans le SVG. Le node
+// grandit avec le code ; sa console et la visionneuse HTML s'affichent dedans, sous le code. Un clic à côté (pas un
+// glissé : la carte se déplace sans fermer) ou Échap enregistre et referme ; le ▶ de la barre exécute sans ouvrir.
+// Le code vit dans le texte du node (<code data-lang>), donc il se sauvegarde, se recharge et se copie comme un texte.
+// Refermé, le node montre le code et le résultat de la dernière exécution (sortie de la console, ou page rendue pour le
+// HTML, dans une iframe isolée).
 // Exécution dans le navigateur : JavaScript dans une iframe isolée (sandbox, sans accès à la page), Python avec Pyodide
 // dans un Web Worker (copie locale dans static/vendor/pyodide si elle existe, sinon le CDN jsdelivr). Bash s'écrit
 // mais ne s'exécute pas.
@@ -13,6 +15,7 @@
 // non-code relié en aval d'un node de code est une sortie : il affiche le résultat de la chaîne et se recalcule seul
 // quand un code en amont est enregistré, exécuté ou relié.
 
+import { setStyle } from './frames.js';
 import { t } from './i18n.js';
 
 const CM = `${NODZ_BASE}/static/vendor/codemirror-5.65.18`;
@@ -20,6 +23,8 @@ const PYODIDE_CDN = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
 const LANGUAGES = [['python', 'Python'], ['javascript', 'JavaScript'], ['bash', 'Bash'], ['html', 'HTML']];
 const MODES = { python: 'python', javascript: 'javascript', bash: 'shell', html: 'htmlmixed' };
 const PREVIEW_DELAY = 400;  // ms de pause dans la frappe avant de rafraîchir la visionneuse HTML
+const FONT = 11;           // px de l'éditeur à l'échelle 1 : la taille du code affiché dans le node
+const CHAR = 7.4, LINE = 15.5, HEAD = 34, GUTTER = 64;  // mesures de l'éditeur dans l'univers (à l'échelle 1)
 const OUTPUT_LINES = 12;    // lignes de sortie montrées dans le node
 const BROWSER_TIMEOUT = 30_000;
 
@@ -69,7 +74,9 @@ console.log = (...a) => send('out', a); console.info = console.log; console.warn
     });
 }
 
-// Python : Pyodide dans un Worker gardé entre deux exécutions (son chargement prend quelques secondes).
+// Python : Pyodide dans un Worker gardé entre deux exécutions (son chargement prend quelques secondes). C'est
+// l'environnement de l'univers, son « .venv » par défaut : les nodes de code y partagent leurs variables, et les
+// paquets qu'ils importent s'y installent tout seuls (ceux de Pyodide, sinon depuis PyPI par micropip), une fois.
 let python = null;
 async function pyodideBase() {
     const local = `${location.origin}${NODZ_BASE}/static/vendor/pyodide/`;
@@ -83,9 +90,17 @@ async function runPython(code, print) {
         const base = await pyodideBase();
         const source = `importScripts('${base}pyodide.js');
 let py = null;
+const note = text => postMessage({ kind: 'info', text });
 onmessage = async ({ data }) => {
   try {
-    if (!py) { py = await loadPyodide({ indexURL: '${base}' }); postMessage({ kind: 'ready' }); }
+    if (!py) { py = await loadPyodide({ indexURL: '${base}' }); await py.loadPackage('micropip'); postMessage({ kind: 'ready' }); }
+    await py.loadPackagesFromImports(data.code, { messageCallback: text => /^Loaded /.test(text) && note(text) });
+    const missing = py.runPython('import importlib.util as u\\nfrom pyodide.code import find_imports\\n[m for m in {i.split(".")[0] for i in find_imports(CODE)} if u.find_spec(m) is None]',
+      { locals: py.toPy({ CODE: data.code }) }).toJs();
+    for (const name of missing) {
+      note('pip install ' + name);
+      await py.pyimport('micropip').install(name).catch(e => note(name + ' : ' + String(e.message || e).trim().split('\\n').at(-1)));
+    }
     py.setStdout({ batched: text => postMessage({ kind: 'out', text }) });
     py.setStderr({ batched: text => postMessage({ kind: 'err', text }) });
     const result = await py.runPythonAsync(data.code);
@@ -98,13 +113,19 @@ onmessage = async ({ data }) => {
     }
     const worker = python;
     return new Promise(resolve => {
-        const timer = setTimeout(() => {  // boucle infinie : le Worker est arrêté (le prochain en recharge un)
-            worker.terminate();
-            python = null;
-            print(`délai dépassé (${BROWSER_TIMEOUT / 1000} s)`, 'err');
-            resolve('délai');
-        }, BROWSER_TIMEOUT * 2);
+        let timer = 0;
+        const arm = () => {  // boucle infinie : le Worker est arrêté (le prochain en recharge un) ; chaque message relance le délai
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                worker.terminate();
+                python = null;
+                print(`délai dépassé (${BROWSER_TIMEOUT / 1000} s)`, 'err');
+                resolve('délai');
+            }, BROWSER_TIMEOUT * 2);
+        };
+        arm();
         worker.onmessage = ({ data }) => {
+            arm();
             if (data.kind === 'ready') return print('Python prêt.', 'info');
             if (data.kind === 'done' || data.kind === 'fail') {
                 clearTimeout(timer);
@@ -135,7 +156,7 @@ async function runCode(lang, code, print) {
     }
 }
 
-export function createIde({ say }) {
+export function createIde({ say, bridge }) {
     const h = (tag, props = {}, ...children) => {
         const el = Object.assign(document.createElement(tag), props);
         el.append(...children);
@@ -145,22 +166,22 @@ export function createIde({ say }) {
     const run = h('button', { type: 'button', className: 'gi-run', title: t('ide.runTitle') }, `▶ ${t('ide.run')}`);
     const clear = h('button', { type: 'button', title: t('ide.clearTitle') }, t('ide.clear'));
     const done = h('button', { type: 'button', className: 'gi-save', title: t('ide.saveTitle') }, t('sch.save'));
-    const title = h('strong');
     const host = h('div', { className: 'gi-editor' });
     const preview = h('iframe', { className: 'gi-preview', title: t('ide.preview') });
     preview.setAttribute('sandbox', 'allow-scripts');  // origine opaque : la page ne touche ni Nodz ni ses cookies
     const out = h('pre', { className: 'gi-console' });
     const status = h('span', { className: 'gi-status' });
     const box = h('section', { id: 'gardien-ide', hidden: true, role: 'dialog', ariaLabel: 'IDE' },
-        h('header', {}, h('span', { className: 'gi-logo' }, '</>'), title, language, run, clear, done),
-        h('div', { className: 'gi-main' }, host, preview), h('footer', {}, h('span', {}, 'Console'), status), out);
+        h('header', {}, language, run, clear, status, done), h('div', { className: 'gi-main' }, host, preview), out);
     document.body.append(box);
 
-    let editor = null, node = null, output = null, previewTimer = 0;
+    let editor = null, node = null, output = null, previewTimer = 0, growTimer = 0, refreshTimer = 0, scale = 0;
     const print = (text, kind = 'out') => {
         out.append(h('span', { className: kind }, `${text}`.replace(/\n?$/, '\n')));
         out.scrollTop = out.scrollHeight;
         if (output && kind !== 'info') output.push(`${text}`.replace(/\n$/, ''));
+        clearTimeout(growTimer);
+        growTimer = setTimeout(grow, 60);
     };
     const codeOf = target => target?.children[0]?.children[0]?.querySelector('code');
     const links = () => [...document.querySelectorAll('.link')];
@@ -178,28 +199,95 @@ export function createIde({ say }) {
         editor?.setOption('mode', MODES[language.value]);
         box.classList.toggle('html', html());
         if (html()) preview.srcdoc = editor?.getValue() || '';
+        grow();
     };
     // Le clic qui sélectionne un node déjà sélectionné met son texte en édition 300 ms plus tard (Nodz) : l'IDE garde la main.
     const guarded = new WeakSet();
 
-    async function open(target) {
-        node = target;
+    // Un node de code est un rectangle, comme un bloc de code (Nodz ne change de forme que par son bouton).
+    function rectangle(target) {
+        for (let i = 0; i < 3 && target.getAttribute('shape') !== 'square'; i++) {
+            const previous = [...selectedNodes];
+            previous.forEach(n => nodeUnselection(n));
+            nodeSelection(target);
+            target.tools.type.children[5].children[0].click();
+            nodeUnselection(target);
+            previous.forEach(n => nodeSelection(n));
+        }
+    }
+
+    // Pendant l'édition, le node prend la taille du code, de sa console et de sa visionneuse (enregistrée à la fermeture).
+    function grow() {
+        if (!node || !editor) return;
+        const lines = editor.getValue().split('\n');
+        const shown = out.textContent ? Math.min(12, out.textContent.trimEnd().split('\n').length) * LINE + 18 : 0;
+        const w = Math.min(900, Math.max(380, Math.max(...lines.map(l => l.length)) * CHAR + GUTTER));
+        const hgt = Math.min(1000, Math.max(180, HEAD + lines.length * LINE + 22 + shown + (html() ? 240 : 0)));
+        node.setAttribute('ratio', (w / hgt).toFixed(4));
+        nodeSizing(node, w, hgt);
+    }
+
+    // L'éditeur suit le rectangle du node à l'écran ; son texte suit l'échelle de la carte.
+    function follow() {
+        if (!node) return;
+        const shape = node.children[2];
+        if (!node.isConnected || node.style.display === 'none') return close();  // dimension quittée, ou node hors de la vue
+        const r = shape.getBoundingClientRect(), inset = 2 * scale;
+        setStyle(box, 'transform', `translate(${Math.round(r.left + inset)}px, ${Math.round(r.top + inset)}px)`);
+        setStyle(box, 'width', `${Math.max(0, Math.round(r.width - 2 * inset))}px`);
+        setStyle(box, 'height', `${Math.max(0, Math.round(r.height - 2 * inset))}px`);
+        const s = r.width / (parseFloat(shape.getAttribute('width')) || r.width);
+        if (Math.abs(s - scale) > 0.004) {
+            scale = s;
+            box.style.fontSize = `${(FONT * s).toFixed(2)}px`;
+            clearTimeout(refreshTimer);
+            refreshTimer = setTimeout(() => editor?.refresh(), 90);
+        }
+        requestAnimationFrame(follow);
+    }
+
+    // La caméra montre le node en entier, son code lisible. Rend vrai si elle a bougé.
+    async function frameNode() {
+        const shape = node.children[2], r = shape.getBoundingClientRect();
+        const w = parseFloat(shape.getAttribute('width')) || r.width, hgt = parseFloat(shape.getAttribute('height')) || r.height;
+        const s = r.width / w;
+        if (s >= 0.75 && r.left >= 8 && r.top >= 70 && r.right <= innerWidth - 8 && r.bottom <= innerHeight - 90) return false;
+        const zoom = Math.max(0.7, Math.min(1, (innerWidth - 120) / w, (innerHeight - 250) / hgt));
+        await bridge.perform({ op: 'focus', ref: node.id, zoom }).catch(() => {});
+        return true;
+    }
+
+    // `at` : le point cliqué sur le node, où se pose le curseur (sinon à la fin du code).
+    async function open(target, at) {
+        if (node === target) return editor?.focus();
+        if (node) close();
         await loadEditor();
+        node = target;
+        rectangle(node);
         const code = codeOf(node);
         language.value = code?.dataset.lang || 'python';
-        title.textContent = `Code · ${node.id}`;
-        box.hidden = false;
         if (!editor) {
             editor = window.CodeMirror(host, { theme: 'nodz', lineNumbers: true, indentUnit: 4, tabSize: 4, matchBrackets: true,
                 autoCloseBrackets: true, styleActiveLine: true, extraKeys: { 'Ctrl-Enter': execute_, 'Cmd-Enter': execute_, 'Ctrl-/': 'toggleComment', Esc: close } });
             editor.on('change', () => {
                 clearTimeout(previewTimer);
                 if (html()) previewTimer = setTimeout(() => { preview.srcdoc = editor.getValue(); }, PREVIEW_DELAY);
+                clearTimeout(growTimer);
+                growTimer = setTimeout(grow, 120);
             });
         }
         editor.setValue(code ? code.textContent : '');
+        out.replaceChildren();
+        status.textContent = '';
         showLanguage();
+        node.classList.add('gi-editing');
+        const moved = await frameNode();
+        if (node !== target) return;  // refermé pendant le cadrage
+        scale = 0;
+        box.hidden = false;
+        follow();
         editor.refresh();
+        editor.setCursor(at && !moved ? editor.coordsChar({ left: at[0], top: at[1] }, 'window') : { line: editor.lastLine() });
         editor.focus();
         const input = node.children[0].children[0];
         if (!guarded.has(input)) {
@@ -238,14 +326,7 @@ export function createIde({ say }) {
         const below = !kept ? 0 : kept.tagName === 'IFRAME' ? 210 : kept.textContent.split('\n').length * 15.5 + 14;
         const w = Math.min(640, Math.max(kept?.tagName === 'IFRAME' ? 340 : 180, Math.max(...lines.map(l => l.length)) * 7.4 + 24));
         const hgt = Math.min(720, Math.max(60, lines.length * 15.5 + 16 + below));
-        for (let i = 0; i < 3 && node.getAttribute('shape') !== 'square'; i++) {  // un rectangle, comme un bloc de code
-            const previous = [...selectedNodes];
-            previous.forEach(n => nodeUnselection(n));
-            nodeSelection(node);
-            node.tools.type.children[5].children[0].click();
-            nodeUnselection(node);
-            previous.forEach(n => nodeSelection(n));
-        }
+        rectangle(node);
         node.setAttribute('ratio', (w / hgt).toFixed(4));
         nodeSizing(node, w, hgt);
         save(node);
@@ -253,10 +334,13 @@ export function createIde({ say }) {
 
     function close() {
         const target = node;
-        if (editor) write(target, language.value, editor.getValue());
-        box.hidden = true;
+        if (!target) return;
         node = null;
-        if (target) refresh(target);
+        box.hidden = true;
+        target.classList.remove('gi-editing');
+        const source = editor.getValue();
+        write(target, language.value, source, html() ? rendered('html', source) : null);  // une page se montre telle qu'écrite
+        refresh(target);
     }
 
     // Bouton ▶ de la barre du node : le code du node (après sa chaîne en amont) tourne sans ouvrir l'IDE, son résultat
@@ -320,19 +404,36 @@ export function createIde({ say }) {
         status.textContent = `${result === 'ok' ? 'terminé' : result} en ${Math.round(performance.now() - started)} ms`;
         status.className = `gi-status ${result === 'ok' ? 'ok' : 'bad'}`;
         run.disabled = false;
+        if (!node) return;  // refermé pendant l'exécution : la fermeture a enregistré le code
         write(node, language.value, code, rendered(language.value, code, output));
         output = null;
+        grow();  // write a remis le node à la taille du code affiché : il reprend celle de l'éditeur
         refresh(node);
-        editor.focus();  // write resélectionne le node pour le mettre en rectangle : on rend la main à l'éditeur
+        editor.focus();
     }
 
     language.addEventListener('change', showLanguage);
     run.addEventListener('click', execute_);
-    clear.addEventListener('click', () => { out.replaceChildren(); status.textContent = ''; });
+    clear.addEventListener('click', () => { out.replaceChildren(); status.textContent = ''; grow(); });
     done.addEventListener('click', close);
     box.addEventListener('keydown', event => event.stopPropagation());  // la saisie ne déclenche pas les raccourcis de Nodz
-    // Un clic hors de la fenêtre l'enregistre et la ferme.
-    document.addEventListener('pointerdown', event => { if (!box.hidden && !box.contains(event.target)) close(); }, true);
+    // La molette sur l'éditeur fait défiler le code s'il dépasse, sinon elle zoome la carte comme ailleurs.
+    box.addEventListener('wheel', event => {
+        const scroller = editor?.getScrollerElement();
+        if (scroller?.contains(event.target) && scroller.scrollHeight > scroller.clientHeight + 1 && !event.ctrlKey) return;
+        event.preventDefault();
+        svg.dispatchEvent(new WheelEvent('wheel', { deltaX: event.deltaX, deltaY: event.deltaY, deltaMode: event.deltaMode,
+            clientX: event.clientX, clientY: event.clientY, ctrlKey: event.ctrlKey, shiftKey: event.shiftKey, bubbles: true, cancelable: true }));
+    }, { passive: false });
+    // Un clic hors du node (pas un glissé : la carte se déplace sans fermer) enregistre et referme l'éditeur.
+    let press = null;
+    document.addEventListener('pointerdown', event => {
+        press = node && !box.contains(event.target) && !event.target.closest?.('#gardien-nodebar') ? [event.clientX, event.clientY] : null;
+    }, true);
+    document.addEventListener('pointerup', event => {
+        if (press && Math.hypot(event.clientX - press[0], event.clientY - press[1]) < 5) close();
+        press = null;
+    }, true);
     // Un lien créé à la main depuis un node de code (pas au chargement : Nodz passe alors son id) : ses sorties se calculent.
     const nodzLink = window.createLink;
     window.createLink = function (a, b, id) {

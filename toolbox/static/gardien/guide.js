@@ -86,7 +86,9 @@ const CARDS_FR = [
         + 'Suivre cale ta caméra sur celle d\'un autre, l\'hôte peut exclure.'],
     ['Rappels', 'Bouton Rappel d\'un node : compte à rebours sur le node, notification '
         + 'à l\'échéance, et la cloche du dock les liste tous.'],
-    ['Code', 'Un node de type code s\'exécute ; reliés, les nodes de code forment une chaîne et un node de sortie se recalcule.'],
+    ['Code', 'Un clic sur un node de code l\'édite sur place, [Ctrl] + [Entrée] l\'exécute, Échap ou un clic à côté l\'enregistre. '
+        + 'Python a l\'environnement de l\'univers : ses paquets importés s\'installent seuls. Reliés, les nodes de code forment une chaîne '
+        + 'et un node de sortie se recalcule.'],
 ];
 
 const STEPS_EN = [
@@ -153,7 +155,9 @@ const CARDS_EN = [
         + 'Follow locks your camera on someone else\'s, the host can remove people.'],
     ['Reminders', 'A node\'s Reminder button: countdown on the node, notification '
         + 'when due, and the dock bell lists them all.'],
-    ['Code', 'A code node runs; linked together, code nodes form a chain and an output node recomputes.'],
+    ['Code', 'Click a code node to edit it in place, [Ctrl] + [Enter] runs it, Esc or a click beside it saves. '
+        + 'Python uses the universe\'s environment: imported packages install themselves. Linked together, code nodes form a chain '
+        + 'and an output node recomputes.'],
 ];
 
 const [STEPS, SHORTCUTS, CARDS] = lang() === 'en' ? [STEPS_EN, SHORTCUTS_EN, CARDS_EN] : [STEPS_FR, SHORTCUTS_FR, CARDS_FR];

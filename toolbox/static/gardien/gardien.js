@@ -121,7 +121,7 @@ createExchange({ dataset, filters, say });  // bouton Export du dock : tout l'im
 createSearch({ bridge });  // recherche du dock : toutes les dimensions, compteur x / y, résultat allumé
 createSchemas({ bridge });  // galerie de modèles : schémas faits de nodes et de liens
 const demos = createDemos({ bridge, guide, say });  // univers de démonstration : galerie et accueil
-const ide = createIde({ say });  // IDE des nodes de code, exécution dans le navigateur
+const ide = createIde({ say, bridge });  // IDE des nodes de code, exécution dans le navigateur
 createSide({ bridge, say, filters });  // vue de côté : X = numéro de dimension, Y = Y
 const timeline = createHistory({ onGesture: kind => sfx.play(kind) });  // Ctrl+Z / Ctrl+Y sur tout geste, du clavier ou de la souris
 // Ouvrir une dimension (portail, Entrée sur un node) : l'arpège du passage.
@@ -165,10 +165,10 @@ svg.addEventListener('pointerup', event => {
     const target = press;
     press = null;
     if (!target || Math.hypot(event.clientX - target.x, event.clientY - target.y) > 5 || performance.now() - target.at > 400) return;
-    clickNode(target.node, target.high);
+    clickNode(target.node, target.high, [event.clientX, event.clientY]);
 }, true);
 document.addEventListener('gardien-node-click', ({ detail }) => { if (Number(currentZoom) < ALTITUDE) clickNode(detail.node, true); });
-function clickNode(node, high) {
+function clickNode(node, high, at) {
     if (high) bridge.perform({ op: 'focus', ref: node.id, zoom: 1 }).catch(() => {});
-    else if (node.getAttribute('type') === 'code') ide.open(node).catch(error => say(t('g.ide', { error: error.message }), 'error'));
+    else if (node.getAttribute('type') === 'code') ide.open(node, at).catch(error => say(t('g.ide', { error: error.message }), 'error'));
 }
