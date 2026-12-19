@@ -242,10 +242,8 @@ function displayNode(node) {
     newNode.setAttribute('file', node.file);
     newNode.tools.file.children[2].children[0].textContent = node.file_name;        
     if (node.file_name !== '') {
-        const filePreview = previewOf(newNode);
-        const spinner = newNode.children[0].children[2].children[1];
         const fileContainer = newNode.children[0].children[2];
-        loadFile(id, node.file_name, spinner, filePreview, fileContainer);
+        loadFile(id, node.file_name, fileContainer.querySelector('.waitingspinner'), fileContainer);
     }    
     newNode.setAttribute('notification', node.notification);
     if(newNode.getAttribute('notification') !== '') {
@@ -399,7 +397,13 @@ function loadParams(param) {
     }  
 }
 
-function loadFile(nodeID, fileName, spinner, filePreview, fileContainer) {
+// Aperçu d'un document dans son node (gardien/documents.js) ; un fichier lu avant que le module soit prêt attend.
+function showDocument(nodeGroup, blob, name) {
+    if (window.gardienDocument) window.gardienDocument(nodeGroup, blob, name);
+    else (window.gardienDocuments ||= []).push([nodeGroup, blob, name]);
+}
+
+function loadFile(nodeID, fileName, spinner, fileContainer) {
     const csrfToken = getCookie('nodz_csrftoken');            
     fetch('/load-file/', {
         method: 'POST',
@@ -417,25 +421,17 @@ function loadFile(nodeID, fileName, spinner, filePreview, fileContainer) {
         if (fileName.endsWith('.stl')) {
             // STL file detected
             spinner.style.display = 'none';
-            filePreview.style.display = 'none';
-            var objectURL = window.URL.createObjectURL(blob);
-     
             setTimeout(function() {
                 openFile(blob, fileContainer);
             }, 100);
         } else {
-            // Create an object URL from the Blob
-            var objectURL = URL.createObjectURL(blob);
-            const srcWithParams = objectURL + '#view=FitH&toolbar=1&navpanes=0&statusbar=0';
-            filePreview.style.display = 'block';
             const match = nodeID.match(/\d+/);
             const number = match ? parseInt(match[0]) : null; 
             if (document.getElementById(`stlContainer-${number}`)) {
                 document.getElementById(`stlContainer-${number}`).parentNode.removeChild(document.getElementById(`stlContainer-${number}`));
             }                         
-            // Set the created PDF object as the src of the iframe
-            filePreview.src = srcWithParams;
             spinner.style.display = 'none'; 
+            showDocument(fileContainer.closest('.node-group'), blob, fileName);  // PDF, Word, Excel, PowerPoint : dessinés dans le node
         }  
     })
     .catch(error => {

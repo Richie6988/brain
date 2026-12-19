@@ -72,7 +72,7 @@ svg.addEventListener('wheel', function(event) {
          
     } else {        
         // Pinch zoom detected, or a mouse wheel notch
-        if(!isCtrlPressed && !preview){
+        if(!isCtrlPressed){
             if (event.isTrusted && !zoomAccepted(event)) return;
             if(!isZooming) {
                 areaWidth = window.innerWidth;

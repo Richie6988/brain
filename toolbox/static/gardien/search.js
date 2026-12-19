@@ -3,16 +3,19 @@
 // quand le résultat est ailleurs) ; le résultat courant s'allume et la caméra y voyage, dimension comprise.
 // Échap ou un champ vidé éteint la recherche.
 // Le mot cherché est surligné là où il est : dans le texte du node (surlignage CSS, rien n'est écrit dans le node),
-// sinon dans son document, où le lecteur PDF du navigateur reçoit #search= : il défile jusqu'à la première occurrence et
-// les surligne (lecteur de Firefox ; un lecteur qui ne connaît pas ce paramètre l'ignore).
+// sinon dans son document : le node montre la page qui le contient, ses occurrences surlignées (documents.js ; PDF,
+// Word, Excel, PowerPoint).
 
 import { api } from './api.js';
+import { documents } from './documents.js';
 import { t } from './i18n.js';
 
-const PDF_VIEW = '#view=FitH&toolbar=1&navpanes=0&statusbar=0';  // les réglages de l'aperçu de Nodz (elementsCreation.js)
+let marked = null;  // node dont le document porte des occurrences surlignées
 
 function mark(node, text) {
     CSS.highlights?.delete('gardien-search');
+    if (marked && marked !== node) documents.find(marked, '');
+    marked = node;
     if (!node || !text) return;
     const words = text.toLowerCase().split(/\s+/).filter(Boolean), ranges = [];
     const box = node.querySelector('[contenteditable]');
@@ -32,9 +35,7 @@ function mark(node, text) {
         if (window.Highlight) CSS.highlights.set('gardien-search', new Highlight(...ranges));
         return;
     }
-    const frame = node.preview;  // aperçu du document (previewOf, elementsCreation.js)
-    const wanted = frame?.src.startsWith('blob:') && `${frame.src.split('#')[0]}${PDF_VIEW}&search=${encodeURIComponent(text)}`;
-    if (wanted && frame.style.display === 'block' && frame.src !== wanted) frame.src = wanted;
+    documents.find(node, text);
 }
 
 export function createSearch({ bridge }) {

@@ -368,7 +368,7 @@ body.gardien-side-on :is(.node-group, .link, .triangle-container, #gardien-nodeb
     font: 12px 'Cascadia Code', monospace; color: #e2e8f0; text-align: center; overflow: hidden; }
 .gardien-side-layer .gs-file b { padding: 10px 8px 14px; border-radius: 4px 14px 4px 4px; background: linear-gradient(135deg, #6848A6, #1E90FF); color: #fff; font-size: 11px; letter-spacing: 0.06em; }
 .gardien-side-layer .gs-file span { max-width: 100%; overflow-wrap: anywhere; line-height: 1.3; }
-.gardien-side-layer .gs-doc { width: 100%; height: 100%; border: 0; border-radius: 6px; background: #fff; pointer-events: none; }
+.gardien-side-layer .gs-doc { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 6px; pointer-events: none; }
 body.nz-light .gardien-side-layer .gs-file { color: #440852; }
 /* filtres du haut appliqués aux répliques : l'opacité posée par l'animation cède */
 .gardien-side-layer .gs-out { opacity: 0.08 !important; pointer-events: none; }
@@ -899,3 +899,43 @@ body.nz-light .selectionBox { stroke: #6848A6; }
 .gw-window footer button { padding: 7px 16px; border-radius: 999px; border: 1px solid rgba(184, 154, 242, 0.45); color: #e2e8f0; background: rgba(255, 255, 255, 0.04); }
 .gw-window footer button:hover { border-color: #b89af2; color: #fff; }
 .gw-window footer .gw-guide { border: 0; color: #fff; background: linear-gradient(135deg, #6848A6, #1E90FF); }
+
+/* Documents des nodes (documents.js) : la page dans le node, blanche comme du papier, à la forme du node. */
+.gd-stage { position: fixed; left: -100000px; top: 0; height: 1400px; border: 0; visibility: hidden; pointer-events: none; }
+.gd-doc { position: relative; width: 100%; height: 100%; overflow: hidden; background: #fff; border-radius: 3px; pointer-events: none;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35); }
+.gd-doc > canvas, .gd-doc > iframe { display: block; width: 100%; height: 100%; border: 0; }
+.gd-count { position: absolute; right: 6px; bottom: 6px; padding: 2px 7px; border-radius: 9px; font: 600 10px 'Cascadia Code', monospace;
+    color: #fff; background: rgba(15, 23, 42, 0.72); }
+.gd-mark { position: absolute; background: rgba(255, 214, 0, 0.42); outline: 1px solid rgba(255, 170, 0, 0.9); border-radius: 2px; }
+.gd-card { display: grid; place-content: center; justify-items: center; gap: 8px; height: 100%; padding: 12px; box-sizing: border-box;
+    text-align: center; font: 12px 'Cascadia Code', monospace; color: #334155; background: linear-gradient(160deg, #f8fafc, #e2e8f0); }
+.gd-card b { padding: 6px 12px; border-radius: 6px; font-size: 18px; letter-spacing: 0.06em; color: #fff; background: #6848A6; }
+.gd-card span { max-width: 100%; overflow-wrap: anywhere; }
+.gd-card small { color: #64748b; font-size: 10px; }
+
+/* Vue en grand d'un document : par-dessus la carte, Échap ou un clic à côté la ferme. */
+#gardien-viewer { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(2, 6, 16, 0.72);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: gardien-appear 0.16s ease-out; }
+#gardien-viewer[hidden] { display: none; }
+#gardien-viewer .gv-panel { display: grid; grid-template-rows: auto 1fr; width: min(1200px, 94vw); height: 92vh; overflow: hidden;
+    border-radius: 14px; border: 1px solid rgba(104, 72, 166, 0.6); background: #0b1220; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6); }
+#gardien-viewer header { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px 8px 14px;
+    font: 12px 'Cascadia Code', monospace; color: #e2e8f0; border-bottom: 1px solid rgba(104, 72, 166, 0.45); }
+#gardien-viewer .gv-kind { padding: 3px 8px; border-radius: 5px; font-size: 11px; color: #fff; background: #6848A6; }
+#gardien-viewer .gv-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gardien-viewer .gv-tabs { display: flex; gap: 4px; overflow-x: auto; max-width: 45%; }
+#gardien-viewer .gv-tabs button, #gardien-viewer .gv-btn { flex: none; padding: 5px 10px; font: inherit; color: #cbd5e1; text-decoration: none; cursor: pointer;
+    background: rgba(148, 163, 184, 0.1); border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 8px; }
+#gardien-viewer .gv-tabs button.on { color: #fff; background: rgba(30, 144, 255, 0.28); border-color: #1E90FF; }
+#gardien-viewer :is(.gv-tabs button, .gv-btn):hover { color: #fff; background: rgba(104, 72, 166, 0.45); }
+#gardien-viewer .gv-btn[hidden] { display: none; }
+#gardien-viewer .gv-close { width: 32px; padding: 3px 0; font-size: 18px; line-height: 1; }
+#gardien-viewer .gv-body { position: relative; min-height: 0; overflow: auto; background: #525659; }
+#gardien-viewer .gv-frame { display: block; width: 100%; height: 100%; border: 0; }
+#gardien-viewer .gv-pages { display: grid; justify-items: center; gap: 16px; padding: 24px 0; }
+#gardien-viewer .gv-pages canvas { background: #fff; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45); }
+body.nz-light #gardien-viewer .gv-panel { background: #fff; }
+body.nz-light #gardien-viewer header { color: #440852; }
+body.nz-light #gardien-viewer :is(.gv-tabs button:not(.on), .gv-btn) { color: #440852; }
+@media (prefers-reduced-motion: reduce) { #gardien-viewer { animation: none; } }

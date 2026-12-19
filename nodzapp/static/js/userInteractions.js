@@ -464,9 +464,11 @@ function nodeSizing(nodeGroup,w,h) {
         unsettled.set(nodeGroup, [w, h]);
     }
     // Rectangle étiré (attribut ratio = largeur / hauteur) : à surface égale, ses proportions sont gardées quel que
-    // soit l'appel, et sa hauteur n'est plus seulement celle du texte.
+    // soit l'appel, et sa hauteur n'est plus seulement celle du texte. Un document prend la forme de sa page (quelle que
+    // soit la forme du node).
     const ratio = parseFloat(nodeGroup.getAttribute('ratio')) || 0;
-    const stretched = ratio > 0 && nodeGroup.getAttribute('shape') === 'square' && ['text', 'code'].includes(nodeGroup.getAttribute('type'));
+    const paged = ratio > 0 && nodeGroup.getAttribute('type') === 'file';
+    const stretched = paged || (ratio > 0 && nodeGroup.getAttribute('shape') === 'square' && ['text', 'code'].includes(nodeGroup.getAttribute('type')));
     if (stretched) {
         const area = w * h;
         w = Math.sqrt(area * ratio);
@@ -530,6 +532,10 @@ function nodeSizing(nodeGroup,w,h) {
         square.setAttribute('width', w + 30); 
         square.setAttribute('height', Math.max(textHeight, stretched ? h : 0) + 30);
         reduction_factor = 2*hitboxRadius - w - 30; 
+    } else if (paged) {
+        square.setAttribute('width', w); 
+        square.setAttribute('height', h);
+        reduction_factor = 2*hitboxRadius - w; 
     } else {
         square.setAttribute('width', 2 * hitboxRadius); 
         square.setAttribute('height', 2 * hitboxRadius);
@@ -608,13 +614,11 @@ function nodeSizing(nodeGroup,w,h) {
     let fileButton1fo = nodeGroup.tools.file.children[0];
     let fileButton2fo = nodeGroup.tools.file.children[1];
     let fileButton3fo = nodeGroup.tools.file.children[2];
-    let filePreview = previewOf(nodeGroup, false);  // sans fichier, l'aperçu reste hors du DOM
-    let fileTypeImg = nodeGroup.children[0].children[2].children[filePreview.parentNode ? 2 : 1];
 
     fileButton3fo.style.width = w;  
     truncateMiddleText(nodeGroup.getAttribute('filename'),fileButton3fo.children[0], w/11);
 
-    if(filePreview.src === '' && (typeof fileTypeImg === "undefined" || fileTypeImg.src === '')){
+    if(['', null, 'null'].includes(nodeGroup.getAttribute('filename'))){
         fileButton1fo.setAttribute('x', centerX - 11); 
         fileButton1fo.setAttribute('y', centerY - 11);
         fileButton1fo.style.width ='22px';

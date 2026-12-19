@@ -74,7 +74,6 @@ let isTyping = false;
 let isSizing = false;
 let overlay = false;
 let internalLink = false;
-let preview = false;
 let loadimage = false;
 let cancelList = [];
 let cancelIndex = 0;
@@ -84,23 +83,6 @@ let color = "#33FF99";
 semanticsearch.blur();
 
 //////////////////// NODE CREATION ////////////////////
-
-// Aperçu de fichier d'un node : son iframe n'entre dans le DOM qu'au premier fichier. Une iframe branchée est un document
-// qui suit le cycle de rendu à chaque image, même masquée : 1000 nodes en portaient 1000, un tiers de chaque image de
-// déplacement. Une fois insérée, elle reprend sa place d'origine (premier enfant du conteneur de fichier, avant le
-// chargeur et l'icône du fichier). insert = false : la lire sans l'insérer.
-function previewOf(nodeGroup, insert = true) {
-    const container = nodeGroup.children[0].children[2];
-    let frame = nodeGroup.preview || container.querySelector(':scope > iframe.filepreview');
-    if (!frame) {  // copie d'un node sans aperçu inséré
-        frame = document.createElement('iframe');
-        frame.className = 'filepreview';
-        frame.style.display = 'none';
-    }
-    nodeGroup.preview = frame;
-    if (insert && frame.parentNode !== container) container.prepend(frame);
-    return frame;
-}
 
 // Porte d'un portail : son anneau (gardien/portal.js, un SVG animé et son dégradé) n'est dessiné qu'au premier
 // affichage, au lieu d'être posé caché dans chaque node.
@@ -689,13 +671,6 @@ function createNode(x,y,id) {
     fileContainer.id = `filecontainer-${count}`;
     fileContainer.className = 'filecontainer';
     
-    // Create iframe
-    var filePreview = document.createElement('iframe');
-    filePreview.id = `filePreview-${count}`;
-    filePreview.className = 'filepreview';
-    filePreview.style.display = 'none';
-    nodeGroup.preview = filePreview;  // inséré par previewOf au premier fichier
- 
     // Create spinner
     var spinner = document.createElement('div');
     spinner.className = 'waitingspinner';
@@ -1599,7 +1574,6 @@ function createNode(x,y,id) {
 
     fileButton1input.addEventListener('change', function() {    
         const file = fileButton1input.files[0];
-        previewOf(nodeGroup);
         const fileSize = (file.size / (1024 * 1024)).toFixed(2); // Size in MB
         console.log("File size: " + fileSize + " MB");               
         if (file) {
@@ -1641,41 +1615,21 @@ function createNode(x,y,id) {
                     // Remove the container element
                     container.parentNode.removeChild(container);
                 }
-                return response.blob(); // Clone the response and get response body as Blob
-            }).then(blob => {
+            }).then(() => {
                 if (name.endsWith('.stl')) {
                     // Do something specific for .stl files
                     console.log('STL file detected');
                     spinner.style.display = 'none';
-                    filePreview.style.display = 'none';
+                    showDocument(nodeGroup, file, name);  // l'aperçu d'un document précédent s'efface
                     setTimeout(function() {
                         openFile(file, fileContainer);
                     }, 100);
                     nodeSizing(nodeGroup,200,200);
-                }  else if (name.endsWith('.pdf')){
-                    // Create an object URL from the Blob
-                    var objectURL = URL.createObjectURL(blob);
-                    const srcWithParams = objectURL + '#view=FitH&toolbar=1&navpanes=0&statusbar=0';
-                    filePreview.style.display = 'block';                    
-                    // Set the created PDF object as the src of the iframe
-                    filePreview.src = srcWithParams;
+                } else {
                     spinner.style.display = 'none';
                     nodeGroup.setAttribute('file',nodeGroup.getAttribute('id'));
-                    nodeSizing(nodeGroup,200,200);
-                }  else  {
-                    var fileTypeImg = document.createElement('img');
-                    fileTypeImg.id = `fileTypeImg-${count}`;
-                    fileTypeImg.className = 'filetypeimg';  
-                    fileTypeImg.style.display = 'none'; 
-                    fileContainer.appendChild(fileTypeImg);
-                    var objectURL = URL.createObjectURL(blob);
-                    filePreview.style.display = 'none';
-                    fileTypeImg.style.display = 'block';        
-                    fileTypeImg.src = objectURL; 
-                    spinner.style.display = 'none';
-                    nodeGroup.setAttribute('file',nodeGroup.getAttribute('id'));
-                    nodeSizing(nodeGroup,125,125);
-                }                  
+                    showDocument(nodeGroup, file, name);  // PDF, Word, Excel, PowerPoint : dessinés dans le node (gardien/documents.js)
+                }
                 
                 save(nodeGroup); 
                 // nodeSelection(nodeGroup);    
@@ -1692,7 +1646,7 @@ function createNode(x,y,id) {
 
     fileButton1div.addEventListener('mouseover', function() {
         svg.style.cursor = 'pointer';
-        createTooltip (fileButton1img.id,'Upload file \n preview pdf/doc/ppt/stl');  
+        createTooltip (fileButton1img.id,'Upload file \n preview pdf/docx/xlsx/pptx/stl');  
     });
 
     fileButton1div.addEventListener('mousedown', function() {
@@ -1779,7 +1733,7 @@ function createNode(x,y,id) {
                 let radius = parseFloat(node.children[1].getAttribute('r'));
                 if (((x + radius) < (mouseoverX + mouseoverRadius)) && ((x - radius) > (mouseoverX - mouseoverRadius)) 
                 && ((y + radius) < (mouseoverY + mouseoverRadius)) && ((y - radius) > (mouseoverY - mouseoverRadius))) {
-                    if (radius < maxRadius && !preview) {
+                    if (radius < maxRadius) {
                         maxRadius = radius;
                         universe.insertBefore(node, null);
                     }
@@ -1799,56 +1753,8 @@ function createNode(x,y,id) {
         }           
     });
    
-    foreignObject.addEventListener('click', function() {
-        if (nodeGroup.getAttribute('type') === 'file' && filePreview.style.display === 'block' && filePreview.src !== '' && hitbox.style.fill === 'none' && !preview) {
-            if (currentZoom > 0.5) {
-                var wheelEvent = new WheelEvent('wheel', {
-                    clientX: centerX,
-                    clientY: centerY,
-                    deltaX: 0, 
-                    deltaY: 1,             
-                });    
-                while (currentZoom >= 0.5) {
-                    zoom(wheelEvent)
-                }
-            } else {
-                var wheelEvent = new WheelEvent('wheel', {
-                    clientX: centerX,
-                    clientY: centerY,
-                    deltaX: 0, 
-                    deltaY: -1,             
-                });    
-                while (currentZoom <= 0.5) {
-                    zoom(wheelEvent)
-                }
-            }
-            focusNode(nodeGroup);
-            const screenSize = 4*window.innerHeight;
-            nodeSizing(nodeGroup,screenSize,screenSize);
-            filePreview.style.pointerEvents = 'auto';                  
-            universe.insertBefore(nodeGroup, null); 
-            setTimeout(() => {preview = true;}, 1000);  
-        }                 
-    });
-
     nodeGroup.addEventListener('mouseout', function(event) {
         deleteTooltip(); 
-        if(nodeGroup.getAttribute('type') === 'file' && preview && filePreview.src !== ''){
-            preview = false;
-            filePreview.style.pointerEvents = 'none';
-            nodeSizing(nodeGroup,200,200);
-            var wheelEvent = new WheelEvent('wheel', {
-                clientX: centerX,
-                clientY: centerY,
-                deltaX: 0, 
-                deltaY: -1,             
-            });             
-            
-            while (currentZoom <= 0.7) {
-                zoom(wheelEvent)
-            }     
-            focusNode(nodeGroup);    
-        }  
     });
 
           

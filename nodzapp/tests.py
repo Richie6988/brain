@@ -1,7 +1,10 @@
+import json
 import os
+import tempfile
 from io import StringIO
 from unittest import mock
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 
@@ -144,3 +147,33 @@ class AutoLoginTests(TestCase):
     def test_off_by_default(self):
         self.assertContains(self.client.get('/universe'), 'data-auto=""')
         self.assertFalse(self.logged())
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class FileTests(TestCase):
+    # Le navigateur dessine l'aperçu (gardien/documents.js) : le serveur rend le fichier d'origine, sans conversion.
+    def setUp(self):
+        self.client.force_login(NodzUser.objects.create_user(email='f@nodz.local', password='x'))
+
+    def upload(self, name, body):
+        with mock.patch('nodzapp.views.threading.Thread') as thread:  # le texte pour la recherche est lu à part
+            response = self.client.post('/upload-file/', {'file': SimpleUploadedFile(name, body), 'fileName': name, 'nodeID': 7, 'layer': 1})
+        thread.assert_called_once()
+        return response
+
+    def load(self, name):
+        return self.client.post('/load-file/', json.dumps({'nodeID': 7, 'fileName': name}), content_type='application/json')
+
+    def test_office_file_comes_back_as_sent(self):
+        body = b'PK\x03\x04 classeur'
+        self.assertEqual(b''.join(self.upload('ventes.xlsx', body).streaming_content), body)
+        response = self.load('ventes.xlsx')  # avant : 500 (aperçu jamais enregistré pour un classeur)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(b''.join(response.streaming_content), body)
+
+    def test_pdf_keeps_its_type(self):
+        self.upload('rapport.pdf', b'%PDF-1.4 rapport')
+        self.assertEqual(self.load('rapport.pdf')['Content-Type'], 'application/pdf')
+
+    def test_unknown_file_is_404(self):
+        self.assertEqual(self.load('absent.docx').status_code, 404)

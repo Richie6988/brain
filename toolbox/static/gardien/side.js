@@ -14,6 +14,7 @@
 // portails vers ses anciens voisins, dessinés en arcs ; la dimension ouverte est relue en sortant.
 
 import { api } from './api.js';
+import { documents } from './documents.js';
 import { t } from './i18n.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -24,7 +25,7 @@ const RICH = 1500;       // au-delà, contenu en version légère (étiquette SV
 const NEAR = 500;         // nodes des autres dimensions montrés autour du pointeur
 const DETAIL = 40;        // les plus proches d'entre eux, en détail (texte mis en forme, image, document)
 const DOCS = 12;         // aperçus de documents lus dans les autres dimensions
-const PREVIEWED = /\.(pdf|docx?|pptx?)$/i;  // documents dont le serveur garde un aperçu PDF
+const PREVIEWED = /\.pdf$/i;  // documents dont la première page se dessine en image (documents.js)
 export const KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Shift', 'Control', 'Alt', 'Meta']);
 const ease = t => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const make = (tag, attrs = {}) => {
@@ -244,13 +245,11 @@ export function createSide({ bridge, say, filters }) {
         c.label.textContent = `${c.layer} · ${c.name} · ${c.count} node${c.count > 1 ? 's' : ''}`;
     }
 
-    // L'aperçu d'un document dans sa réplique, comme dans le node : la page du PDF, sans barre ni clic (la molette
-    // et le glissé restent à la vue).
+    // L'aperçu d'un document dans sa réplique, comme dans le node : l'image de sa page (documents.js).
     function preview(n, src) {
         const r = n.r * 0.72;
         const fo = make('foreignObject', { x: -r, y: -r, width: 2 * r, height: 2 * r });
-        fo.append(Object.assign(document.createElement('iframe'), { className: 'gs-doc', title: n.file, tabIndex: -1,
-            src: `${src.split('#')[0]}#view=FitH&toolbar=0&navpanes=0&statusbar=0` }));
+        fo.append(Object.assign(document.createElement('img'), { className: 'gs-doc', alt: n.file, src }));
         n.doc.replaceWith(fo);
         n.doc = fo;
     }
@@ -262,11 +261,9 @@ export function createSide({ bridge, say, filters }) {
             fetch('/load-file/', { method: 'POST', headers: { 'X-CSRFToken': getCookie('nodz_csrftoken') },
                 body: JSON.stringify({ nodeID: parseInt(n.id.match(/\d+/)[0], 10), fileName: n.file }) })
                 .then(response => (response.ok ? response.blob() : null))
-                .then(blob => {
-                    if (!blob || scene !== current) return;
-                    const url = URL.createObjectURL(blob);
-                    current.urls.push(url);
-                    preview(n, url);
+                .then(blob => blob && documents.thumbnail(blob))
+                .then(picture => {
+                    if (picture && scene === current) preview(n, picture);
                 })
                 .catch(() => {});  // la carte reste
         });
@@ -286,7 +283,7 @@ export function createSide({ bridge, say, filters }) {
                 color: g.getAttribute('color'), shape: g.getAttribute('shape'), html: g.children[0].children[0].innerHTML,
                 plain: g.children[0].children[0].innerText, image: image && image !== 'null' ? image : '',
                 file: type === 'file' && g.getAttribute('filename') !== 'null' ? g.getAttribute('filename') : '',
-                preview: type === 'file' && g.querySelector('iframe.filepreview')?.style.display === 'block' ? g.querySelector('iframe.filepreview').src : '' };
+                preview: type === 'file' ? documents.picture(g) : '' };
         });
         const seen = new Set(live.map(n => n.id));
         const nodes = [...live, ...stored.filter(n => n.layer !== current && !seen.has(n.id))
@@ -345,7 +342,7 @@ export function createSide({ bridge, say, filters }) {
             return column;
         });
         const xs = nodes.map(n => n.fx).concat(columns.map(c => c.x));
-        scene = { nodes, links, portals, columns, group, nodeLayer, linkLayer, portalLayer, byId, current, pivot: center.x, urls: [], near: new Set(), at: null,
+        scene = { nodes, links, portals, columns, group, nodeLayer, linkLayer, portalLayer, byId, current, pivot: center.x, near: new Set(), at: null,
             far: nodes.filter(n => !n.here && !n.gate),
             bounds: { x0: Math.min(...xs) - 200, x1: Math.max(...xs) + 200, y0: bottom, y1: top } };
         wire();
@@ -449,7 +446,6 @@ export function createSide({ bridge, say, filters }) {
     }
 
     function teardown() {
-        scene?.urls.forEach(url => URL.revokeObjectURL(url));
         scene?.group.remove();
         scene = null;
         document.body.classList.remove('gardien-side-on');

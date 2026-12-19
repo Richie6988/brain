@@ -920,130 +920,58 @@ def calculate_matching_score(node, criteria):
 ############################## FILE HANDLING ##############################
 
 from django.conf import settings
+import mimetypes
 import os
-
-############################## UPLOAD
 import threading
 
+from django.db import connection
+
+from graph.extract import extract_text
+
+
+def file_response(node):
+    """Le fichier d'origine du node. Son aperçu (PDF, Word, Excel, PowerPoint) est dessiné par le navigateur
+    (gardien/documents.js) : plus de conversion côté serveur."""
+    content_type = mimetypes.guess_type(node.file_name or '')[0] or 'application/octet-stream'
+    return FileResponse(node.file.open('rb'), content_type=content_type)
+
+
+def index_file_text(pk):
+    """Texte du document pour la recherche, lu à part : un gros PDF ne retarde pas l'envoi."""
+    try:
+        node = Node.objects.filter(pk=pk).only('file').first()
+        if node and node.file:
+            Node.objects.filter(pk=pk).update(file_text_content=extract_text(node.file.path))
+    finally:
+        connection.close()
+
+############################## UPLOAD
+
 def upload_file(request):
-
-    if request.method == 'POST' and request.FILES.get('file'):    
+    if request.method == 'POST' and request.FILES.get('file'):
         user = request.user
-        nodeID = request.POST.get('nodeID')
-        fileName = request.POST.get('fileName')
-        layer = request.POST.get('layer')
-        uploaded_file = request.FILES['file']
-        filetype = get_file_type_from_extension(uploaded_file.name)
-        # node = Node.objects.get_or_create(user=user, node_id=nodeID)[0]
-        layer_instance, _ = Layer.objects.get_or_create(user=user, layer_id=layer)
-        node, created = Node.objects.get_or_create(
-            user=user, 
-            node_id=nodeID,
-            defaults={'layer': layer_instance}  # Ensure a default layer is provided
-        )
-        node.file = uploaded_file  # Update the file field of the Node object
-        node.file_name = fileName
+        layer_instance, _ = Layer.objects.get_or_create(user=user, layer_id=request.POST.get('layer'))
+        node, _ = Node.objects.get_or_create(user=user, node_id=request.POST.get('nodeID'), defaults={'layer': layer_instance})
+        node.file = request.FILES['file']
+        node.file_name = request.POST.get('fileName')
         node.type = 'file'
-        node.save()  
-    
-        if filetype == 'PDF Document':
-            pdf_filepath = node.file.path 
-            # Start background thread
-            thread = threading.Thread(target = extract_text_from_pdf,args=(node.file.path,user,nodeID))
-            thread.start()           
-                            
-        elif filetype == 'Word Document':
-
-            text_content = extract_text_from_docx(node.file.path)
-            directory = os.path.dirname(node.file.path)
-            # Generate the output PDF file path
-            pdf_file_name = os.path.splitext(os.path.basename(node.file.path))[0] + ".pdf"
-            pdf_filepath = os.path.join(directory, pdf_file_name)
-            convert_docx_to_pdf(node.file.path, pdf_filepath)
-
-        elif filetype == 'Excel Spreadsheet':
-
-            text_content = extract_text_from_excel(node.file.path)
-            directory = os.path.dirname(node.file.path)
-      
-            logo_path = os.path.join(settings.BASE_DIR, 'nodzapp', 'static', 'img', 'excel.svg')
-            return FileResponse(open(logo_path, "rb"), content_type="image/svg+xml")
-                   
-        
-           
-        elif filetype == 'PowerPoint Presentation':
-
-            text_content = extract_text_from_pptx(node.file.path)
-            directory = os.path.dirname(node.file.path)
-            # Generate the output PDF file path
-            pdf_file_name = os.path.splitext(os.path.basename(node.file.path))[0] + ".pdf"
-            pdf_filepath = os.path.join(directory, pdf_file_name)
-            convert_pptx_to_pdf(node.file.path, pdf_filepath)
-
-        # elif filetype == 'JPEG Image' or filetype == 'PNG Image':
-        #     directory = os.path.dirname(node.file.path)
-
-        #     file_path = os.path.join(directory, fileName)
-        #     print(f"Attempting to open file: {file_path}")
-
-        #     return FileResponse(open(file_path, "rb"), content_type="image/svg+xml")
-            
-        elif filetype == 'STL Model':       
-
-            text_content = '3D STL' + fileName
-            directory = os.path.dirname(node.file.path)
-            f = open(node.file.path, 'rb')
-            node.preview = node.file.path
-            node.file_text_content = text_content
-            node.save()    
-            return FileResponse(f, content_type='application/stl')           
-
-        else:
-            
-            logo_path = os.path.join(settings.BASE_DIR, 'nodzapp', 'static', 'img', 'file.svg')
-            return FileResponse(open(logo_path, "rb"), content_type="image/svg+xml")     
-        
-
-        node.preview = pdf_filepath
-        # node.file_text_content = text_content
-        node.save()    
- 
-        try:
-            f = open(pdf_filepath, 'rb')
-            return FileResponse(f, content_type='application/pdf') 
-        
-        
-        except FileNotFoundError:
-            return HttpResponse("PDF not found", status=404)
-
+        node.save()
+        threading.Thread(target=index_file_text, args=(node.pk,), daemon=True).start()
+        return file_response(node)
     return HttpResponse("No file uploaded.")
-
 
 ############################## LOAD FILE
 
 def load_file(request):
     if request.method == 'POST':
-        json_data = json.loads(request.body)
-        if 'nodeID' in json_data:
-            user = request.user
-            nodeID = json_data.get('nodeID')  
-            fileName = json_data.get('fileName')
-        
-        filetype = get_file_type_from_extension(fileName)
-
-        directory = Node.objects.filter(user=user,node_id=nodeID, file_name = fileName).values('preview').first()
-        preview_path = directory['preview']
-    
+        data = json.loads(request.body)
+        node = Node.objects.filter(user=request.user, node_id=data.get('nodeID'), file_name=data.get('fileName')).first()
+        if node is None or not node.file:
+            return HttpResponse("File not found", status=404)
         try:
-            f = open(preview_path, 'rb')
-            if filetype == 'STL Model':
-                return FileResponse(f, content_type='application/stl')
-            else:
-                return FileResponse(f, content_type='application/pdf')
-        
+            return file_response(node)
         except FileNotFoundError:
             return HttpResponse("File not found", status=404)
-
     return HttpResponse("Network error.")
 
 ############################## DOWNLOAD
@@ -1081,150 +1009,6 @@ def download_file(request):
     else:
         # Handle unsupported HTTP methods
         return JsonResponse({'error': 'Method not allowed'}, status=405)
-
-
-
-def get_file_type_from_extension(filename):
-    # Dictionary mapping file extensions to file types
-    file_types = {
-        'doc': 'Word Document',
-        'docx': 'Word Document',
-        'ppt': 'PowerPoint Presentation',
-        'pptx': 'PowerPoint Presentation',
-        'pdf': 'PDF Document',
-        'xls': 'Excel Spreadsheet',
-        'xlsx': 'Excel Spreadsheet',
-        'xlsm': 'Excel Spreadsheet',
-        'csv': 'CSV File',
-        'jpg': 'JPEG Image',
-        'png': 'PNG Image',
-        'stl': 'STL Model',
-        # Add more file types as needed
-    }
-    # Get the file extension from the filename
-    extension = filename.split('.')[-1].lower()
-    
-    # Lookup the file type in the dictionary
-    file_type = file_types.get(extension, 'Unknown')
-    print(file_type)
-    
-    return file_type
-
-# File is a pdf
-
-import PyPDF2
-
-def extract_text_from_pdf(pdf_path,user,nodeID):
-    text_content = ""
-    with open(pdf_path, "rb") as f:
-        pdf_reader = PyPDF2.PdfReader(f)
-        num_pages = len(pdf_reader.pages)
-        for page_number in range(num_pages):
-            page = pdf_reader.pages[page_number]
-            text_content += page.extract_text() 
-    node = Node.objects.get(user=user, node_id=nodeID)
-    node.file_text_content = text_content
-    node.save()    
-
-# File is a docx
-
-from docx import Document
-
-def extract_text_from_docx(docx_path):
-    doc = Document(docx_path)
-    text_content = '\n'.join([paragraph.text for paragraph in doc.paragraphs])
-    return text_content
-
-from reportlab.lib.pagesizes import letter
-from reportlab.pdfgen import canvas
-import os
-
-def convert_docx_to_pdf(docx_path, pdf_path):
-    # Load the DOCX file
-    doc = Document(docx_path)
-    # Create a PDF canvas
-    c = canvas.Canvas(pdf_path, pagesize=letter)
-    width, height = letter
-    # Initial Y position
-    y_position = height - 50  # Start from near the top
-    # Font settings
-    c.setFont("Helvetica", 12)
-    # Read paragraphs from DOCX and write to PDF
-    for para in doc.paragraphs:
-        text = para.text.strip()
-        if text:
-            c.drawString(50, y_position, text)
-            y_position -= 20  # Move down for the next line
-        # Check for new page
-        if y_position < 50:
-            c.showPage()  # Create a new page
-            c.setFont("Helvetica", 12)
-            y_position = height - 50  # Reset Y position
-
-    # Save the PDF
-    c.save()
-    print(f"PDF saved at: {os.path.abspath(pdf_path)}")
-
-
-
-
-# File is a xls
-
-import openpyxl
-
-def extract_text_from_excel(excel_path):
-    text_content = ''
-    wb = openpyxl.load_workbook(excel_path)
-    for sheet_name in wb.sheetnames:
-        sheet = wb[sheet_name]
-        for row in sheet.iter_rows(values_only=True):
-            text_content += ' '.join(str(cell) for cell in row if cell) + '\n'
-    return text_content
-
-    
-# File is a ppt
-
-from pptx import Presentation
-
-# from Convert2PDF.ConvertToPDF import docx2pdfConvert, pptx2pdfConvert, img2pdfConvert, bmp2pdfConvert, txt2pdfConvert, mergePdfs
-
-# def convert_pptx_to_pdf(pptx_path, output_path):
-#     pptx2pdfConvert(pptx_path, output_path)
-
-
-def extract_text_from_pptx(pptx_path):
-    text = ''
-    # presentation = Presentation(pptx_path)
-    # for slide in presentation.slides:
-    #     for shape in slide.shapes:
-    #         if hasattr(shape, "text"):
-    #             text += shape.text + '\n'
-    return text
-
-
-import aspose.slides as slides
-
-
-def oldconvert_pptx_to_pdf(input_path, output_pdf_path):
-    # Load the PowerPoint presentation
-    presentation = slides.Presentation(input_path)
-    
-    # Save it as a PDF
-    presentation.save(output_pdf_path, slides.export.SaveFormat.PDF)
-
-
-import subprocess
-
-def convert_pptx_to_pdf(input_path, output_pdf_path):
-    try:
-        # Command to convert PPTX to PDF using LibreOffice in headless mode
-        subprocess.run(['libreoffice', '--headless', '--convert-to', 'pdf', '--outdir', os.path.dirname(output_pdf_path), input_path], check=True)
-        print(f"PDF successfully created at {output_pdf_path}")
-    except subprocess.CalledProcessError as e:
-        print(f"Error during conversion: {e}")
-
-
-
 
 
 ############################## VIEWS DISPATCHER ##############################

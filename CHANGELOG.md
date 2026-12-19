@@ -1,5 +1,26 @@
 # Changelog
 
+## Documents dans les nodes
+
+**PDF, Word, Excel et PowerPoint s'affichent dans le node**, dessinés par le navigateur. Le node prend la forme de sa
+page (portrait, paysage, 16:9) et montre une page à la fois. Un compteur « 2 / 5 » est dans le coin, et ‹ › de la barre
+du node tournent les pages. Le PDF est dessiné par pdf.js à la résolution de l'écran : il reste net quand on zoome.
+Avant, chaque PDF était une iframe du lecteur du navigateur, et un Word, un Excel ou un PowerPoint n'avait aucun aperçu
+fiable : texte brut, icône, ou plantage au rechargement pour un classeur.
+
+**Vue en grand** : double-clic sur le document, ou Agrandir dans sa barre. Un panneau couvre la carte. Le PDF s'ouvre
+dans le lecteur du navigateur (recherche, zoom, impression), Word et PowerPoint défilent page par page, le classeur a
+ses onglets. Télécharger, Nouvel onglet (PDF). Échap ou un clic à côté referme. L'ancien « agrandissement » disparaît :
+il faisait des dizaines de faux crans de molette et grossissait le node à quatre écrans.
+
+**Recherche** : un mot trouvé dans un document ouvre la page qui le contient, l'occurrence surlignée, dans tous les
+navigateurs (avant : Firefox seulement, PDF seulement). Le texte des Word, Excel et PowerPoint est indexé à l'envoi,
+la recherche les trouve aussi.
+
+**Serveur plus léger** : il rend le fichier d'origine, sans conversion. Retirés : aspose.slides (propriétaire, lourd),
+reportlab, l'appel à LibreOffice. Bibliothèques ajoutées dans static/vendor, chargées au premier document de leur
+format : pdf.js 4.10, docx-preview 0.3, JSZip 3.10, SheetJS 0.18, pptx-preview 1.0.
+
 ## Disposition
 
 **Configs devient Disposition**, un menu permanent de la barre du node, comme Branche : il apparaît dès que deux nodes

@@ -77,6 +77,8 @@ const CARDS_FR = [
         + 'montre le node où elle mène ; clique : la caméra y glisse. Un clic sur un autre node en fait le centre.'],
     ['Disposition', 'Bouton de la barre du node, avec deux nodes sélectionnés ou plus : Arbre, Nuage, Ligne, Colonne, Grille ou Répulsion. '
         + 'Le rangement est enregistré, chaque node compte pour sa vraie taille (image, document), un seul Ctrl+Z revient.'],
+    ['Documents', 'Un node Fichier montre son PDF, Word, Excel ou PowerPoint dans le node, à la forme de sa page ; ‹ › de sa barre tournent '
+        + 'les pages. Double-clic ou Agrandir : la vue en grand (Échap la ferme). La recherche ouvre la page qui contient le mot.'],
     ['Importer / Exporter', 'Bouton du dock : une carte (Markdown, OPML, FreeMind, XMind) se pose en arbre, un tableau (CSV, Excel, JSON) '
         + 'en nodes, un CSV exporté par Nodz redonne ses nodes et ses liens ; la sélection, la dimension ou les filtres repartent en CSV, '
         + 'Markdown, OPML, FreeMind ou PDF.'],
@@ -142,6 +144,8 @@ const CARDS_EN = [
         + 'shows the node it leads to; click: the camera glides there. A click on another node makes it the center.'],
     ['Layout', 'Node toolbar button, with two or more selected nodes: Tree, Cloud, Row, Column, Grid or Repulsion. '
         + 'The arrangement is saved, each node counts at its real size (image, document), a single Ctrl+Z goes back.'],
+    ['Documents', 'A File node shows its PDF, Word, Excel or PowerPoint inside the node, shaped like its page; ‹ › in its toolbar turn '
+        + 'the pages. Double-click or Enlarge: the large view (Esc closes it). Search opens the page that holds the word.'],
     ['Import / Export', 'Dock button: a map (Markdown, OPML, FreeMind, XMind) lands as a tree, a table (CSV, Excel, JSON) '
         + 'as nodes, a CSV exported by Nodz restores its nodes and links; the selection, the dimension or the filters go out as CSV, '
         + 'Markdown, OPML, FreeMind or PDF.'],

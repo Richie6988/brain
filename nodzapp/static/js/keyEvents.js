@@ -401,10 +401,8 @@ function pastenodes(tunnel) {
                 pasteNode.setAttribute('file',element.getAttribute('id'));
                 pasteNode.setAttribute('filename',fileName);
                 console.log(element.getAttribute('id'), fileName)
-                const filePreview = previewOf(pasteNode);
-                const spinner = pasteNode.children[0].children[2].children[1];
                 const fileContainer = pasteNode.children[0].children[2];
-                loadFile(element.getAttribute('id'), fileName, spinner, filePreview, fileContainer);
+                loadFile(element.getAttribute('id'), fileName, fileContainer.querySelector('.waitingspinner'), fileContainer);
             }
                     
             // 4D

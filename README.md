@@ -40,7 +40,7 @@ Ouvrir ensuite http://localhost:8000/universe puis LOGIN.
 
 Toute la configuration passe par `.env` (voir `.env.example`). Sans `EMAIL_HOST`, les emails sont affichés dans la console. Hors `DJANGO_DEBUG=1`, un vrai `DJANGO_SECRET_KEY` est obligatoire.
 
-Dépendances optionnelles à l'exécution : LibreOffice (`libreoffice --headless`) pour la conversion de documents, et la base `GeoLite2-Country.mmdb` à la racine pour la géolocalisation.
+Dépendance optionnelle à l'exécution : la base `GeoLite2-Country.mmdb` à la racine pour la géolocalisation. Les documents (PDF, Word, Excel, PowerPoint) sont dessinés par le navigateur : rien à installer sur le serveur.
 
 ## Déploiement
 

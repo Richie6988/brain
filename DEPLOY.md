@@ -117,4 +117,3 @@ systemctl disable --now nodz && rm /etc/systemd/system/nodz.service /etc/sudoers
 - Un seul processus Daphne : le channel layer est en mémoire (suffisant pour les curseurs partagés sur une instance ; Redis sera nécessaire au-delà).
 - SQLite : sauvegarder `db.sqlite3` et `nodzapp/media/` (fichiers des utilisateurs, jamais exposés directement par nginx).
 - `GeoLite2-Country.mmdb` absent : la géolocalisation à l'inscription est inactive.
-- LibreOffice non installé par le script : `apt install libreoffice-core` pour la conversion docx/pptx.

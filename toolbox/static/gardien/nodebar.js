@@ -15,6 +15,7 @@
 import { setStyle, show } from './frames.js';
 import { dragging as gesture } from './gesture.js';
 import { ICON_LAYOUT } from './disposition.js';
+import { documents } from './documents.js';
 import { t } from './i18n.js';
 
 const TYPE = 'type', TEXT = 'text', FILE = 'file', CANVAS = 'canvas';  // barres d'outils du node (node.tools, elementsCreation.js)
@@ -45,6 +46,9 @@ function kin(node, way) {
     return [...found].map(id => document.getElementById(id));
 }
 
+const ARROWS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>';
+const PAGE_BACK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>';
+const PAGE_NEXT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>';
 const TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
 
 // Image : le choix de fichier de Nodz (le même que son double-clic sur l'image).
@@ -64,11 +68,8 @@ function removeImage(node) {
 
 // Le fichier reste sur le serveur (Ctrl+Z le remet) : le node oublie son nom et son aperçu.
 function removeFile(node) {
-    const container = node.children[0].children[2];
-    container.querySelectorAll('.filetypeimg, [id^="stlContainer-"]').forEach(element => element.remove());
-    const preview = container.children[0];
-    preview.removeAttribute('src');
-    preview.style.display = 'none';
+    node.children[0].children[2].querySelectorAll('[id^="stlContainer-"]').forEach(element => element.remove());
+    documents.forget(node);
     node.setAttribute('filename', '');
     node.setAttribute('file', '');
     const name = node.tools.file.children[2]?.querySelector('div');
@@ -116,7 +117,10 @@ const TOOLS = {
         { kind: 'do', icon: 'newimg', title: t('nb.changeImage'), run: pickImage },
         { kind: 'do', svg: TRASH, title: t('nb.removeImage'), run: removeImage },
     ],
-    file: [
+    file: [  // document : ses pages, sa vue en grand (documents.js), puis le fichier lui-même
+        { kind: 'do', svg: PAGE_BACK, title: t('doc.prev'), when: node => documents.pages(node) > 1, run: node => documents.turn(node, -1) },
+        { kind: 'do', svg: PAGE_NEXT, title: t('doc.next'), when: node => documents.pages(node) > 1, run: node => documents.turn(node, 1) },
+        { kind: 'do', svg: ARROWS, title: t('doc.open'), when: node => documents.has(node), run: node => documents.open(node) },
         { icon: 'upload', title: t('nb.upload'), group: FILE, index: 0, on: 'mousedown', pick: 'div' },
         { icon: 'download', title: t('nb.download'), group: FILE, index: 1, on: 'mousedown', pick: 'div' },
         { kind: 'do', svg: TRASH, title: t('nb.removeFile'), run: removeFile },
@@ -139,7 +143,6 @@ const fire = (element, type) => element?.dispatchEvent(new MouseEvent(type, { bu
 // Demi-taille à l'écran (px) sous laquelle un node ne porte pas de poignée de taille : vu de loin, la poignée de 28 px
 // couvrirait le node et le glisser l'attraperait à sa place. On zoome pour redimensionner.
 export const KNOB_ROOM = 40;
-const ARROWS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>';
 
 export function shapeOf(node) {
     return node.getAttribute('shape') === 'square' ? node.children[2] : node.children[1];
@@ -390,7 +393,7 @@ export function createNodebar({ onBranch, onLayout }) {
     }
 
     function render(node, modes) {
-        const next = `${node.id}|${modes}|${node.getAttribute('shape')}|${node.getAttribute('lock')}|${node.getAttribute('type')}|${node.getAttribute('links')}|${typeof dark !== 'undefined' && dark}|${selectedNodes.length > 1}`;
+        const next = `${node.id}|${modes}|${node.getAttribute('shape')}|${node.getAttribute('lock')}|${node.getAttribute('type')}|${node.getAttribute('links')}|${typeof dark !== 'undefined' && dark}|${selectedNodes.length > 1}|${documents.page(node)}/${documents.pages(node)}`;
         if (next === key) return;
         key = next;
         bar.replaceChildren(...modes.flatMap((mode, i) => [
