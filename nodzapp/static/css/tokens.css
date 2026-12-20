@@ -26,6 +26,8 @@
     --nz-bg: #050c17;           /* Nuit */
     --nz-lilac: #b89af2;        /* texte et liseré d'accent sur sombre */
     --nz-text-strong: #f8fafc;
+    --nz-text-soft: #cbd5e1;    /* texte courant des panneaux, un ton sous --nz-text */
+    --nz-text-bright: #eef2ff;  /* texte et traits sur bouton ou surface teintée */
     --nz-positive: #33FF99;     /* créer, succès, en direct */
     --nz-select: #f3ee58;       /* sélection de node */
     --nz-danger: #FF6B6B;
