@@ -200,7 +200,7 @@ function cloud(items, order) {
 }
 
 export function createDisposition({ bridge, say, onRepel }) {
-    const menu = Object.assign(document.createElement('div'), { id: 'gardien-layout', hidden: true });
+    const menu = Object.assign(document.createElement('div'), { id: 'gardien-layout', className: 'nz-panel', hidden: true });
     document.body.append(menu);
     menu.addEventListener('mousedown', event => event.preventDefault());
     document.addEventListener('mousedown', event => {

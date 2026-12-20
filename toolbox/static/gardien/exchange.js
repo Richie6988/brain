@@ -19,9 +19,9 @@ export function createExchange({ dataset, filters, say }) {
         el.append(...kids.flat().filter(k => k !== null && k !== undefined));
         return el;
     };
-    const panel = make('section', { id: 'gardien-exchange', hidden: true });
+    const panel = make('section', { id: 'gardien-exchange', className: 'nz-panel', hidden: true });
     panel.setAttribute('aria-label', t('xx.title'));
-    const close = make('button', { type: 'button', className: 'gxx-x', title: t('fx.close'), textContent: '×', onclick: () => toggle(false) });
+    const close = make('button', { type: 'button', className: 'nz-x', title: t('fx.close'), ariaLabel: t('fx.close'), onclick: () => toggle(false) });
     const pick = make('button', { type: 'button', className: 'gxx-primary', textContent: t('xx.pick'),
         onclick: () => { toggle(false); dataset.pick(); } });
     const scopes = make('div', { className: 'gxx-seg', role: 'group' });

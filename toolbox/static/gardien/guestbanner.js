@@ -29,7 +29,7 @@ export function createGuestBanner({ say }) {
     const form = make('form', { className: 'gcl-form', hidden: true }, email, password, name,
         make('button', { type: 'submit', className: 'gcl-go', textContent: t('claim.go') }), error);
     const open = make('button', { type: 'button', className: 'gcl-open', textContent: t('claim.open') });
-    const later = make('button', { type: 'button', className: 'gcl-x', textContent: '×', title: t('claim.later') });
+    const later = make('button', { type: 'button', className: 'nz-x', title: t('claim.later'), ariaLabel: t('claim.later') });
     later.setAttribute('aria-label', t('claim.later'));
     const banner = make('aside', { id: 'gardien-claim', hidden: true },
         make('div', { className: 'gcl-line' }, make('span', { textContent: t('claim.text') }), open, later), form);

@@ -80,7 +80,7 @@ export function createDemos({ bridge, guide, say, onImport }) {
         const [first, ...others] = demos;
         const windowEl = h('div', { class: 'gg-window gw-window', role: 'dialog', 'aria-label': t('demo.title'), tabindex: '-1' },
             h('header', {}, h('h2', {}, t('demo.title'))),
-            h('button', { type: 'button', class: 'gg-x', title: t('guide.close'), onclick: () => close() }, '×'),
+            h('button', { type: 'button', class: 'nz-x gg-x', title: t('guide.close'), 'aria-label': t('guide.close'), onclick: () => close() }),
             h('p', { class: 'gw-lead' }, t('demo.lead')),
             card(first, 'gw-card gw-main', plant),
             h('h3', {}, t('demo.or')),

@@ -20,7 +20,8 @@
     --nz-inner: rgba(148, 163, 184, 0.08);
     --nz-field: rgba(148, 163, 184, 0.12);
     --nz-field-line: rgba(148, 163, 184, 0.3);
-    --nz-gradient: linear-gradient(135deg, #6848A6, #1E90FF);
+    --nz-gradient: linear-gradient(135deg, #6848A6, #1766C2);  /* action principale : blanc dessus à 5,6:1 */
+    --nz-gradient-text: linear-gradient(135deg, #b89af2, #1E90FF);  /* titre en texte dégradé, lisible sur Nuit */
     --nz-card-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 24px rgba(104, 72, 166, 0.25);
     --nz-bg: #050c17;           /* Nuit */
     --nz-lilac: #b89af2;        /* texte et liseré d'accent sur sombre */
@@ -30,6 +31,23 @@
     --nz-danger: #FF6B6B;
     --font-ui: Inter, system-ui, sans-serif;
     --font-mono: 'Cascadia Code', monospace;
+    --nz-blue-deep: #1766C2;    /* fond sous texte blanc */
+    --nz-subtle: #8391a7;       /* texte discret : 6,1:1 sur Nuit, 4,8:1 sur Ardoise */
+    --nz-placeholder: #8b93a3;
+    --nz-focus: #8cc4ff;
+    --nz-segment: rgba(184, 154, 242, 0.9);  /* segment choisi, texte --nz-on-segment */
+    --nz-on-segment: #1a1033;
+    --nz-disabled: 0.45;
+
+    /* Empilement : du canevas vers l'humain */
+    --z-overlay: 30;   /* dessins sur la toile : flèches, curseurs, poignée, likes */
+    --z-hud: 35;       /* repères fixes : cube, visite, bandeau du salon */
+    --z-nodebar: 40;
+    --z-panel: 50;     /* panneaux du dock et menus */
+    --z-dock: 70;
+    --z-modal: 80;
+    --z-toast: 90;
+    --z-tooltip: 100;
 }
 body.nz-light {
     --nz-card: rgba(255, 255, 255, 0.96);
@@ -40,4 +58,13 @@ body.nz-light {
     --nz-field: rgba(68, 8, 82, 0.05);
     --nz-field-line: rgba(68, 8, 82, 0.2);
     --nz-card-shadow: 0 16px 40px rgba(68, 8, 82, 0.18);
+}
+/* Thème Ardoise (theme.js) : gris-bleu sombre, panneaux un ton au-dessus ; nodes, liens et néons inchangés. */
+body.gardien-slate {
+    --nz-glass: rgba(39, 49, 65, 0.78);
+    --nz-glass-strong: rgba(39, 49, 65, 0.95);
+    --nz-card: rgba(39, 49, 65, 0.96);
+    --nz-line: rgba(176, 190, 210, 0.24);
+    --nz-text: #e6edf3;
+    --nz-bg: #1e2633;
 }

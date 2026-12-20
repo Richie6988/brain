@@ -206,7 +206,7 @@ export function createGuide() {
     const nav = h('nav', { class: 'gg-tabs', role: 'tablist' }, tabs.map(([key, label]) =>
         h('button', { type: 'button', role: 'tab', dataset: { tab: key }, onclick: () => show(key) }, label)));
     const windowEl = h('div', { class: 'gg-window', role: 'dialog', 'aria-label': t('guide.title'), tabindex: '-1' },
-        h('header', {}, h('h2', {}, t('guide.name')), nav, langSwitch('gg-lang'), h('button', { type: 'button', class: 'gg-x', title: t('guide.close'), onclick: close }, '×')),
+        h('header', {}, h('h2', {}, t('guide.name')), nav, langSwitch('gg-lang'), h('button', { type: 'button', class: 'nz-x gg-x', title: t('guide.close'), 'aria-label': t('guide.close'), onclick: close })),
         Object.values(panels));
     const modal = h('div', { class: 'gl-modal', hidden: true, onmousedown: event => { if (event.target === modal) close(); } }, windowEl);
     modal.addEventListener('keydown', event => {

@@ -434,8 +434,9 @@ export function createRoom({ bridge, say }) {
     // --- panneau du salon (bouton Inviter, l'ancien Partager de Nodz)
     const panel = document.createElement('section');
     panel.id = 'gardien-room';
+    panel.className = 'nz-panel';
     panel.hidden = true;
-    panel.innerHTML = `<header><b>${t('room.title')}</b><span class="gsal-where"></span><button type="button" class="gsal-x" title="${t('room.close')}">×</button></header>`
+    panel.innerHTML = `<header><b>${t('room.title')}</b><span class="gsal-where"></span><button type="button" class="nz-x" title="${t('room.close')}" aria-label="${t('room.close')}"></button></header>`
         + `<div class="gsal-me"><div class="gsal-avatars" role="radiogroup" aria-label="${t('room.avatar')}"></div>`
         + `<input class="gsal-name" maxlength="24" placeholder="${t('room.namePh')}" aria-label="${t('room.name')}"></div>`
         + `<p class="gsal-intro">${t('room.intro')}</p>`
@@ -541,7 +542,7 @@ export function createRoom({ bridge, say }) {
     svg.addEventListener('wheel', event => { if (event.isTrusted && following) { following = null; render(); } }, { passive: true });
     svg.addEventListener('mousedown', event => { if (event.isTrusted && following) { following = null; render(); } });
 
-    $('.gsal-x').addEventListener('click', () => { panel.hidden = true; });
+    $('.nz-x').addEventListener('click', () => { panel.hidden = true; });
     panel.querySelectorAll('.gsal-link').forEach(row => row.querySelector('.gsal-copy').addEventListener('click', async () => {
         try {
             await navigator.clipboard.writeText(link(row.dataset.link));

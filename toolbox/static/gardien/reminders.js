@@ -154,7 +154,7 @@ export function createReminders({ bridge, say, sfx }) {
                 : [h('button', { type: 'button', onclick: () => { close(); go(item); } }, t('rem.go')),
                     h('button', { type: 'button', onclick: () => { close(); set(item, new Date(Date.now() + 10 * 60e3)); } }, '+10 min'),
                     h('button', { type: 'button', onclick: () => { close(); set(item, null); } }, t('rem.done'))],
-            h('button', { type: 'button', class: 'gr-x', title: t('rem.close'), onclick: close }, '×')));
+            h('button', { type: 'button', class: 'nz-x gr-x', title: t('rem.close'), 'aria-label': t('rem.close'), onclick: close })));
         cards.append(el);
     }
     function notify(item) {
@@ -184,8 +184,8 @@ export function createReminders({ bridge, say, sfx }) {
     const body = h('div', { class: 'gr-list' });
     const allow = h('button', { type: 'button', class: 'gr-allow', onclick: () => Notification.requestPermission().then(list) },
         t('rem.allow'));
-    const panel = h('section', { id: 'gardien-reminders', hidden: true, role: 'dialog', 'aria-label': t('rem.title') },
-        h('header', {}, h('strong', {}, t('rem.title')), h('button', { type: 'button', class: 'gr-x', title: t('rem.close'), onclick: () => { panel.hidden = true; } }, '×')),
+    const panel = h('section', { id: 'gardien-reminders', class: 'nz-panel', hidden: true, role: 'dialog', 'aria-label': t('rem.title') },
+        h('header', {}, h('strong', {}, t('rem.title')), h('button', { type: 'button', class: 'nz-x', title: t('rem.close'), 'aria-label': t('rem.close'), onclick: () => { panel.hidden = true; } })),
         allow, body);
     document.body.append(panel);
     function row(item, now) {
@@ -199,7 +199,7 @@ export function createReminders({ bridge, say, sfx }) {
             h('span', { class: 'gr-actions' },
                 h('button', { type: 'button', title: t('rem.hourTitle'), onclick: () => set(item, new Date(Math.max(Date.now(), item.at) + 3600e3)) }, '+1 h'),
                 h('button', { type: 'button', title: t('rem.tomorrowTitle'), onclick: () => set(item, tomorrow) }, t('rem.tomorrow')),
-                h('button', { type: 'button', class: 'gr-x', title: t('rem.remove'), onclick: () => set(item, null) }, '×')));
+                h('button', { type: 'button', class: 'nz-x gr-x', title: t('rem.remove'), 'aria-label': t('rem.remove'), onclick: () => set(item, null) })));
     }
     function list() {
         const now = Date.now();

@@ -30,7 +30,7 @@ export function createFilters() {
     const chip = (label, onclick, props = {}) => make('button', { type: 'button', textContent: label, onclick, ...props });
 
     // --- Le panneau
-    const panel = make('section', { id: 'gardien-context', hidden: true });
+    const panel = make('section', { id: 'gardien-context', className: 'nz-panel', hidden: true });
     panel.setAttribute('aria-label', t('fx.panel'));
     const search = make('input', { type: 'search', placeholder: t('fx.search'), autocomplete: 'off' });
     search.addEventListener('input', () => { state.text = fold(search.value.trim()); update(); });
@@ -54,7 +54,7 @@ export function createFilters() {
     }));
     const when = chip(`${t('fx.period')} ▾`, () => { period.hidden = !period.hidden; }, { className: 'gx-drop' });
     const order = chip(t('fx.recent'), () => { state.order = -state.order; update(); }, { className: 'gx-order', title: t('fx.orderTitle') });
-    const close = chip('×', () => toggle(false), { className: 'gx-close', title: t('fx.close') });
+    const close = chip('', () => toggle(false), { className: 'nz-x', title: t('fx.close'), ariaLabel: t('fx.close') });
     const head = make('div', { className: 'gx-head' }, search, make('span', { className: 'gx-wrap' }, when, period), order, close);
 
     const columns = make('div', { className: 'gx-cols' });

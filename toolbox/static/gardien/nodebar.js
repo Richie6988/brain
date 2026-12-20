@@ -245,7 +245,7 @@ export function createNodebar({ onBranch, onLayout }) {
         event.stopPropagation();
     });
     // Menu « Sélection » : remplace la sélection par le node et sa lignée choisie.
-    const pickMenu = Object.assign(document.createElement('div'), { id: 'gardien-pick', hidden: true });
+    const pickMenu = Object.assign(document.createElement('div'), { id: 'gardien-pick', className: 'nz-panel', hidden: true });
     document.body.append(pickMenu);
     pickMenu.addEventListener('mousedown', event => event.preventDefault());
     document.addEventListener('mousedown', event => {

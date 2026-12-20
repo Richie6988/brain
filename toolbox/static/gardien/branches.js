@@ -310,6 +310,7 @@ export function createBranches({ say }) {
     // Menu « Branche » de la barre d'outils du node.
     const menu = document.createElement('div');
     menu.id = 'gardien-branch';
+    menu.className = 'nz-panel';
     menu.hidden = true;
     document.body.append(menu);
     // Hors du menu et de la barre d'outils du node (son bouton Branche ouvre et referme lui-même le menu).

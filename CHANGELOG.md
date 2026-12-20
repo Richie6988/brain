@@ -1,5 +1,22 @@
 # Changelog
 
+## Design system : rôles, contrastes, empilement, panneau commun
+
+- **Jetons** (nodzapp/static/css/tokens.css, chargé en premier) : couleurs de rôle, contrastes, empilement ; le thème
+  Ardoise y redéfinit ses jetons (fond, panneaux, texte), et tout le texte courant les suit.
+- **Rôles** : action principale = dégradé violet vers bleu profond (#1766C2, blanc à 5,6:1) : Suivant du guide,
+  Connexion, porte « Découvrir » de l'accueil ; vert réservé à créer, réussir, en direct ; segment choisi (Export) en
+  lilas. Les titres en texte dégradé gardent un dégradé lisible sur la nuit.
+- **Contrastes** : texte discret #8391a7 (au lieu de #64748b), texte d'attente des champs #8b93a3 partout, états
+  désactivés à 0,45 avec curseur interdit, cloche des rappels à pleine opacité (la pastille dit s'il y en a).
+- **Lecture** : 11 px au minimum dans le chrome ; paragraphes du guide et de l'accueil en Inter.
+- **Empilement** en échelle (toile, repères, barre du node, panneaux, dock, fenêtres, messages, infobulles) : la barre
+  du node passe au-dessus du cube, les messages au-dessus des panneaux, une fenêtre au-dessus du dock.
+- **Panneau commun** (.nz-panel) : Salon, Importer / Exporter, Rappels, Filtres, menus Branche, Sélection et
+  Disposition partagent surface, liseré, titre et bouton fermer de 32 px (une croix dessinée, plus le glyphe ×).
+- **Sélection non destructrice** : un node sélectionné garde sa couleur et son épaisseur, un halo jaune le signale
+  (selection.js) ; une sélection multiple ne repeint plus la carte en jaune.
+
 ## Import : déposer, coller, éclater
 
 - **Déposer sur la toile** un fichier, une image ou un lien glissé d'un onglet : le bon node naît au point de dépôt.
