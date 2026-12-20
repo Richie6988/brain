@@ -1,5 +1,13 @@
 # Changelog
 
+## Plan de la dimension
+
+- **Alt+P** (ou « Plan de la dimension » dans la palette) ouvre à gauche le plan des nodes en arborescence : racines
+  sans parent, enfants par les liens descendants, ordre de lecture haut puis gauche, une puce de la couleur du node.
+  Arbre ARIA (tree, treeitem, aria-expanded, aria-level) : flèches pour aller, ouvrir et fermer, Début et Fin, Entrée
+  ou un clic sélectionne le node et la caméra y va. La sélection faite sur la toile s'y reflète ; le plan suit les
+  nodes, liens et textes ajoutés tant qu'il est ouvert. Feuille du bas sur téléphone. Ligne ajoutée au guide.
+
 ## Palette de commandes
 
 - **Ctrl+K** (Cmd+K) ouvre une palette : tous les boutons du dock et du menu Plus, la recherche, Nouveau node,

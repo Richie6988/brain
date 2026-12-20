@@ -261,6 +261,27 @@ body.nz-light .gx-span, body.nz-light .gx-count { color: var(--nz-violet); }
 #gardien-palette [role=option].on { background: rgba(30, 144, 255, 0.18); box-shadow: inset 3px 0 0 var(--nz-blue); }
 #gardien-palette p { margin: 8px 10px; color: var(--nz-muted); }
 @media (prefers-reduced-motion: reduce) { #gardien-palette { animation: none; } }
+
+/* Plan de la dimension : à gauche, sous le haut de l'écran ; chaque niveau en retrait, une puce de la couleur du node. */
+#gardien-outline { position: fixed; left: 12px; top: 72px; z-index: var(--z-panel); width: min(320px, calc(100vw - 24px));
+    max-height: calc(100vh - var(--nz-dock-space, 120px) - 88px); display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+#gardien-outline[hidden] { display: none; }
+#gardien-outline ul { list-style: none; margin: 0; padding: 0; }
+#gardien-outline > ul { overflow-y: auto; min-height: 0; }
+#gardien-outline [role=group] { padding-left: 16px; }
+#gardien-outline [role=treeitem] { outline: none; }
+#gardien-outline [role=treeitem] > span { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; cursor: pointer;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gardien-outline [role=treeitem] > span::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+#gardien-outline [aria-expanded] > span::before { width: 0; height: 0; border-radius: 0; background: none;
+    border-left: 6px solid var(--dot); border-top: 4.5px solid transparent; border-bottom: 4.5px solid transparent; margin: 0 2px 0 0;
+    transition: transform var(--dur-1) var(--ease-out); }
+#gardien-outline [aria-expanded=true] > span::before { transform: rotate(90deg); }
+#gardien-outline [aria-expanded=false] > [role=group] { display: none; }
+#gardien-outline [role=treeitem] > span:hover { background: var(--nz-inner); }
+#gardien-outline [aria-selected=true] > span { background: rgba(30, 144, 255, 0.18); box-shadow: inset 3px 0 0 var(--nz-blue); }
+#gardien-outline [role=treeitem]:focus-visible > span { outline: 2px solid var(--nz-focus); outline-offset: -2px; }
+#gardien-outline > p { margin: 4px 8px; color: var(--nz-muted); }
 #gardien-search-results p { margin: 4px 10px; color: var(--nz-subtle); font-size: 11px; }
 body.nz-light #gardien-toast p { box-shadow: var(--nz-shadow); }
 
@@ -584,7 +605,7 @@ body.nz-light .node-group[type=code] .node-text-input pre.code-output { color: v
    tenu par dock.js) ; la recherche se replie en loupe et s'ouvre au focus ; ses flèches laissent la place à la liste
    des résultats. */
 @media (max-width: 600px) {
-    :is(.dropdown-content, #gardien-room, #gardien-context, #gardien-exchange, #gardien-reminders, #gardien-more) {
+    :is(.dropdown-content, #gardien-room, #gardien-context, #gardien-exchange, #gardien-reminders, #gardien-more, #gardien-outline) {
         left: 8px !important; right: 8px !important; top: auto !important; bottom: calc(var(--nz-dock-space, 130px) + 8px) !important;
         width: auto !important; min-width: 0 !important; max-height: 60dvh; overflow-y: auto; transform: none !important; }
     #button-container #semanticsearch { flex: 0 0 44px; width: 44px; min-width: 0; padding: 0; color: transparent; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='M20 20l-4.5-4.5'/%3E%3C/svg%3E") no-repeat center / 18px;

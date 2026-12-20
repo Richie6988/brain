@@ -54,6 +54,7 @@ const SHORTCUTS_FR = [
         ['[Shift]', 'Liste des dimensions'],
         ['[Ctrl]+[F]', 'Recherche dans toutes les dimensions'],
         ['[Ctrl]+[K]', 'Palette : toute commande, dimension ou node, au clavier'],
+        ['[Alt]+[P]', 'Plan de la dimension : les nodes en arborescence, au clavier'],
     ]],
     ['Sélectionner et éditer', [
         ['Clic sur un node', 'Écrire dedans, le curseur là où l\'on clique ; glisser le déplace ; [Échap] le laisse sélectionné'],
@@ -130,6 +131,7 @@ const SHORTCUTS_EN = [
         ['[Shift]', 'List of dimensions'],
         ['[Ctrl]+[F]', 'Search all dimensions'],
         ['[Ctrl]+[K]', 'Palette: any command, dimension or node, from the keyboard'],
+        ['[Alt]+[P]', 'Outline of the dimension: the nodes as a tree, from the keyboard'],
     ]],
     ['Select and edit', [
         ['Click a node', 'Write in it, the cursor where you click; drag to move it; [Esc] leaves it selected'],
