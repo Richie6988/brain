@@ -1,5 +1,15 @@
 # Changelog
 
+## Dock et téléphone
+
+- **Dock en quatre groupes** séparés (créer et outils · dimension et recherche · partager · compte) et un menu
+  **Plus** (trois points) pour les réglages rares : son, effets sonores, thème, plein écran. Le dock passe de 981 à
+  941 px ; la recherche reprend sa largeur. Un bouton ajouté entre dans le menu Plus, le dock ne s'élargit pas.
+- **Nom de la dimension** coupé au-delà de 160 px, entier au survol : le dock ne saute plus avec un nom long.
+- **Téléphone** : dock sur une seule ligne de 56 px qui défile au doigt (au lieu de trois lignes) ; recherche repliée en
+  loupe, ouverte au toucher ; dimensions, salon, filtres, export, rappels et menu Plus en feuilles posées au-dessus
+  du dock, jamais hors de l'écran. Au doigt (pointer: coarse), cibles de 44 px.
+
 ## Design system : rôles, contrastes, empilement, panneau commun
 
 - **Jetons** (nodzapp/static/css/tokens.css, chargé en premier) : couleurs de rôle, contrastes, empilement ; le thème

@@ -20,6 +20,7 @@ import { createFilters } from './filters.js';
 import { createGrab } from './grab.js';
 import { createGuestBanner } from './guestbanner.js';
 import { createGuide } from './guide.js';
+import { createDock } from './dock.js';
 import { createHistory } from './history.js';
 import { createLabels } from './labels.js';
 import { createLinkJump } from './linkjump.js';
@@ -173,6 +174,7 @@ const disposition = part('disposition', () => createDisposition({ bridge, say, o
     physics?.arrange(nodes)?.then(() => bridge.perform({ op: 'frame', refs: nodes.map(node => node.id) }));  // gros ensemble : cadré une fois posé
 } }));
 part('cutter', () => createCutter({ timeline }));  // X maintenu ou Ciseaux : un trait tranche les liens qu'il traverse
+part('dock', () => createDock());  // après tous les boutons ajoutés au dock : ses groupes et son menu « Plus »
 
 // Maj, Espace, Suppr, Tab, Ctrl+Z… sont des raccourcis de Nodz tant qu'on n'écrit pas. Écrire, c'est avoir le focus
 // dans un champ, où qu'il soit (recherche, panneaux, IDE), pas seulement dans le texte d'un node.

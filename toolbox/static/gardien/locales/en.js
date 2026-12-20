@@ -80,6 +80,7 @@ export default {
     "dock.flag": "New origin here",
     "dock.fullscreen": "Full screen",
     "dock.links": "Link style",
+    "dock.more": "More settings",
     "dock.origin": "Back to origin",
     "dock.profile": "Profile",
     "dock.share": "Invite to a room",

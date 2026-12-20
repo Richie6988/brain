@@ -560,8 +560,46 @@ body.nz-light .node-group[type=code] .node-text-input pre.code-output { color: v
 #sfxButton[data-state="off"]::after { opacity: 0.4; }
 #sfxButton[data-state="off"]::before { content: ''; position: absolute; left: 18%; right: 18%; top: 50%; height: 1.5px; z-index: 1;
     background: #fff; transform: rotate(-35deg); box-shadow: 0 0 3px rgba(184, 154, 242, 0.85); }
-/* Le bouton Visite (42 px) est pris sur la recherche : le dock garde sa largeur, la zone des gestes de l'univers aussi. */
-@media (min-width: 901px) { #button-container #semanticsearch { width: 133px; min-width: 0; } }  /* Visite et Compact : -42 px chacun */
+/* Dock (dock.js) : quatre groupes séparés, un menu « Plus » pour les réglages rares (son, effets, thème, plein écran) ;
+   le dock ne s'élargit jamais. Le nom de la dimension est coupé à 160 px, entier au survol. */
+@media (min-width: 901px) { #button-container #semanticsearch { width: 180px; min-width: 0; } }
+#button-container .nz-sep { flex: none; width: 1px; height: 20px; margin: 0 6px; background: var(--nz-line); }
+#moreButton::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='5' cy='12' r='1.9'/%3E%3Ccircle cx='12' cy='12' r='1.9'/%3E%3Ccircle cx='19' cy='12' r='1.9'/%3E%3C/svg%3E") no-repeat center / 100%; }
+#gardien-more { position: fixed; z-index: var(--z-panel); display: grid; gap: 2px; min-width: 210px; padding: 6px; }
+#gardien-more[hidden] { display: none; }
+#gardien-more .gmo-row { display: flex; align-items: center; gap: 10px; padding: 2px 12px 2px 2px; border-radius: 10px; cursor: pointer; }
+#gardien-more .gmo-row:hover { background: rgba(104, 72, 166, 0.3); }
+#gardien-more .gmo-row > button { margin: 0; }
+#button-container #layerButton.dropdown-button { position: relative; max-width: 160px; padding-right: 26px; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; }
+#button-container #layerButton span { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); }
+
+/* Doigt : cibles de 44 px. */
+@media (pointer: coarse) {
+    #button-container :is(.menuBtn, #soundButton, #exportButton), #gardien-more :is(.menuBtn, #soundButton) { width: 44px; height: 44px; }
+    #button-container :is(#layerButton.dropdown-button, #semanticsearch) { height: 44px; }
+    #button-container .arrow-button, .nz-x { width: 44px; height: 44px; }
+}
+
+/* Téléphone : les panneaux deviennent des feuilles posées au-dessus du dock (sa hauteur varie : --nz-dock-space,
+   tenu par dock.js) ; la recherche se replie en loupe et s'ouvre au focus ; ses flèches laissent la place à la liste
+   des résultats. */
+@media (max-width: 600px) {
+    :is(.dropdown-content, #gardien-room, #gardien-context, #gardien-exchange, #gardien-reminders, #gardien-more) {
+        left: 8px !important; right: 8px !important; top: auto !important; bottom: calc(var(--nz-dock-space, 130px) + 8px) !important;
+        width: auto !important; min-width: 0 !important; max-height: 60dvh; overflow-y: auto; transform: none !important; }
+    #button-container #semanticsearch { flex: 0 0 44px; width: 44px; min-width: 0; padding: 0; color: transparent; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='M20 20l-4.5-4.5'/%3E%3C/svg%3E") no-repeat center / 18px;
+        transition: flex-basis var(--dur-2, 0.2s); }
+    #button-container #semanticsearch::placeholder { color: transparent; }
+    #button-container #semanticsearch:focus { flex-basis: 170px; padding: 0 14px; color: var(--nz-focus); background-image: none; }
+    #button-container #semanticsearch:focus::placeholder { color: var(--nz-placeholder); }
+    #button-container .arrow-button { display: none; }
+    /* une seule ligne qui défile au doigt, plutôt que trois lignes qui mangent l'écran */
+    body #button-container, body #button-container.show { flex-wrap: nowrap; justify-content: flex-start; height: 56px; padding: 0 6px;
+        overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
+    body #button-container::-webkit-scrollbar { display: none; }
+    body #button-container > * { flex: none; scroll-snap-align: start; }
+}
 #visitButton::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M12 2.5l2.5 3h-5zM12 21.5l2.5-3h-5zM2.5 12l3-2.5v5zM21.5 12l-3-2.5v5z' fill='%23000'/%3E%3C/svg%3E") no-repeat center / 90%; }
 #exportButton::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4v13M4 13l4 4 4-4M16 20V7M12 11l4-4 4 4'/%3E%3C/svg%3E") no-repeat center / 80% !important; }
 #guideButton::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7'/%3E%3Ccircle cx='12' cy='17' r='.7' fill='%23000'/%3E%3C/svg%3E") no-repeat center / 90%; }

@@ -83,6 +83,7 @@ export default {
     "dock.flag": "Nouvelle origine ici",
     "dock.fullscreen": "Plein écran",
     "dock.links": "Style des liens",
+    "dock.more": "Plus de réglages",
     "dock.origin": "Revenir à l'origine",
     "dock.profile": "Profil",
     "dock.share": "Inviter dans un salon",
