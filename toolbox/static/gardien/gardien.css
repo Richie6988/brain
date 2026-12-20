@@ -202,18 +202,20 @@ body.nz-light #gardien-context-button:not(.on) svg { stroke: var(--nz-violet); }
     background: #fff; border: 2px solid var(--nz-violet); box-shadow: 0 0 6px rgba(104, 72, 166, 0.7); cursor: grab; }
 .gx-range input[type=range]::-moz-range-thumb { pointer-events: auto; width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 2px solid var(--nz-violet); cursor: grab; }
 .gx-range input[type=range]::-webkit-slider-runnable-track { background: none; }
-/* résultats : une colonne par dimension, la dimension ouverte d'abord */
-.gx-cols { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
-.gx-col { flex: 0 0 220px; display: grid; grid-template-rows: auto 1fr; gap: 4px; min-width: 0; padding: 6px; border-radius: 12px; background: rgba(148, 163, 184, 0.06); }
+/* résultats : une colonne par dimension, la dimension ouverte d'abord ; les colonnes reviennent à la ligne (plus de
+   défilement horizontal avec beaucoup de dimensions), le panneau défile à la molette */
+.gx-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; max-height: min(52vh, 520px);
+    overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; align-items: start; }
+.gx-col { display: grid; grid-template-rows: auto 1fr; gap: 4px; min-width: 0; padding: 6px; border-radius: 12px; background: rgba(148, 163, 184, 0.06); }
 .gx-col.here { background: rgba(104, 72, 166, 0.14); }
 .gx-dim { display: flex; align-items: center; gap: 6px; padding: 2px 4px; cursor: pointer; }
 .gx-dim b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--nz-lilac); }
 .gx-dim small { color: var(--nz-muted); }
-.gx-list { display: grid; gap: 2px; max-height: 26vh; overflow-y: auto; align-content: start; }
+.gx-list { display: grid; gap: 2px; max-height: 22vh; overflow-y: auto; align-content: start; }
 .gx-item { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 8px; }
 .gx-item.on { background: rgba(30, 144, 255, 0.16); }
-#gardien-context .gx-text { flex: 1; min-width: 0; text-align: left; background: none; padding: 2px 0; overflow: hidden; text-overflow: ellipsis; color: var(--nz-text); }
-#gardien-context .gx-text:hover { background: none; color: var(--nz-lilac); text-decoration: underline; }
+#gardien-context button.gx-text { flex: 1; min-width: 0; text-align: left; background: none; padding: 2px 0; overflow: hidden; text-overflow: ellipsis; color: var(--nz-text); }
+#gardien-context button.gx-text:hover { background: none; color: var(--nz-lilac); text-decoration: underline; }
 .gx-more, .gx-empty { margin: 4px; color: var(--nz-muted); font-style: italic; }
 .gx-foot { display: flex; align-items: center; gap: 6px; }
 .gx-count { flex: 1; color: var(--nz-select); }

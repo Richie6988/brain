@@ -1,5 +1,10 @@
 # Changelog
 
+## Filtres lisibles avec beaucoup de dimensions
+
+- Les colonnes des dimensions reviennent à la ligne en grille au lieu de défiler à l'horizontale ; le panneau défile
+  à la molette. Les nodes trouvés redeviennent de simples lignes, plus des pastilles.
+
 ## Sélection, portail et Visite (retour d'usage)
 
 - **Sélection bien visible comme avant** : la couronne jaune épaisse de Nodz revient (la couleur du node gardée avec
