@@ -1,5 +1,13 @@
 # Changelog
 
+## Couleur du texte sur un node vide : la bonne teinte
+
+- Un node vide prenait un bleu nuit quelle que soit la teinte cliquée : la couleur était posée en
+  `<font color="hsl(…)">`, que l'attribut `color` ne comprend pas. Elle passe désormais en `#rrggbb`, pour un node
+  vide comme pour un texte sélectionné.
+- L'anneau est dessiné degré par degré en secteurs centrés sur leur teinte : la teinte lue au clic est celle affichée
+  sous le pointeur (environ 3° d'écart avant).
+
 ## Styles de texte sans espace insécable
 
 - Gras, italique, souligné, taille, smiley : avec un simple curseur, plus d'espace insécable insérée pour porter le

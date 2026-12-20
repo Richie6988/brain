@@ -42,7 +42,7 @@
                 output = document.createElement('canvas').getContext('2d');
             
             var
-                  self = this, center, radius, spectreThickness, spectreSection, triangleRadius, triangleBorder, triangleSide, triangleHeight, saturationGradient, brightnessGradient, hueRad = 0, toneX, toneY, CurrentHue = 0, CurrentSaturation = 1, CurrentBrightness = 1, vertices = [0, 0, 0].map(function () { return ({ x: 0, y: 0 }); });
+                  self = this, center, radius, spectreThickness, triangleRadius, triangleBorder, triangleSide, triangleHeight, saturationGradient, brightnessGradient, hueRad = 0, toneX, toneY, CurrentHue = 0, CurrentSaturation = 1, CurrentBrightness = 1, vertices = [0, 0, 0].map(function () { return ({ x: 0, y: 0 }); });
 
               this.HSV = [0, 1, 1];
               this.HSL = [0, 1, 0.5];
@@ -54,11 +54,15 @@
                   background.save();
                   background.translate(center, center);
 
-                  // Spectre
+                  // Spectre : un secteur par degré, centré sur sa teinte, comme la lit un clic (rotateHue)
                   for (var angle = 0; angle < 360; angle++) {
-                      background.rotate(-DEGREE);
+                      var from = -(angle + 1) * DEGREE, to = -(angle - 1) * DEGREE;  // recouvrement : pas de jour entre deux secteurs
+                      background.beginPath();
+                      background.arc(0, 0, radius, from, to);
+                      background.arc(0, 0, triangleRadius, to, from, true);
+                      background.closePath();
                       background.fillStyle = 'hsl(' + angle + ', 100%, 50%)';
-                      background.fillRect(triangleRadius, 0, spectreThickness , spectreSection);
+                      background.fill();
                   }
 
                   background.restore();
@@ -311,7 +315,6 @@
                   // L'anneau va jusqu'au bord du node, large d'un quart de rayon : tout ce qui est dessiné se clique.
                   radius = center - 1;
                   spectreThickness = Math.max(12, radius * 0.26);
-                  spectreSection = (radius / 4.5) / 4;
 
                   triangleRadius = radius - spectreThickness;
                   triangleHeight = 1.5 * triangleRadius;

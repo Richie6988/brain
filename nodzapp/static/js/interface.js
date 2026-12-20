@@ -998,6 +998,13 @@ function navigationLabels(navigationCounters) {
 
 //////////////////// COLORWHEEL ////////////////////
 
+// Couleur CSS (hsl de la roue) en #rrggbb, la seule forme que l'attribut color de <font> comprend partout.
+const colorProbe = document.createElement('canvas').getContext('2d');
+function hexColor(css) {
+    colorProbe.fillStyle = css;
+    return colorProbe.fillStyle;
+}
+
 // Couleur choisie sans texte sélectionné : le texte tapé ensuite la prend, dans un <font> posé au curseur et où le
 // curseur reste. Elle s'oublie si le texte perd le focus ou si une autre couleur la remplace.
 function pendingColor(input, color) {
@@ -1060,12 +1067,13 @@ const picker = new ColorWheel(function (eventState) {
 
         }  else if (colorContext === 'text' && eventState === 0) {
             const input = currentNode.children[0].children[0];
+            const textColor = hexColor(selectedColorCSS);  // <font color> ne lit pas hsl() : en hexadécimal
             const selection = window.getSelection();
             const range = selection.rangeCount && input.contains(selection.anchorNode) ? selection.getRangeAt(0).cloneRange() : null;
             // Rien de sélectionné (node vide, simple curseur) : aucune espace insérée pour porter la couleur, elle
             // attend le texte tapé ensuite (pendingColor).
             const waiting = !range || range.collapsed;
-            if (!waiting) document.execCommand('foreColor', false, selectedColorCSS);
+            if (!waiting) document.execCommand('foreColor', false, textColor);
             colorWheelfo.setAttribute('visibility', 'hidden');
             
             setTimeout(function() {            
@@ -1074,7 +1082,7 @@ const picker = new ColorWheel(function (eventState) {
                     selection.removeAllRanges();
                     selection.addRange(range);
                 }
-                if (waiting) pendingColor(input, selectedColorCSS);
+                if (waiting) pendingColor(input, textColor);
             }, 200); 
             setTimeout(save(currentNode),1000);        
 
