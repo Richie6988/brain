@@ -27,7 +27,7 @@ def B(text, kids=(), to=None):
     return {'text': text, 'kids': list(kids), 'to': to}
 
 
-PORTAL = T('<br><i>portail : clique sur son anneau</i>', '<br><i>portal: click its ring</i>')
+PORTAL = T('<br><i>portail : clique sur sa porte ronde</i>', '<br><i>portal: click its round door</i>')
 
 DEMOS = [
     {'key': 'discover', 'name': T('Découvrir Nodz', 'Discover Nodz'),
@@ -40,24 +40,24 @@ DEMOS = [
               B(T('<b>Créer</b><br>Double-clic dans le vide : un node naît sous le pointeur. La touche Espace en crée un au centre.',
                   '<b>Create</b><br>Double-click empty space: a node appears under the pointer. The Space key creates one at the center.'),
                 [T('Essaie ici, dans le vide', 'Try it here, in the empty space')]),
-              B(T('<b>Écrire</b><br>Un clic sur un node pour écrire dedans ; glisser le déplace. Échap rend le texte, le node reste sélectionné.',
-                  '<b>Write</b><br>One click on a node to write in it; drag to move it. Esc leaves the text, the node stays selected.'),
+              B(T('<b>Écrire</b><br>Un clic au centre d\'un node pour écrire dedans ; un clic sur sa couronne le sélectionne, la glisser le déplace. Échap rend le texte, le node reste sélectionné.',
+                  '<b>Write</b><br>One click in the center of a node to write in it; a click on its ring selects it, dragging the ring moves it. Esc leaves the text, the node stays selected.'),
                 [T('Écris ici', 'Write here')]),
               B(T('<b>Relier</b><br>Tiens un node contre un autre une demi-seconde : au relâcher, ils sont reliés.',
                   '<b>Link</b><br>Hold a node against another for half a second: on release, they are linked.'),
                 [T('Relie-moi', 'Link me'), T('à moi', 'to me')]),
               B(T('<b>Voyager</b><br>Un clic sur un lien t\'emmène à l\'autre bout. Tab ou 0 : vue d\'ensemble, puis retour. Alt + flèche : le node relié dans cette direction.',
                   '<b>Travel</b><br>A click on a link takes you to the other end. Tab or 0: overview, then back. Alt + arrow: the linked node in that direction.')),
-              B(T('<b>Les dimensions</b><br>L\'anneau vivant autour de ce node est un portail vers une autre dimension.',
-                  '<b>Dimensions</b><br>The living ring around this node is a portal to another dimension.'), to=1),
+              B(T('<b>Les dimensions</b><br>L\'anneau vivant autour de ce node signale un portail vers une autre dimension : sa porte ronde, en haut à droite, y mène.',
+                  '<b>Dimensions</b><br>The living ring around this node marks a portal to another dimension: its round door, at the top right, leads there.'), to=1),
               B(T('<b>Hyperspace</b><br>Le cube en haut à droite montre toutes tes dimensions côte à côte.',
                   '<b>Hyperspace</b><br>The cube at the top right shows all your dimensions side by side.')),
               B(T('<b>Modèles</b><br>La galerie du dock range des schémas prêts à remplir, et ces univers de démonstration.',
                   '<b>Templates</b><br>The gallery in the dock holds ready-to-fill schemas, and these demo universes.')),
           ]},
          {'name': T('Découvrir · Dimensions', 'Discover · Dimensions'),
-          'hub': T('<b>Une dimension</b><br>C\'est un univers à part, avec ses propres nodes. Clique sur l\'anneau de ce node pour revenir.',
-                   '<b>A dimension</b><br>It is a universe of its own, with its own nodes. Click this node\'s ring to go back.'),
+          'hub': T('<b>Une dimension</b><br>C\'est un univers à part, avec ses propres nodes. Clique sur la porte de ce node pour revenir.',
+                   '<b>A dimension</b><br>It is a universe of its own, with its own nodes. Click this node\'s door to go back.'),
           'branches': [
               B(T('<b>Ouvrir un portail</b><br>Sélectionne un node et appuie sur Entrée : il part détailler sa propre dimension.',
                   '<b>Open a portal</b><br>Select a node and press Enter: it goes on to detail its own dimension.')),
@@ -68,7 +68,7 @@ DEMOS = [
               B(T('<b>Plus loin</b>', '<b>Further</b>'), to=2),
           ]},
          {'name': T('Découvrir · Plus loin', 'Discover · Further'),
-          'hub': T('<b>Plus loin</b><br>Clique sur l\'anneau de ce node pour revenir.', '<b>Further</b><br>Click this node\'s ring to go back.'),
+          'hub': T('<b>Plus loin</b><br>Clique sur la porte de ce node pour revenir.', '<b>Further</b><br>Click this node\'s door to go back.'),
           'branches': [
               B(T('<b>Importer / Exporter</b><br>Markdown, OPML, FreeMind, XMind, CSV, Excel, PDF : bouton du dock.',
                   '<b>Import / Export</b><br>Markdown, OPML, FreeMind, XMind, CSV, Excel, PDF: dock button.')),

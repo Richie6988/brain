@@ -6,7 +6,7 @@
 import { t } from './i18n.js';
 
 const RARE = ['soundButton', 'sfxButton', 'darkButton', 'fullscreenButton'];
-const GROUPS_AFTER = ['visitButton', 'gardien-context-button', 'notificationButton'];  // un séparateur après chacun
+const GROUPS_AFTER = ['originButton', 'gardien-context-button', 'notificationButton'];  // un séparateur après chacun
 
 export function createDock() {
     const dock = document.getElementById('button-container');

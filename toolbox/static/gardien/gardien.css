@@ -64,7 +64,10 @@ body.nz-light #gardien-grab .band { fill: rgba(104, 72, 166, 0.12); stroke: rgba
 .gt-arrow.portal circle { stroke: var(--nz-lilac); stroke-dasharray: 2 4; }
 .gt-arrow span { position: absolute; left: 50%; top: 100%; margin-left: -60px; width: 120px; text-align: center; font: 11px var(--font-mono); color: var(--nz-lilac); pointer-events: none; }
 /* Sélection (selection.js) : un halo jaune autour du trait, qui garde la couleur du node. */
-.selectednode { filter: drop-shadow(0 0 1.5px var(--nz-select)) drop-shadow(0 0 1.5px var(--nz-select)) drop-shadow(0 0 10px rgba(243, 238, 88, 0.6)); }
+/* Sélection : la couronne jaune épaisse de Nodz (constelcss.css), plus un halo qui la détache du fond. En Clair, un
+   jaune foncé : le jaune vif disparaît sur le papier (le carré le reçoit en style, d'où !important). */
+.selectednode { filter: drop-shadow(0 0 10px rgba(243, 238, 88, 0.55)); }
+body.nz-light .selectednode { stroke: var(--nz-select) !important; filter: drop-shadow(0 0 8px rgba(176, 125, 0, 0.45)); }
 .node-group.gardien-visiting .hitbox, .node-group.gardien-visiting .squareShape { stroke-width: 6px; filter: drop-shadow(0 0 10px var(--nz-select)); }
 .node-group.gardien-choice-hover .hitbox, .node-group.gardien-choice-hover .squareShape { filter: drop-shadow(0 0 16px var(--nz-blue)); }
 
@@ -426,8 +429,9 @@ body.nz-light :is(#gardien-nodebar, #gardien-nodebar .gn-menu) { border-color: r
 #gardien-nodebar .sep { width: 1px; height: 18px; margin: 0 4px; background: rgba(184, 154, 242, 0.35); }
 
 /* Portail : un anneau vivant autour du node (portal.js). Deux contours bruités se déforment en boucle : l'un respire en
-   dégradé, l'autre, en pointillés, tourne à contre-sens (SMIL, portal.js : pas de couche composée). Seul l'anneau prend la souris (survol, clic : voyage), le node
-   garde son intérieur. La visite le traverse (tour.js) : bouton de choix et passage « ⟿ » dans le fil d'Ariane. */
+   dégradé, l'autre, en pointillés, tourne à contre-sens (SMIL, portal.js : pas de couche composée). L'anneau signale
+   seulement ; la porte, pastille en haut à droite, prend le clic (voyage). La couronne du node reste à la sélection.
+   La visite le traverse (tour.js) : bouton de choix et passage « ⟿ » dans le fil d'Ariane. */
 @keyframes pr-flow { to { stroke-dashoffset: -16; } }
 foreignObject.portal.stylebutton { overflow: visible; animation: none; pointer-events: none; background: none; }
 foreignObject.portal.stylebutton > div.portal-door { display: block; width: 100%; height: 100%; border: 0; border-radius: 0; background: none;
@@ -436,9 +440,13 @@ foreignObject.portal.stylebutton > div.portal-door svg.pr { display: block; widt
 .portal-door .pr path { fill: none; }
 .portal-door .pr-breath path { stroke-width: 3.2; stroke-linejoin: round; filter: drop-shadow(0 0 3px var(--nz-blue)); transition: stroke-width 0.25s; }
 .portal-door .pr-drift path { stroke: var(--nz-lilac); stroke-width: 1.4; stroke-dasharray: 2 6; stroke-linecap: round; opacity: 0.85; animation: pr-flow 3s linear infinite; }
-.portal-door .pr-hit { fill: none; stroke: transparent; stroke-width: 12; pointer-events: stroke; cursor: pointer; }
-.portal-door:hover .pr-breath path { stroke-width: 5; filter: drop-shadow(0 0 8px var(--nz-blue)); }
-.portal-door:hover .pr-drift path { animation-duration: 0.6s; }
+.portal-door .pr-door { pointer-events: all; cursor: pointer; }
+.portal-door .pr-door circle { fill: #1766C2; stroke: #b89af2; stroke-width: 1.6; filter: drop-shadow(0 0 4px rgba(30, 144, 255, 0.7));
+    transition: fill var(--dur-1) var(--ease-out); }
+.portal-door .pr-door path { fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.portal-door .pr-door:hover circle { fill: #6848A6; }
+.portal-door:has(.pr-door:hover) .pr-breath path { stroke-width: 5; filter: drop-shadow(0 0 8px var(--nz-blue)); }
+.portal-door:has(.pr-door:hover) .pr-drift path { animation-duration: 0.6s; }
 .gt-crumbs .gt-portal { flex: none; color: var(--nz-lilac); font-size: 14px; text-shadow: 0 0 8px var(--nz-blue); }
 
 /* Galerie : schémas faits de nodes et de liens (schemas.js), par famille, cartes sombres à l'aperçu dessiné. */
@@ -647,7 +655,6 @@ body.nz-light .node-group[type=code] .node-text-input pre.code-output { color: v
     body #button-container::-webkit-scrollbar { display: none; }
     body #button-container > * { flex: none; scroll-snap-align: start; }
 }
-#visitButton { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M12 2.5l2.5 3h-5zM12 21.5l2.5-3h-5zM2.5 12l3-2.5v5zM21.5 12l-3-2.5v5z' fill='%23000'/%3E%3C/svg%3E"); --icon-size: 90%; }
 #exportButton { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4v13M4 13l4 4 4-4M16 20V7M12 11l4-4 4 4'/%3E%3C/svg%3E"); --icon-size: 80%; }
 #guideButton { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7'/%3E%3Ccircle cx='12' cy='17' r='.7' fill='%23000'/%3E%3C/svg%3E"); --icon-size: 90%; }
 /* Guide (guide.js) : fenêtre sombre comme les autres panneaux, parcours de découverte, raccourcis, cartes. */

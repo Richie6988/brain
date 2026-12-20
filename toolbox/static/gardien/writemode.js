@@ -1,16 +1,18 @@
-// Un seul modèle pour prendre un node de texte : un clic, n'importe où dessus, y écrit, le curseur là où l'on a
-// cliqué ; appuyer puis glisser le déplace, depuis n'importe où ; Échap rend le texte et laisse le node sélectionné,
-// avec sa barre d'outils (keyEvents.js). Ctrl+clic et le rectangle sélectionnent ; F2 écrit dans le node sélectionné.
+// Prendre un node de texte : la couronne le sélectionne (et le déplace), comme Nodz l'a toujours fait ; un clic au
+// centre y écrit, le curseur là où l'on a cliqué, et appuyer au centre puis glisser le déplace aussi. Échap rend le
+// texte et laisse le node sélectionné, avec sa barre d'outils (keyEvents.js). Ctrl+clic et le rectangle sélectionnent ;
+// F2 écrit dans le node sélectionné.
 //
-// Nodz décide « anneau ou texte » avec selectionArea(event, node, 'up') (mouseEvents.js) : pour le clic qui doit
-// sélectionner, on lui répond « anneau ». Le node survolé (currentNode) se lit aussi au déplacement du pointeur, et pas
+// Nodz décide « couronne ou texte » avec selectionArea(event, node, 'up') (mouseEvents.js) : pour un appui au centre
+// d'un node qui n'est ni sélectionné ni en écriture, on lui répond « couronne » (il le prend pour un glisser), puis on
+// écrit au relâcher s'il n'a pas bougé. Le node survolé (currentNode) se lit aussi au déplacement du pointeur, et pas
 // seulement quand il franchit le trait de 4 px du contour (un node apparu sous un pointeur immobile restait muet).
 
 const textNode = node => (node.getAttribute('type') || 'text') === 'text';
 const inputOf = node => node.querySelector('.node-text-input');
 
-// Le node se prend en entier (sélection et glisser depuis le centre) tant qu'il n'est ni sélectionné ni en écriture.
-export function grabsWhole(node) {
+// Le centre du node se prend (glisser, ou écrire au clic) tant qu'il n'est ni sélectionné ni en écriture.
+function grabsWhole(node) {
     return !!node && textNode(node) && node.getAttribute('lock') !== '1' && !selectedNodes.includes(node)
         && document.activeElement !== inputOf(node);
 }
@@ -29,7 +31,8 @@ export function createWriteMode() {
         aim = !adding && node && textNode(node) && selectedNodes.includes(node) ? { node, x: event.clientX, y: event.clientY, at: performance.now() } : null;
         if (!grabsWhole(node) || event.target.closest('a')) return;  // un lien du texte suit son chemin (hyperlinks.js)
         if (Object.values(node.tools || {}).some(tool => tool?.contains?.(event.target))) return;
-        if (node.children[3]?.contains(event.target)) return;  // l'anneau du portail voyage
+        if (node.children[3]?.contains(event.target)) return;  // la porte du portail voyage
+        if (!adding && nodzArea(event, node, 'up')) return;  // la couronne : Nodz sélectionne, comme toujours
         CurrentNode(node);
         forced = event;
         if (!adding) press = { node, x: event.clientX, y: event.clientY };
@@ -50,7 +53,6 @@ export function createWriteMode() {
         if (event.buttons || isSizing) return;
         const node = event.target.closest?.('.node-group');
         if (node && node !== currentNode) CurrentNode(node);
-        if (grabsWhole(node) && !event.target.closest('a')) svg.style.cursor = 'grab';  // après Nodz, qui mettait « text »
     });
 
     // Clic sur un node déjà sélectionné : Nodz donne le focus au texte un peu après (curseur au début) ; le curseur va

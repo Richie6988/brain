@@ -53,6 +53,8 @@ const WEBLINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4
 const SPLIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="6" height="6" rx="1"/><path d="M9 12h3M12 5v14M12 5h3M12 12h3M12 19h3"/>'
     + '<circle cx="18" cy="5" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="18" cy="19" r="2"/></svg>';
 const PLANNED = /\.(docx|pptx|pdf|md|markdown)$/i;  // documents dont le serveur sait lire le plan (graph/extract.py)
+const VISIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v4M9.8 4.7L12 2.5l2.2 2.2M12 21.5v-4M9.8 19.3l2.2 2.2 2.2-2.2M2.5 12h4M4.7 9.8L2.5 12l2.2 2.2M21.5 12h-4M19.3 9.8l2.2 2.2-2.2 2.2"/></svg>';
+const DOOR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h8v16h-8M3 12h11M10 8l4 4-4 4"/></svg>';
 const TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
 
 // Image : le choix de fichier de Nodz (le même que son double-clic sur l'image).
@@ -87,6 +89,12 @@ const TOOLS = {
         { icon: 'calendar', title: t('nb.reminder'), group: TYPE, index: 6, on: 'click' },
         { icon: node => (node.getAttribute('lock') === '1' ? 'lock' : 'unlock'), title: t('nb.lock'), group: TYPE, index: 7, on: 'click' },
         { icon: 'layer', title: t('nb.portal'), group: TYPE, index: 8, on: 'click' },
+        // le node est un portail : y entrer (comme sa porte, portal.js)
+        { kind: 'do', svg: DOOR, title: t('nb.enter'), when: node => node.children[3]?.style.display === 'block',
+            run: node => node.querySelector('.portal-door')?.click() },
+        // la visite part de ce node (tour.js, par gardien.js)
+        { kind: 'do', svg: VISIT, title: t('g.visit'), when: () => selectedNodes.length === 1,
+            run: node => document.dispatchEvent(new CustomEvent('gardien-visit', { detail: { node } })) },
         { kind: 'menu', menu: 'branch', svg: ICON_BRANCH, title: t('nb.branch'), when: node => kin(node, 'down').length },  // une branche : des enfants
         { kind: 'menu', menu: 'pick', svg: ICON_PICK, title: t('nb.pick'), when: node => kin(node, 'all').length },  // rien de relié : rien à sélectionner
         { kind: 'menu', menu: 'layout', svg: ICON_LAYOUT, title: t('nb.layout'), when: () => selectedNodes.length > 1 },  // ranger la sélection

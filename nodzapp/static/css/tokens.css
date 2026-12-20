@@ -78,6 +78,7 @@ body.nz-light {
     --nz-focus: #1766C2;
     --nz-segment: #6848A6;
     --nz-on-segment: #fff;
+    --nz-select: #b07d00;       /* jaune foncé : 3:1 au moins sur le papier */
     --nz-positive: #0b8a56;
     --nz-danger: #c62828;
     --nz-shadow: 0 18px 50px rgba(68, 8, 82, 0.16);

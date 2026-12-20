@@ -1,7 +1,9 @@
-// Portail d'un node : un anneau autour de lui, au tracé vivant. Deux contours bruités (sommes de sinus aux phases tirées
-// au hasard, propres à chaque portail) se déforment en boucle : l'un respire en dégradé violet → bleu, l'autre, en
-// pointillés, tourne à contre-sens. Seul l'anneau prend la souris (survol et clic de Nodz : voyage) ; l'intérieur du
-// node reste à lui. Nodz appelle window.portalRing() en créant chaque node ; son contenu remplace l'ancienne porte.
+// Portail d'un node : un anneau autour de lui, au tracé vivant, et une porte. Deux contours bruités (sommes de sinus aux
+// phases tirées au hasard, propres à chaque portail) se déforment en boucle : l'un respire en dégradé violet → bleu,
+// l'autre, en pointillés, tourne à contre-sens. L'anneau ne fait que signaler : il ne prend pas la souris (il était
+// posé sur la couronne qui sélectionne). Seule la porte, une pastille en haut à droite, prend le clic de Nodz (voyage),
+// et son appui ne descend pas jusqu'au node (ni sélection ni glisser). Nodz appelle window.portalRing() en créant
+// chaque node ; son contenu remplace l'ancienne porte.
 
 const POINTS = 72;
 const FRAMES = 4;
@@ -74,5 +76,9 @@ window.portalRing = () => {
 <stop offset="0" stop-color="#b89af2"/><stop offset="0.5" stop-color="#1E90FF"/><stop offset="1" stop-color="#33FF99"/></linearGradient></defs>
 <g class="pr-breath" stroke="url(#${id})">${morph(57, waves([3, 5, 8], 3.2), 7 + Math.random() * 3)}</g>
 <g class="pr-drift">${morph(62, waves([2, 7, 11], 2.4), 5 + Math.random() * 3)}</g>
-<circle class="pr-hit" r="59"/></svg>`;
+<g class="pr-door" transform="translate(45 -45)"><circle r="10.5"/><path d="M-0.5 -5.5h5.5v11h-5.5M-6 0h6.5M-2.5 -3.5l3.5 3.5-3.5 3.5"/></g></svg>`;
 };
+
+const stop = event => { if (event.target.closest?.('.pr-door')) event.stopPropagation(); };
+document.addEventListener('pointerdown', stop, true);
+document.addEventListener('mousedown', stop, true);

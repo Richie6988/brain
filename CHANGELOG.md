@@ -1,5 +1,18 @@
 # Changelog
 
+## Sélection, portail et Visite (retour d'usage)
+
+- **Sélection bien visible comme avant** : la couronne jaune épaisse de Nodz revient (la couleur du node gardée avec
+  un léger halo se voyait trop peu), avec un halo par-dessus ; en Clair, un jaune foncé lisible sur le papier.
+- **La couronne sélectionne, le centre écrit** : un clic sur la couronne d'un node le sélectionne et la glisser le
+  déplace, comme avant ; un clic au centre y écrit. La zone de saisie allumée au survol est de nouveau la seule
+  couronne.
+- **Portail** : l'anneau vivant ne fait plus que signaler, il ne prend plus la souris (il était posé sur la couronne :
+  sélectionner ou voyager dépendait du pixel). On voyage par une porte ronde distincte, en haut à droite du node, ou
+  par « Ouvrir le portail » dans la barre du node ; l'appui sur la porte ne sélectionne ni ne déplace le node.
+- **Visite** : le bouton quitte le dock pour la barre du node, puisqu'elle part du node sélectionné.
+- Guide et démo Découvrir disent ces règles.
+
 ## Premiers pas
 
 - **Pastille « Premiers pas »** en bas à gauche (au-dessus du dock sur téléphone) : cinq gestes à découvrir, créer

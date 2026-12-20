@@ -27,7 +27,7 @@ const STEPS_FR = [
     ['link', 'Relie tes idées', 'Tiens un node contre un autre une demi-seconde : au relâcher, ils sont reliés. Avec un node sélectionné, [Espace] '
         + 'crée un enfant relié ; avec plusieurs, il les relie. Un clic sur un lien te fait voyager à l\'autre bout.'],
     ['portal', 'Plonge dans une dimension', 'Chaque dimension est un univers à part. [Entrée] ouvre un portail : le node part détailler sa propre '
-        + 'dimension. [Shift] liste les dimensions, l\'Hyperspace (le cube en haut à droite) les montre toutes à la fois.'],
+        + 'dimension, et la porte ronde en haut à droite du node y mène. [Shift] liste les dimensions, l\'Hyperspace (le cube en haut à droite) les montre toutes à la fois.'],
     ['tidy', 'Range, invite, exporte', 'Branche, dans la barre d\'un node, range sa branche en arbre ou la replie. Inviter ouvre un salon en direct ; '
         + 'Importer / Exporter fait entrer et sortir tes cartes (Markdown, OPML, FreeMind, XMind, CSV, PDF).'],
 ];
@@ -57,7 +57,8 @@ const SHORTCUTS_FR = [
         ['[Alt]+[P]', 'Plan de la dimension : les nodes en arborescence, au clavier'],
     ]],
     ['Sélectionner et éditer', [
-        ['Clic sur un node', 'Écrire dedans, le curseur là où l\'on clique ; glisser le déplace ; [Échap] le laisse sélectionné'],
+        ['Clic sur la couronne d\'un node', 'Le sélectionner (barre d\'outils) ; glisser la couronne le déplace'],
+        ['Clic au centre d\'un node', 'Écrire dedans, le curseur là où l\'on clique ; [Échap] le laisse sélectionné'],
         ['Glisser un node', 'Le déplacer, avec toute la sélection'],
         ['[Ctrl] + glisser le vide', 'Sélection rectangle'],
         ['[Ctrl]+[A]', 'Tout sélectionner'],
@@ -74,9 +75,9 @@ const SHORTCUTS_FR = [
 ];
 
 const CARDS_FR = [
-    ['Barre d\'un node', 'Changer de dimension : son portail ; Branche pour ranger sa branche en arbre ou la replier ; Sélection pour sélectionner sa lignée : '
+    ['Barre d\'un node', 'Changer de dimension : son portail ; Ouvrir le portail : y entrer ; Visite : partir de ce node ; Branche pour ranger sa branche en arbre ou la replier ; Sélection pour sélectionner sa lignée : '
         + 'Amont (ses parents), Aval (ses enfants) ou Tout ce qui lui est relié.'],
-    ['Visite', 'Bouton du dock : de grosses flèches entourent le node sélectionné, une par lien. Survole-en une : l\'aperçu en haut '
+    ['Visite', 'Bouton de la barre du node : de grosses flèches entourent le node sélectionné, une par lien. Survole-en une : l\'aperçu en haut '
         + 'montre le node où elle mène ; clique : la caméra y glisse. Un clic sur un autre node en fait le centre.'],
     ['Disposition', 'Bouton de la barre du node, avec deux nodes sélectionnés ou plus : Arbre, Nuage, Ligne, Colonne, Grille ou Répulsion. '
         + 'Le rangement est enregistré, chaque node compte pour sa vraie taille (image, document), un seul Ctrl+Z revient.'],
@@ -105,7 +106,7 @@ const STEPS_EN = [
     ['link', 'Link your ideas', 'Hold a node against another for half a second: on release, they are linked. With a node selected, [Space] '
         + 'creates a linked child; with several, it links them. A click on a link takes you to the other end.'],
     ['portal', 'Dive into a dimension', 'Each dimension is a universe of its own. [Enter] opens a portal: the node goes on to detail its own '
-        + 'dimension. [Shift] lists the dimensions, the Hyperspace (the cube at the top right) shows them all at once.'],
+        + 'dimension, and the round door at the node\'s top right leads there. [Shift] lists the dimensions, the Hyperspace (the cube at the top right) shows them all at once.'],
     ['tidy', 'Tidy, invite, export', 'Branch, in a node\'s toolbar, tidies its branch into a tree or folds it. Invite opens a live room; '
         + 'Import / Export brings your maps in and out (Markdown, OPML, FreeMind, XMind, CSV, PDF).'],
 ];
@@ -134,7 +135,8 @@ const SHORTCUTS_EN = [
         ['[Alt]+[P]', 'Outline of the dimension: the nodes as a tree, from the keyboard'],
     ]],
     ['Select and edit', [
-        ['Click a node', 'Write in it, the cursor where you click; drag to move it; [Esc] leaves it selected'],
+        ['Click a node\'s ring', 'Select it (toolbar); drag the ring to move it'],
+        ['Click the center of a node', 'Write in it, the cursor where you click; [Esc] leaves it selected'],
         ['Drag a node', 'Move it, with the whole selection'],
         ['[Ctrl] + drag empty space', 'Rectangle selection'],
         ['[Ctrl]+[A]', 'Select all'],
@@ -151,9 +153,9 @@ const SHORTCUTS_EN = [
 ];
 
 const CARDS_EN = [
-    ['Node toolbar', 'Change dimension: its portal; Branch to tidy its branch into a tree or fold it; Selection to select its lineage: '
+    ['Node toolbar', 'Change dimension: its portal; Open the portal: go in; Tour: start from this node; Branch to tidy its branch into a tree or fold it; Selection to select its lineage: '
         + 'Upstream (its parents), Downstream (its children) or Everything linked to it.'],
-    ['Tour', 'Dock button: big arrows surround the selected node, one per link. Hover one: the preview at the top '
+    ['Tour', 'Node toolbar button: big arrows surround the selected node, one per link. Hover one: the preview at the top '
         + 'shows the node it leads to; click: the camera glides there. A click on another node makes it the center.'],
     ['Layout', 'Node toolbar button, with two or more selected nodes: Tree, Cloud, Row, Column, Grid or Repulsion. '
         + 'The arrangement is saved, each node counts at its real size (image, document), a single Ctrl+Z goes back.'],

@@ -27,7 +27,6 @@ import { createLinkJump } from './linkjump.js';
 import { createLinkDrop } from './linkdrop.js';
 import { createLikes } from './likes.js';
 import { createCaptions } from './captions.js';
-import { createSelection } from './selection.js';
 import { createNodebar } from './nodebar.js';
 import { createPhysics } from './physics.js';
 import { createMissions } from './missions.js';
@@ -137,16 +136,9 @@ const reminders = part('reminders', () => createReminders({ bridge, say, sfx }))
 const tour = part('tour', () => createTour({ bridge, say }));
 part('a11y', () => createA11y({ bridge }));  // noms accessibles du dock, Tab rendu au focus, Alt + flèches de node en node
 // Visite : bouton du dock, à partir du node sélectionné (le dernier d'une multisélection).
-const visitButton = Object.assign(document.createElement('button'), { type: 'button', className: 'menuBtn', id: 'visitButton', title: t('g.visit') });
-document.getElementById('originButton')?.after(visitButton);
-visitButton.addEventListener('click', () => {
-    const node = selectedNodes.filter(n => n.isConnected).at(-1);
-    if (node) tour?.start(node);
-    else say(t('g.visitPick'));
-});
+document.addEventListener('gardien-visit', event => tour?.start(event.detail.node));  // bouton Visite de la barre du node
 const room = part('room', () => createRoom({ bridge, say }));  // salons multijoueur : bouton Inviter, curseurs, gestes en direct
 part('likes', () => createLikes());  // clic droit sur un node : un like, son éclat de cœurs et sa pastille
-part('selection', () => createSelection());  // la forme sélectionnée garde sa couleur, un halo la signale
 part('captions', () => createCaptions());  // le nom du fichier sous l'aperçu des nodes document
 const dataset = part('dataset', () => createDataset({ bridge, say, onDone: refs => bridge.perform({ op: 'frame', refs }) }));  // import de cartes et de tableaux
 part('exchange', () => createExchange({ dataset, filters, say }));
