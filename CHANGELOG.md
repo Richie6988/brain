@@ -1,5 +1,10 @@
 # Changelog
 
+## Menu Plus : toute la ligne cliquable
+
+- Son, Effets sonores, Thème, Plein écran : un clic n'importe où sur la ligne agit, plus seulement sur l'icône ou le
+  libellé.
+
 ## Export PDF : texte complet et lisible
 
 - Le texte d'un node n'est plus coupé en haut ni décalé d'une ligne : il est centré en CSS sur le canevas, et la

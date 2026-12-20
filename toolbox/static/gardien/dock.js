@@ -27,9 +27,11 @@ export function createDock() {
         if (!button) return;
         const row = Object.assign(document.createElement('div'), { className: 'gmo-row' });
         const label = Object.assign(document.createElement('span'), { textContent: button.getAttribute('aria-label') || button.title });
-        // Nodz réagit tantôt au clic, tantôt au mousedown (thème) : le libellé rejoue les deux sur le bouton.
-        label.addEventListener('mousedown', event => { event.preventDefault(); button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, detail: 1 })); });
-        label.addEventListener('click', () => button.click());
+        // Toute la ligne est cliquable. Nodz réagit tantôt au clic, tantôt au mousedown (thème) : hors du bouton, la
+        // ligne rejoue les deux sur lui.
+        const off = event => button.contains(event.target);
+        row.addEventListener('mousedown', event => { if (off(event)) return; event.preventDefault(); button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, detail: 1 })); });
+        row.addEventListener('click', event => { if (!off(event)) button.click(); });
         button.setAttribute('role', 'menuitem');
         row.append(button, label);
         menu.append(row);
