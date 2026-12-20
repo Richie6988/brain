@@ -10,13 +10,15 @@
 // Les bibliothèques (static/vendor) ne se chargent qu'au premier document de leur format.
 // - Vidéo : lue par le navigateur dans le node ; un clic au centre la lance ou l'arrête (glisser déplace toujours le node),
 //   Lecture dans sa barre, plein écran avec les contrôles par double-clic ou Agrandir.
+// - Modèle 3D (STL, OBJ, PLY, GLB) : model3d.js.
 
 import { t } from './i18n.js';
+import { MODEL, viewModel } from './model3d.js';
 
 const VENDOR = `${NODZ_BASE}/static/vendor`;
 const PDFJS = `${VENDOR}/pdfjs-4.10.38`;
 export const VIDEO = /\.(mp4|webm|mov|m4v|ogv)$/i;
-const KINDS = [['video', VIDEO], ['pdf', /\.pdf$/i], ['word', /\.docx$/i], ['sheet', /\.(xlsx|xlsm|xls|ods|csv)$/i], ['slides', /\.pptx$/i]];
+const KINDS = [['video', VIDEO], ['model', MODEL], ['pdf', /\.pdf$/i], ['word', /\.docx$/i], ['sheet', /\.(xlsx|xlsm|xls|ods|csv)$/i], ['slides', /\.pptx$/i]];
 const SIDE = 280;          // côté d'un node à son premier document : à surface égale, la forme suit ensuite la page
 const SHEET_RATIO = 1.414; // un classeur : une feuille A4 couchée
 const SHEET_VIEW = 760;    // px de tableau montrés dans la largeur du node
@@ -414,6 +416,7 @@ async function show(node, blob, name) {
     card(box, name, kind === 'other' ? (/\.(doc|ppt)$/i.test(name) ? t('doc.legacy') : '') : t('doc.loading'));
     if (kind === 'other') return;
     if (kind === 'video') return play(doc);
+    if (kind === 'model') return model(doc);
     try {
         if (kind === 'pdf') {
             doc.pdf = await openPdf(new Uint8Array(await blob.arrayBuffer()));
@@ -454,6 +457,18 @@ function central(event, doc) {
     const r = box.getBoundingClientRect();
     if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) return false;
     return !selectionArea({ clientX: event.clientX, clientY: event.clientY, target: box }, node, 'up');
+}
+
+async function model(doc) {
+    try {
+        const view = await viewModel(doc.node, doc.box, doc.blob, doc.name, event => central(event, doc));
+        if (docs.get(doc.node) !== doc) return view.dispose();
+        doc.model = view;
+        fit(doc.node, 1);
+    } catch (error) {
+        console.error('modèle 3D', doc.name, error);
+        if (docs.get(doc.node) === doc) card(doc.box, doc.name, t('doc.failed'));
+    }
 }
 
 // Lecture ou pause ; l'icône Lecture se montre à l'arrêt.
@@ -500,6 +515,7 @@ function forget(node) {
     if (!doc) return;
     doc.video?.pause();
     doc.abort?.abort();
+    doc.model?.dispose();
     if (doc.url) URL.revokeObjectURL(doc.url);
     doc.task?.cancel();
     doc.resize?.disconnect();
@@ -562,7 +578,7 @@ async function mark(doc) {
 
 async function find(node, text) {
     const doc = docs.get(node);
-    if (!doc || doc.kind === 'other' || doc.kind === 'video') return false;
+    if (!doc || ['other', 'video', 'model'].includes(doc.kind)) return false;
     doc.query = (text || '').trim().toLowerCase();
     if (!doc.query) return mark(doc), false;
     let page = -1;
@@ -700,6 +716,7 @@ function createViewer() {
 function open(node) {
     const doc = docs.get(node);
     if (doc?.video) return big(doc.video), true;
+    if (doc?.model) return doc.model.open(), true;
     if (!doc || doc.kind === 'other' || !(doc.pdf || doc.view)) return false;
     viewer ??= createViewer();
     viewer.open(doc);
@@ -741,6 +758,8 @@ export const documents = {
     // La vidéo du node, ou rien : Lecture ou pause par la barre du node.
     video: node => docs.get(node)?.video || null,
     toggle,
+    // Le modèle 3D du node, ou rien : rotation, rendu et recentrage par la barre du node.
+    model: node => docs.get(node)?.model || null,
     find,
     forget,
     // Image de la page affichée d'un PDF (vue de côté), ou rien.

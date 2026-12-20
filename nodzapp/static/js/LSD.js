@@ -418,21 +418,8 @@ function loadFile(nodeID, fileName, spinner, fileContainer) {
                     
         return response.blob(); // Clone the response and get response body as Blob
     }).then(blob => {
-        if (fileName.endsWith('.stl')) {
-            // STL file detected
-            spinner.style.display = 'none';
-            setTimeout(function() {
-                openFile(blob, fileContainer);
-            }, 100);
-        } else {
-            const match = nodeID.match(/\d+/);
-            const number = match ? parseInt(match[0]) : null; 
-            if (document.getElementById(`stlContainer-${number}`)) {
-                document.getElementById(`stlContainer-${number}`).parentNode.removeChild(document.getElementById(`stlContainer-${number}`));
-            }                         
-            spinner.style.display = 'none'; 
-            showDocument(fileContainer.closest('.node-group'), blob, fileName);  // PDF, Word, Excel, PowerPoint : dessinés dans le node
-        }  
+        spinner.style.display = 'none';
+        showDocument(fileContainer.closest('.node-group'), blob, fileName);  // documents, vidéos et modèles 3D : dessinés dans le node
     })
     .catch(error => {
         console.error('Error fetching data:', error);

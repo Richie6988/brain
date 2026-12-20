@@ -1,5 +1,21 @@
 # Changelog
 
+## 3D refaite
+
+- Le type 3D lit STL, OBJ, PLY et GLB avec three.js 0.170 (fourni dans vendor, sous licence MIT) ; l'ancien visionneur
+  (STLviewer.js, customThree.js) est retiré. Il plantait au chargement d'une dimension (« container.parentElement is
+  null ») et n'affichait plus que la carte du fichier.
+- Dans le node : glisser au centre tourne le modèle, Maj+glisser le déplace, la molette zoome quand le node est
+  sélectionné ; la couronne sélectionne et déplace le node comme avant. La barre du node ajoute Rotation automatique,
+  Rendu (plein, fil de fer, arêtes) et Vue d'origine.
+- Double-clic ou Agrandir : grande vue avec orbite, vues 3/4, face, dessus et côté, couleur, rotation, capture PNG,
+  téléchargement, nombre de triangles et dimensions. Échap ferme ; la vue choisie revient dans le node.
+- Sobre : un seul contexte WebGL partagé par tous les nodes 3D, qui peignent leur image dans un simple canevas et
+  seulement quand elle change (aucun rendu au repos, contre une boucle de rendu et un contexte par node avant) ; la
+  bibliothèque n'est chargée qu'au premier modèle. Huit modèles de 200 000 triangles : univers toujours à 60 images/s
+  au déplacement.
+- Les normales des STL sont recalculées : beaucoup de fichiers exportés les laissent à zéro, le modèle sortait noir.
+
 ## Vidéo : lecture au clic
 
 - Un clic au centre d'un node Vidéo lance ou arrête la lecture, sans passer par le plein écran (un glisser ne compte

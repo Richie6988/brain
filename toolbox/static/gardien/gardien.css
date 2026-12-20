@@ -1119,6 +1119,33 @@ body.nz-light .selectionBox { stroke: var(--nz-violet); }
     background: rgba(5, 12, 23, 0.62) no-repeat 56% center / 22px
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 4l13 8-13 8z' fill='%23fff'/%3E%3C/svg%3E");
     box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55); }
+/* Modèle 3D (model3d.js) : image du contexte WebGL commun, sur un fond de studio. */
+.gd-doc:has(> .gd-model) { background: radial-gradient(circle at 50% 38%, #1d2540, #070b14 75%); }
+body.nz-light .gd-doc:has(> .gd-model) { background: radial-gradient(circle at 50% 38%, #ffffff, #dde3ee 75%); }
+.gd-model { display: block; width: 100%; height: 100%; }
+/* Vue en grand d'un modèle 3D : rendus, couleur, rotation, vues, capture et mesures. */
+#gardien-model { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: center; background: rgba(2, 6, 16, 0.72); }
+#gardien-model .gm-panel { display: grid; grid-template-rows: auto 1fr; width: min(1200px, 94vw); height: 92vh; overflow: hidden;
+    border: 1px solid var(--nz-card-line); border-radius: 14px; background: var(--nz-card); box-shadow: var(--nz-card-shadow); }
+#gardien-model header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; font: 12px var(--font-mono);
+    color: var(--nz-card-text); border-bottom: 1px solid var(--nz-line); }
+#gardien-model .gm-kind { padding: 3px 8px; border-radius: 5px; font-size: 11px; color: #fff; background: var(--nz-violet); }
+#gardien-model .gm-name { flex: 1; min-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gardien-model .gm-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: rgba(104, 72, 166, 0.18); }
+#gardien-model .gm-btn { padding: 5px 10px; font: inherit; color: var(--nz-text-soft); text-decoration: none; cursor: pointer;
+    border: 1px solid transparent; border-radius: 6px; background: none; }
+#gardien-model .gm-btn:hover { color: var(--nz-text-bright); background: rgba(104, 72, 166, 0.45); }
+#gardien-model .gm-btn[aria-pressed="true"] { color: #fff; background: rgba(30, 144, 255, 0.28); border-color: var(--nz-blue); }
+#gardien-model .gm-close { width: 32px; padding: 3px 0; font-size: 18px; line-height: 1; }
+#gardien-model .gm-color { display: inline-grid; cursor: pointer; }
+#gardien-model .gm-color[hidden] { display: none; }
+#gardien-model .gm-color input { width: 30px; height: 26px; padding: 0; border: 1px solid var(--nz-field-line); border-radius: 6px; background: none; cursor: pointer; }
+#gardien-model .gm-body { position: relative; min-height: 0; background: radial-gradient(circle at 50% 38%, #1d2540, #070b14 75%); }
+body.nz-light #gardien-model .gm-body { background: radial-gradient(circle at 50% 38%, #ffffff, #dde3ee 75%); }
+#gardien-model canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+#gardien-model canvas:active { cursor: grabbing; }
+#gardien-model .gm-info { position: absolute; left: 12px; bottom: 10px; margin: 0; padding: 4px 10px; border-radius: 8px; font: 11px var(--font-mono);
+    color: #e2e8f0; background: rgba(5, 12, 23, 0.7); pointer-events: none; }
 .gd-count { position: absolute; right: 6px; bottom: 6px; padding: 2px 7px; border-radius: 9px; font: 600 11px var(--font-mono);
     color: #fff; background: rgba(15, 23, 42, 0.72); }
 .gd-mark { position: absolute; background: rgba(255, 214, 0, 0.42); outline: 1px solid rgba(255, 170, 0, 0.9); border-radius: 2px; }

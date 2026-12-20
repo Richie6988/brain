@@ -80,7 +80,7 @@ class DeploymentTests(TestCase):
     def test_universe_exposes_url_prefix_and_loads_base_js_first(self):
         html = self.client.get('/universe').content.decode()
         self.assertIn('data-base=""', html)
-        self.assertLess(html.index('js/base.js'), html.index('js/STLviewer.js'))
+        self.assertLess(html.index('js/base.js'), html.index('js/colorWheel.js'))
 
     def test_cookies_do_not_collide_with_paintit(self):
         response = self.client.get('/login/')

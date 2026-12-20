@@ -1300,35 +1300,10 @@ function createNode(x,y,id) {
                 if (!response.ok) {
                     throw new Error('Network response was not ok');
                 }
-                const container = document.getElementById(`stlContainer-${nodeID}`);
-
-                if (container) {
-                    // Check if observer exists in the map
-                    const resizeObserver = resizeObservers.get(number);                    
-                    if (resizeObserver) {
-                        // Unobserve and remove the observer
-                        resizeObserver.unobserve(container);
-                        resizeObservers.delete(number);  // Remove from the map
-                    }                        
-                    // Remove the container element
-                    container.parentNode.removeChild(container);
-                }
             }).then(() => {
-                if (name.endsWith('.stl')) {
-                    // Do something specific for .stl files
-                    console.log('STL file detected');
-                    spinner.style.display = 'none';
-                    showDocument(nodeGroup, file, name);  // l'aperçu d'un document précédent s'efface
-                    setTimeout(function() {
-                        openFile(file, fileContainer);
-                    }, 100);
-                    nodeSizing(nodeGroup,200,200);
-                } else {
-                    spinner.style.display = 'none';
-                    nodeGroup.setAttribute('file',nodeGroup.getAttribute('id'));
-                    showDocument(nodeGroup, file, name);  // PDF, Word, Excel, PowerPoint : dessinés dans le node (gardien/documents.js)
-                }
-                
+                spinner.style.display = 'none';
+                nodeGroup.setAttribute('file',nodeGroup.getAttribute('id'));
+                showDocument(nodeGroup, file, name);  // documents, vidéos et modèles 3D : dessinés dans le node (gardien/documents.js)
                 save(nodeGroup); 
             })
             .catch(error => {

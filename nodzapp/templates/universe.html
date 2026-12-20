@@ -18,10 +18,10 @@
     <link rel="stylesheet" href="{% static 'css/modern.css' %}">
 
     <!-- JS files -->
+    <!-- three.js des modèles 3D (gardien/model3d.js), importé au premier modèle ; la table précède tout module -->
+    <script type="importmap">{"imports": {"three": "{% static 'vendor/three-0.170.0/three.module.min.js' %}"}}</script>
     <script src="{% static 'js/base.js' %}"></script>
-    <script src="{% static 'js/STLviewer.js' %}"></script>
     <script src="{% static 'js/colorWheel.js' %}"></script>
-    <script src="{% static 'js/customThree.js' %}"></script>
     <script src="{% static 'js/customSVG.js' %}"></script>
     <script src="{% static 'js/customhtml2canvas.js' %}"></script>
     <script src="{% static 'js/calendar.js' %}"></script>

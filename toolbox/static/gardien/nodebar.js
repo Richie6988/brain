@@ -16,6 +16,7 @@ import { setStyle, show } from './frames.js';
 import { dragging as gesture } from './gesture.js';
 import { ICON_LAYOUT } from './disposition.js';
 import { documents, VIDEO } from './documents.js';
+import { MODEL } from './model3d.js';
 import { t } from './i18n.js';
 
 const TYPE = 'type', TEXT = 'text', FILE = 'file', CANVAS = 'canvas';  // barres d'outils du node (node.tools, elementsCreation.js)
@@ -66,9 +67,16 @@ const TYPE_ICONS = {
     video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/>',
 };
 // 3D et Vidéo : des nodes fichier (type « file » de Nodz) que leur fichier distingue ; le menu les propose à part.
-const MEDIA = { model3d: /\.stl$/i, video: VIDEO };
-const ACCEPT = { file: '', model3d: '.stl', video: 'video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v,.ogv' };
+const MEDIA = { model3d: MODEL, video: VIDEO };
+const ACCEPT = { file: '', model3d: '.stl,.obj,.ply,.glb', video: 'video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v,.ogv' };
 const shownType = (node, type) => (type === 'file' && Object.keys(MEDIA).find(media => MEDIA[media].test(node.getAttribute('filename') || ''))) || type;
+const SPIN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/><path d="M12 8l3 2v4l-3 2-3-2v-4z"/></svg>';
+const RENDER_ICONS = {
+    solid: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" fill="currentColor" fill-opacity=".35"/></svg>',
+    wire: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5L20 16.5M20 7.5L4 16.5M12 3v18"/></svg>',
+    edges: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>',
+};
+const RECENTER = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>';
 const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>';
 const typeIcon = type => `<svg viewBox="0 0 24 24" aria-hidden="true">${TYPE_ICONS[type] || TYPE_ICONS.text}</svg>`;
@@ -94,7 +102,6 @@ function removeImage(node) {
 
 // Le fichier reste sur le serveur (Ctrl+Z le remet) : le node oublie son nom et son aperçu.
 function removeFile(node) {
-    node.children[0].children[2].querySelectorAll('[id^="stlContainer-"]').forEach(element => element.remove());
     documents.forget(node);
     node.setAttribute('filename', '');
     node.setAttribute('file', '');
@@ -152,6 +159,12 @@ const TOOLS = {
     file: [  // document : ses pages (ou sa lecture), sa vue en grand (documents.js), puis le fichier lui-même
         { kind: 'do', svg: node => (documents.video(node)?.paused === false ? PAUSE : PLAY), title: t('nb.play'), when: node => documents.video(node),
             run: node => documents.toggle(documents.video(node)) },
+        // modèle 3D (model3d.js) : rotation automatique, rendu (plein, fil de fer, arêtes), vue d'origine
+        { kind: 'do', svg: SPIN_ICON, title: t('nb.spin'), when: node => documents.model(node), pressed: node => documents.model(node)?.spin,
+            run: node => documents.model(node).spinToggle() },
+        { kind: 'do', svg: node => RENDER_ICONS[documents.model(node)?.mode] || RENDER_ICONS.solid, title: t('nb.render'),
+            when: node => documents.model(node), run: node => documents.model(node).cycle() },
+        { kind: 'do', svg: RECENTER, title: t('nb.recenter'), when: node => documents.model(node), run: node => documents.model(node).reset() },
         { kind: 'do', svg: PAGE_BACK, title: t('doc.prev'), when: node => documents.pages(node) > 1, run: node => documents.turn(node, -1) },
         { kind: 'do', svg: PAGE_NEXT, title: t('doc.next'), when: node => documents.pages(node) > 1, run: node => documents.turn(node, 1) },
         { kind: 'do', svg: ARROWS, title: t('doc.open'), when: node => documents.has(node), run: node => documents.open(node) },
@@ -457,6 +470,7 @@ export function createNodebar({ onBranch, onLayout }) {
             const b = Object.assign(document.createElement('button'), { type: 'button', title: tool.title });
             if (tool.svg) b.innerHTML = typeof tool.svg === 'function' ? tool.svg(node) : tool.svg;
             else b.style.backgroundImage = `url("${img(tool.icon)}")`;
+            if (tool.pressed) b.setAttribute('aria-pressed', String(!!tool.pressed(node)));
             b.addEventListener('click', () => { tool.run(node); key = ''; });
             return b;
         }
@@ -493,7 +507,7 @@ export function createNodebar({ onBranch, onLayout }) {
     }
 
     function render(node, modes) {
-        const next = `${node.id}|${modes}|${node.getAttribute('shape')}|${node.getAttribute('lock')}|${node.getAttribute('type')}|${node.getAttribute('type') === 'canvas' && drawTool(node)}|${node.getAttribute('filename')}|${node.getAttribute('links')}|${typeof dark !== 'undefined' && dark}|${selectedNodes.length > 1}|${documents.page(node)}/${documents.pages(node)}|${documents.video(node)?.paused}`;
+        const next = `${node.id}|${modes}|${node.getAttribute('shape')}|${node.getAttribute('lock')}|${node.getAttribute('type')}|${node.getAttribute('type') === 'canvas' && drawTool(node)}|${node.getAttribute('filename')}|${node.getAttribute('links')}|${typeof dark !== 'undefined' && dark}|${selectedNodes.length > 1}|${documents.page(node)}/${documents.pages(node)}|${documents.video(node)?.paused}|${documents.model(node)?.mode}${documents.model(node)?.spin}`;
         if (next === key) return;
         key = next;
         bar.replaceChildren(...modes.flatMap((mode, i) => [
