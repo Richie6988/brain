@@ -1,5 +1,10 @@
 # Changelog
 
+## Sélection multiple : la barre près du centre
+
+- Après Ctrl+A ou un lasso, la barre des nodes se pose sur le node sélectionné le plus proche du centre de l'écran,
+  et non plus sur le dernier de la liste, souvent dans un coin ou hors champ.
+
 ## Menu Plus : toute la ligne cliquable
 
 - Son, Effets sonores, Thème, Plein écran : un clic n'importe où sur la ligne agit, plus seulement sur l'icône ou le

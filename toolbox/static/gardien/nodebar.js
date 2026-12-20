@@ -337,11 +337,27 @@ export function createNodebar({ onBranch, onLayout }) {
     const editing = () => (document.activeElement?.isContentEditable ? document.activeElement.closest('.node-group') : null);
     // Plusieurs nodes sélectionnés : la barre du node (forme, couleur, verrou…), même si le dernier cliqué a son texte en
     // édition ; la barre de texte ne vaut que pour un node seul.
+    // Plusieurs nodes (Ctrl+A, lasso) : la barre se pose sur celui le plus près du centre de l'écran, choisi une fois
+    // par sélection, pas sur le dernier de la liste, qui peut être hors champ.
+    let central = { key: '', node: null };
+    const nearCenter = () => {
+        const key = `${selectedNodes.length}|${selectedNodes[0]?.id}|${selectedNodes[selectedNodes.length - 1]?.id}`;
+        if (central.key === key && central.node?.isConnected) return central.node;
+        let best = null, distance = Infinity;
+        selectedNodes.forEach(node => {
+            const r = node.children[1]?.getBoundingClientRect();
+            if (!r) return;
+            const d = Math.hypot(r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2);
+            if (d < distance) [best, distance] = [node, d];
+        });
+        central = { key, node: best };
+        return best;
+    };
     const active = () => {
         const many = typeof selectedNodes !== 'undefined' && selectedNodes.length > 1;
         const node = many ? null : editing();
         if (node) return [node, ['kind', 'text']];
-        const selected = typeof selectedNodes !== 'undefined' && selectedNodes.length ? selectedNodes[selectedNodes.length - 1] : null;
+        const selected = many ? nearCenter() : typeof selectedNodes !== 'undefined' && selectedNodes.length ? selectedNodes[0] : null;
         const target = selected?.isConnected ? selected : drawn?.isConnected ? drawn : null;
         if (!target) return [null, []];
         const extra = { canvas: 'canvas', file: 'file', code: 'code', image: 'image' }[target.getAttribute('type')];
