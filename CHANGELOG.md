@@ -1,5 +1,20 @@
 # Changelog
 
+## Lien public et Remixer
+
+- Panneau Inviter, section Lien public : la dimension ouverte se publie par un lien /p/<jeton> (32 octets aléatoires).
+  La page se lit sans compte, en lecture seule : nodes, liens, images, noms des fichiers ; glisser, molette, pincement,
+  + et - pour zoomer, 0 ou Ajuster pour tout voir ; le texte de la dimension est aussi donné en liste (lecteurs d'écran).
+- Remixer pose une copie de la dimension dans son propre univers, après ses dimensions, et y entre ; sans compte, un
+  compte invité est créé (il peut ensuite être gardé). Rappels, likes, verrous et portails ne suivent pas ; les
+  fichiers sont partagés par référence.
+- Retirer le lien le rend inutilisable (404) ; republier en donne un nouveau. Rien ne s'écrit chez l'auteur.
+- Sécurité : le texte venu de l'auteur est nettoyé par le serveur (toolbox/sanitize.py, mêmes règles que clean() des
+  salons), une image n'est gardée qu'en data:image, la page interdit tout script en ligne et toute ressource hors du
+  site (CSP) et n'est pas indexée. Nodz privé : la page se lit, Remixer demande un compte. Nodz local ouvert au web :
+  la page passe par le tunnel, Remixer non.
+- Création d'un compte invité mise en commun (create_guest) entre INVITÉ et Remixer.
+
 ## 3D refaite
 
 - Le type 3D lit STL, OBJ, PLY et GLB avec three.js 0.170 (fourni dans vendor, sous licence MIT) ; l'ancien visionneur

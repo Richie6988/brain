@@ -100,6 +100,8 @@ const CARDS_FR = [
     ['Salon', 'Bouton Inviter du dock : ta dimension s\'ouvre par un lien. Curseurs et gestes en direct, tout s\'enregistre chez toi ; '
         + 'Suivre cale ta caméra sur celle d\'un autre, l\'hôte peut exclure. L\'hôte lance aussi un minuteur, vu de tous, et un vote : '
         + 'N voix chacun, un clic sur un node vote, Maj+clic reprend ; le classement peut rester dans la carte.'],
+    ['Lien public', 'Panneau Inviter, Lien public : la dimension ouverte se lit par un lien, sans compte et en lecture seule. Qui l\'ouvre '
+        + 'peut la Remixer : une copie dans son propre univers. Retirer le lien le rend inutilisable.'],
     ['Rappels', 'Bouton Rappel d\'un node : compte à rebours sur le node, notification '
         + 'à l\'échéance, et la cloche du dock les liste tous.'],
     ['Code', 'Un clic sur un node de code l\'édite sur place, [Ctrl] + [Entrée] l\'exécute, Échap ou un clic à côté l\'enregistre. '
@@ -185,6 +187,8 @@ const CARDS_EN = [
     ['Room', 'Invite button in the dock: your dimension opens with a link. Live cursors and gestures, everything is saved on your side; '
         + 'Follow locks your camera on someone else\'s, the host can remove people. The host can also start a timer, seen by all, and a vote: '
         + 'N votes each, click a node to vote, Shift+click takes it back; the ranking can stay in the map.'],
+    ['Public link', 'Invite panel, Public link: the open dimension can be read through a link, without an account and read only. Whoever '
+        + 'opens it can Remix it: a copy in their own universe. Removing the link makes it useless.'],
     ['Reminders', 'A node\'s Reminder button: countdown on the node, notification '
         + 'when due, and the dock bell lists them all.'],
     ['Code', 'Click a code node to edit it in place, [Ctrl] + [Enter] runs it, Esc or a click beside it saves. '

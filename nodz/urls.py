@@ -19,6 +19,7 @@ from django.db import connection
 from django.http import JsonResponse
 from django.urls import path, include
 
+from toolbox import public
 from toolbox.visitors import door
 
 
@@ -32,6 +33,8 @@ def healthz(request):
 urlpatterns = [
     path('healthz', healthz),
     path('r/<str:token>', door),
+    path('p/<str:token>', public.page, name='public'),
+    path('p/<str:token>/remix', public.remix, name='public-remix'),
     path('api/v1/toolbox/', include('toolbox.urls')),
     path('api/v1/', include('graph.urls')),
     path('admin/', admin.site.urls),

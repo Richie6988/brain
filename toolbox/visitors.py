@@ -15,12 +15,13 @@ from django.urls import reverse
 
 from nodzapp.models import Layer, Param
 
-from .models import Room, Visitor
+from .models import PublicLink, Room, Visitor
 from .names import english_request, friendly
 
 READ = {'GET', 'HEAD', 'OPTIONS'}
 READ_POST = {'/loading/', '/logout/'}  # lectures de Nodz faites en POST (sa propre dimension vide), et la sortie
 DOOR = re.compile(r'^/r/([^/]+)$')
+PUBLIC = re.compile(r'^/p/([^/]+)$')  # lien public d'une dimension (public.py) : sa page, jamais Remixer
 
 
 def visitor_of(user):
@@ -75,8 +76,9 @@ class VisitorGate:
 
 class TunnelGate:
     """Nodz local ouvert au web (deploy/share.sh, NODZ_SHARE) : une requête venue du tunnel (Cf-Connecting-Ip ou
-    X-Forwarded-For) n'atteint que la porte d'un salon ouvert, puis, en visiteur, la page et ses lectures. Le reste :
-    404 en texte simple. Ses erreurs ne sont jamais les pages détaillées de DEBUG (Nodz local tourne en DEBUG)."""
+    X-Forwarded-For) n'atteint que la porte d'un salon ouvert ou la page d'un lien public, puis, en visiteur, la page et
+    ses lectures. Le reste : 404 en texte simple. Ses erreurs ne sont jamais les pages détaillées de DEBUG (Nodz local
+    tourne en DEBUG)."""
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -97,6 +99,9 @@ class TunnelGate:
         door = DOOR.match(path)
         if door:
             return Room.opened(door.group(1))[0] is not None
+        shared = PUBLIC.match(path)
+        if shared:
+            return request.method in READ and PublicLink.opened(shared.group(1)) is not None
         if path.startswith('/static/'):
             return True
         return visitor_of(request.user) is not None and (

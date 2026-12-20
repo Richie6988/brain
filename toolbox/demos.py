@@ -256,15 +256,21 @@ def catalogue(lang):
     return items
 
 
+def free_numbers(user):
+    """Les réglages du compte, puis les premiers numéros libres de node, de lien et de dimension."""
+    param, _ = Param.objects.get_or_create(user=user)
+    return (param,
+            max(Node.objects.filter(user=user).aggregate(m=Max('node_id'))['m'] or 0, param.nodecounter) + 1,
+            max(Link.objects.filter(user=user).aggregate(m=Max('link_id'))['m'] or 0, param.linkcounter) + 1,
+            max(Layer.objects.filter(user=user).aggregate(m=Max('layer_id'))['m'] or 0, param.layercounter) + 1)
+
+
 @transaction.atomic
 def plant(user, key, lang):
     """Pose l'univers `key` dans le compte : une nouvelle dimension par dimension de l'univers, après les existantes,
     puis la vue y entre (Param.layer). Rend le numéro de la première dimension."""
     demo = BY_KEY[key]
-    param, _ = Param.objects.get_or_create(user=user)
-    next_node = max(Node.objects.filter(user=user).aggregate(m=Max('node_id'))['m'] or 0, param.nodecounter) + 1
-    next_link = max(Link.objects.filter(user=user).aggregate(m=Max('link_id'))['m'] or 0, param.linkcounter) + 1
-    next_layer = max(Layer.objects.filter(user=user).aggregate(m=Max('layer_id'))['m'] or 0, param.layercounter) + 1
+    param, next_node, next_link, next_layer = free_numbers(user)
 
     planned = []  # par dimension : (Layer, nodes, liens, numéros des nodes)
     for dimension in demo['dimensions']:

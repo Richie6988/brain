@@ -928,3 +928,111 @@ class GuestClaimTests(TestCase):
         self.client.logout()
         self.client.force_login(NodzUser.objects.get(email='pris@exemple.fr'))
         self.assertEqual(self.claim(email='x@exemple.fr', password='cerf-volant-42').status_code, 403)
+
+
+class PublicLinkTests(TestCase):
+    """Lien public d'une dimension (public.py) : tout le monde la lit, sans compte ; Remixer la copie chez soi ; un lien
+    retiré ne mène plus nulle part ; rien ne s'écrit chez l'auteur."""
+
+    def setUp(self):
+        from nodzapp.models import Layer, Link, Node
+
+        self.author = NodzUser.objects.create_user(email='auteur@nodz.local', password='pw-123456', username='Auteur')
+        Layer.objects.create(user=self.author, layer_id=1, layer_name='Home')
+        self.layer = Layer.objects.create(user=self.author, layer_id=2, layer_name='Voyage')
+        Node.objects.create(user=self.author, node_id=7, layer=self.layer, text_content='<b>Kyoto</b><script>alert(1)</script>',
+                            color='#b89af2', shape='square', radius=90, quantum='[{"node": "N-1", "layer": "1"}]',
+                            notification='2027-01-01', canvas_content='[{"type": "path", "points": [{"x": 1, "y": 2}]}, {"type": "x"}]')
+        Node.objects.create(user=self.author, node_id=8, layer=self.layer, text_content='<img src=x onerror=alert(1)>Nara',
+                            image_content='javascript:alert(1)', color='red;x')
+        Node.objects.create(user=self.author, node_id=9, layer=self.layer, text_content='archivé', archive=True)
+        Link.objects.create(user=self.author, link_id=3, linkA='N-7', linkB='N-8', layer=self.layer)
+        Link.objects.create(user=self.author, link_id=4, linkA='N-7', linkB='N-9', layer=self.layer)  # vers un node archivé
+        self.client.force_login(self.author)
+        self.token = self.client.post('/api/v1/toolbox/public', json.dumps({'layer': 2}), content_type='application/json').json()['token']
+        self.client.logout()
+
+    def test_the_owner_publishes_and_revokes(self):
+        self.assertGreaterEqual(len(self.token), 40)
+        self.client.force_login(self.author)
+        again = self.client.post('/api/v1/toolbox/public', json.dumps({'layer': 2}), content_type='application/json').json()['token']
+        self.assertEqual(again, self.token)  # un seul lien ouvert par dimension
+        self.assertEqual(self.client.get('/api/v1/toolbox/public?layer=2').json()['token'], self.token)
+        self.assertEqual(self.client.post('/api/v1/toolbox/public', json.dumps({'layer': 5}), content_type='application/json').status_code, 404)
+        self.assertIsNone(self.client.delete('/api/v1/toolbox/public?layer=2').json()['token'])
+        self.client.logout()
+        self.assertEqual(self.client.get(f'/p/{self.token}').status_code, 404)
+        self.assertEqual(self.client.post(f'/p/{self.token}/remix').status_code, 404)
+
+    def test_anyone_reads_a_clean_page(self):
+        page = self.client.get(f'/p/{self.token}')
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'Voyage')
+        self.assertContains(page, 'Auteur')
+        self.assertIn("script-src 'self'", page['Content-Security-Policy'])
+        data = page.context['data']
+        self.assertEqual([n['id'] for n in data['nodes']], [7, 8])  # le node archivé n'est pas montré
+        self.assertEqual(data['links'], [(7, 8)])
+        self.assertEqual(data['nodes'][0]['text'], '<b>Kyoto</b>')
+        self.assertEqual((data['nodes'][1]['text'], data['nodes'][1]['image'], data['nodes'][1]['color']), ('Nara', '', '#33FF99'))
+        self.assertNotIn('alert', page.content.decode())
+        self.assertEqual(self.client.get('/p/inconnu').status_code, 404)
+
+    def test_remix_copies_into_a_new_guest_universe(self):
+        from nodzapp.models import Layer, Link, Node, Param
+
+        response = self.client.post(f'/p/{self.token}/remix')
+        self.assertRedirects(response, '/universe', fetch_redirect_response=False)
+        guest = NodzUser.objects.exclude(pk=self.author.pk).get()
+        self.assertRegex(guest.email, r'^guest\d+@nodz\.com$')  # un invité, qu'il pourra garder
+        layer = Layer.objects.get(user=guest, layer_name='Voyage')
+        self.assertEqual(Param.objects.get(user=guest).layer, layer.layer_id)
+        nodes = list(Node.objects.filter(user=guest, layer=layer).order_by('node_id'))
+        self.assertEqual([n.text_content for n in nodes], ['<b>Kyoto</b>', 'Nara'])
+        self.assertEqual((nodes[0].quantum, nodes[0].notification, nodes[1].image_content.name), ('[]', '', ''))
+        self.assertEqual(json.loads(nodes[0].canvas_content), [{'type': 'path', 'points': [{'x': 1, 'y': 2}]}])
+        link = Link.objects.get(user=guest)
+        self.assertEqual((link.linkA, link.linkB), (f'N-{nodes[0].node_id}', f'N-{nodes[1].node_id}'))
+        self.assertEqual(json.loads(nodes[0].links), [f'L-{link.link_id}'])
+        self.assertEqual(Node.objects.filter(user=self.author).count(), 3)  # rien ne bouge chez l'auteur
+
+    def test_remix_lands_after_ones_own_dimensions(self):
+        from nodzapp.models import Layer, Node
+
+        reader = NodzUser.objects.create_user(email='lectrice@nodz.local', password='pw-123456')
+        home = Layer.objects.create(user=reader, layer_id=1, layer_name='Home')
+        Node.objects.create(user=reader, node_id=1, layer=home)
+        self.client.force_login(reader)
+        self.client.post(f'/p/{self.token}/remix')
+        self.client.post(f'/p/{self.token}/remix')  # deux fois : deux copies, numéros distincts
+        self.assertEqual(sorted(Layer.objects.filter(user=reader).values_list('layer_id', flat=True)), [1, 2, 3])
+        self.assertEqual(sorted(Node.objects.filter(user=reader).values_list('node_id', flat=True)), [1, 2, 3, 4, 5])
+
+    def test_no_write_on_someone_elses_link(self):
+        other = NodzUser.objects.create_user(email='autre@nodz.local', password='pw-123456')
+        self.client.force_login(other)
+        self.assertEqual(self.client.delete('/api/v1/toolbox/public?layer=2').status_code, 404)  # pas sa dimension
+        self.assertEqual(self.client.get(f'/p/{self.token}').status_code, 200)  # le lien vaut toujours
+        with override_settings(NODZ_PRIVATE=True):
+            self.client.logout()
+            self.assertEqual(self.client.post(f'/p/{self.token}/remix').status_code, 404)  # Nodz privé : pas d'invité
+        self.assertEqual(self.client.get(f'/p/{self.token}/remix').status_code, 405)
+
+    def test_through_the_tunnel_the_page_only(self):
+        with override_settings(NODZ_SHARE=True, DEBUG=True):
+            self.assertEqual(self.client.get(f'/p/{self.token}', HTTP_CF_CONNECTING_IP='203.0.113.9').status_code, 200)
+            self.assertEqual(self.client.post(f'/p/{self.token}/remix', HTTP_CF_CONNECTING_IP='203.0.113.9').status_code, 404)
+            self.assertEqual(self.client.get('/p/inconnu', HTTP_CF_CONNECTING_IP='203.0.113.9').status_code, 404)
+
+
+class SanitizeTests(TestCase):
+    def test_only_nodz_formatting_survives(self):
+        from .sanitize import clean
+
+        self.assertEqual(clean('<b>ok</b><script>alert(1)</script>x'), '<b>ok</b>x')
+        self.assertEqual(clean('<a href="javascript:alert(1)" onclick="x">l</a>'), '<a target="_blank" rel="noopener noreferrer">l</a>')
+        self.assertEqual(clean('<a href="https://nodz.app">w</a>'), '<a href="https://nodz.app" target="_blank" rel="noopener noreferrer">w</a>')
+        self.assertEqual(clean('<div style="color:red">r</div><div style="background:url(x)">u</div>'), '<div style="color:red">r</div><div>u</div>')
+        self.assertEqual(clean('<svg><script>a</script><b>no</b></svg>yes<p>open <i>it'), 'yes<p>open <i>it</i></p>')
+        self.assertEqual(clean('&lt;code&gt; &amp; <img src=x onerror=alert(1)>'), '&lt;code&gt; &amp; ')
+        self.assertEqual(clean(None), '')

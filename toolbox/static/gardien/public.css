@@ -1,0 +1,47 @@
+/* Page d'un lien public (toolbox/public.py) : la dimension en lecture seule, sur le fond Nuit de Nodz. */
+html, body { height: 100%; margin: 0; }
+body { overflow: hidden; background: var(--nz-bg); color: var(--nz-text); font: 14px var(--font-ui); }
+
+.pb-bar { position: fixed; z-index: 2; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; gap: 14px;
+    padding: 8px 10px 8px 16px; border: 1px solid var(--nz-card-line); border-radius: 14px; background: var(--nz-card);
+    box-shadow: var(--nz-card-shadow); }
+.pb-mark { font: 700 16px var(--font-mono); color: var(--nz-lilac); text-decoration: none; }
+.pb-title { flex: 1; min-width: 0; }
+.pb-title h1 { margin: 0; overflow: hidden; font: 600 15px var(--font-mono); color: var(--nz-text-strong); white-space: nowrap;
+    text-overflow: ellipsis; }
+.pb-title small { color: var(--nz-subtle); font-size: 12px; }
+.pb-bar form { margin: 0; }
+.pb-remix { display: inline-block; padding: 9px 16px; border: 0; border-radius: 10px; color: #fff; font: 700 13px var(--font-mono);
+    text-decoration: none; white-space: nowrap; cursor: pointer; background: var(--nz-gradient); }
+.pb-remix:hover { box-shadow: var(--nz-glow); }
+
+.pb-stage { position: fixed; inset: 0; cursor: grab; touch-action: none; }
+.pb-stage.moving { cursor: grabbing; }
+.pb-stage:focus-visible { outline: 2px solid var(--nz-focus); outline-offset: -4px; }
+.pb-svg { display: block; width: 100%; height: 100%; }
+.pb-link { stroke: rgba(184, 154, 242, 0.55); stroke-width: 2; }
+.pb-shape { fill: rgba(5, 12, 23, 0.85); stroke-width: 4; }
+.pb-node foreignObject { overflow: visible; }
+.pb-body { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; overflow: hidden;
+    color: var(--nz-text); font: 14px/1.35 var(--font-mono); text-align: center; overflow-wrap: anywhere; }
+.pb-body > div { max-height: 100%; }
+.pb-body a { color: var(--nz-focus); }
+.pb-body img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.pb-file { padding: 6px 10px; border: 1px solid var(--nz-field-line); border-radius: 8px; color: var(--nz-text-soft); background: var(--nz-field); }
+
+.pb-zoom { position: fixed; z-index: 2; right: 12px; bottom: 12px; display: flex; gap: 4px; padding: 4px; border: 1px solid var(--nz-line);
+    border-radius: 12px; background: var(--nz-glass-strong); }
+.pb-zoom button { min-width: 36px; height: 36px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; color: var(--nz-text);
+    font: 14px var(--font-mono); background: none; cursor: pointer; }
+.pb-zoom button:hover { background: rgba(104, 72, 166, 0.45); }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--nz-focus); outline-offset: 2px; }
+
+.pb-text { position: fixed; z-index: 2; left: 12px; bottom: 12px; max-width: min(420px, calc(100vw - 24px)); max-height: 50vh; overflow: auto;
+    padding: 8px 12px; border: 1px solid var(--nz-line); border-radius: 12px; background: var(--nz-glass-strong); }
+.pb-text summary { cursor: pointer; color: var(--nz-text-soft); font: 12px var(--font-mono); }
+.pb-list { margin: 8px 0 0; padding-left: 20px; color: var(--nz-text-soft); line-height: 1.5; }
+
+@media (max-width: 600px) {
+    .pb-title small { display: none; }
+    .pb-zoom { bottom: 64px; }
+}

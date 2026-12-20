@@ -24,7 +24,7 @@ from nodzapp.models import Layer, Link, Node
 
 from . import demos as demo_store
 from . import reminders as reminder_store
-from .models import NodeTrace, Preference, Room
+from .models import NodeTrace, Preference, PublicLink, Room
 from .rooms import admit, display_name
 from .visitors import shut, sweep, visitor_of
 
@@ -408,6 +408,26 @@ def rooms(request, body):
         shut(room.pk)
         room = None
     return JsonResponse({'room': room and {'token': room.token, 'view_token': room.view_token, 'name': room.name}})
+
+
+@api('GET', 'POST', 'DELETE')
+def public(request, body):
+    """Lien public d'une de ses dimensions (public.py) : GET ?layer=N le rend s'il existe, POST {layer} le crée (ou rend
+    celui qui existe), DELETE ?layer=N le retire : l'adresse ne mène plus nulle part."""
+    number = (body or {}).get('layer') if request.method == 'POST' else request.GET.get('layer')
+    try:
+        number = int(number)
+    except (TypeError, ValueError):
+        raise ChangeError('dimension requise') from None
+    if not Layer.objects.filter(user=request.user, layer_id=number).exists():
+        raise NotFound('dimension introuvable')
+    links = PublicLink.objects.filter(owner=request.user, layer_id=number, revoked=False)
+    if request.method == 'DELETE':
+        links.update(revoked=True)
+    elif request.method == 'POST' and not links.exists():
+        PublicLink.objects.create(owner=request.user, layer_id=number)
+    link = links.first()
+    return JsonResponse({'token': link.token if link else None})
 
 
 @api('GET')

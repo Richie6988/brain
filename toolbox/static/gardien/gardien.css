@@ -848,12 +848,12 @@ li.soon .gr-left { color: #ffb454; }
 #gardien-room[hidden], #gardien-room [hidden] { display: none !important; }
 #gardien-room .gsal-where { flex: 1; color: var(--nz-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #gardien-room p { margin: 0; color: var(--nz-text-soft); line-height: 1.5; }
-#gardien-room .gsal-link { display: flex; flex-wrap: wrap; gap: 6px; }
+#gardien-room .gsal-link, #gardien-room .gsal-plink { display: flex; flex-wrap: wrap; gap: 6px; }
 #gardien-room .gsal-link small { flex-basis: 100%; color: var(--nz-muted); }
 /* Lien de lecture (room.js, watchOnly) : les nodes ne prennent plus la souris, la barre d'édition n'apparaît pas. */
 body.gardien-reader .node-group, body.gardien-reader #gardien-nodebar { pointer-events: none; }
 body.gardien-reader #gardien-nodebar { visibility: hidden; }
-#gardien-room .gsal-link input { flex: 1; min-width: 0; padding: 6px 8px; font: inherit; color: var(--nz-text); background: var(--nz-field); border: 1px solid var(--nz-field-line); border-radius: 8px; }
+#gardien-room .gsal-link input, #gardien-room .gsal-plink input { flex: 1; min-width: 0; padding: 6px 8px; font: inherit; color: var(--nz-text); background: var(--nz-field); border: 1px solid var(--nz-field-line); border-radius: 8px; }
 #gardien-room button:not(.nz-x) { padding: 6px 10px; font: inherit; color: var(--nz-text-bright); background: rgba(104, 72, 166, 0.35); border: 1px solid rgba(184, 154, 242, 0.45); border-radius: 8px; cursor: pointer; }
 #gardien-room button:not(.nz-x):hover, #gardien-room button.on { color: #fff; background: var(--nz-violet); }
 #gardien-room .gsal-end { background: rgba(255, 107, 107, 0.18) !important; border-color: rgba(255, 107, 107, 0.5) !important; }
@@ -874,7 +874,9 @@ body.gardien-reader #gardien-nodebar { visibility: hidden; }
 #gardien-room .gsal-people span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #gardien-room .gsal-people button { padding: 3px 8px !important; font-size: 11px !important; }
 #gardien-room .gsal-actions { display: flex; gap: 6px; justify-content: flex-end; }
-#gardien-room .gsal-activity summary { cursor: pointer; color: var(--nz-lilac); }
+#gardien-room .gsal-activity summary, #gardien-room .gsal-public summary { cursor: pointer; color: var(--nz-lilac); }
+#gardien-room .gsal-public { padding-top: 10px; border-top: 1px solid var(--nz-line); }
+#gardien-room .gsal-public > * + * { margin-top: 8px; }
 #gardien-room .gsal-activity ol { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; max-height: 180px; overflow-y: auto; }
 #gardien-room .gsal-activity li { display: flex; align-items: baseline; gap: 6px; }
 #gardien-room .gsal-activity li button { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;

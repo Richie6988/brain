@@ -64,3 +64,25 @@ class NodeTrace(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=['owner', 'node_id']), models.Index(fields=['owner', 'at'])]
+
+
+def public_token():
+    return secrets.token_urlsafe(32)
+
+
+class PublicLink(models.Model):
+    """Lien public d'une dimension (/p/<jeton>, public.py) : tout le monde la lit, sans compte ; Remixer la copie dans
+    son propre compte. Retiré (revoked), le lien ne mène plus nulle part ; republier en donne un nouveau."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='public_links')
+    layer_id = models.PositiveIntegerField()  # numéro de la dimension chez l'auteur (Layer.layer_id)
+    token = models.CharField(max_length=64, unique=True, default=public_token)
+    created_at = models.DateTimeField(auto_now_add=True)
+    revoked = models.BooleanField(default=False)
+
+    class Meta:
+        indexes = [models.Index(fields=['owner', 'layer_id'])]
+
+    @classmethod
+    def opened(cls, token):
+        return cls.objects.filter(token=token, revoked=False).select_related('owner').first()

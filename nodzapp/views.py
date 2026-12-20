@@ -69,6 +69,21 @@ def closed():
     return JsonResponse({'error': 'Nodz privé'}, status=403)
 
 
+def create_guest(request):
+    """Un compte invité neuf, connecté dans ce navigateur, avec sa dimension Home (INVITÉ, et Remixer un lien public
+    sans compte : toolbox/public.py)."""
+    from toolbox.names import english_request, friendly
+
+    last_user = NodzUser.objects.order_by('-id').first()
+    user = NodzUser.objects.create_user(username=friendly('guest', english_request(request)),  # « Invité Renard »
+                                        email=f'guest{last_user.id + 1 if last_user else 1}@nodz.com',
+                                        password=''.join(random.choices(string.ascii_letters + string.digits, k=8)))
+    login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+    Param.objects.create(user=user)
+    Layer.objects.create(user=user, layer_id=1, layer_name="Home")
+    return user
+
+
 def guest(request):
     if settings.NODZ_PRIVATE:
         return closed()
@@ -78,31 +93,8 @@ def guest(request):
         if request.user.is_authenticated and GUEST.match(request.user.email or ''):
             return JsonResponse({'userID': request.user.id, 'userName': request.user.username}, status=200)
         try:
-            # Generate a random password
-            password = ''.join(random.choices(string.ascii_letters + string.digits, k=8))
-             # Set the guest username and email
-            last_user = NodzUser.objects.latest('id') if NodzUser.objects.exists() else None
-            guest_id = last_user.id + 1 if last_user else 1
-            from toolbox.names import english_request, friendly
-            username = friendly('guest', english_request(request))  # « Invité Renard », pas « Guest271 »
-            email = f'guest{guest_id}@nodz.com'
-            
-            # Create a new instance of NodzUser with a random username and email
-            new_user = NodzUser.objects.create_user(username=username, email=email, password=password)
-
-            # Authenticate the newly created user
-            authenticated_user = authenticate(request, email=email, password=password)
-            if authenticated_user is not None:
-                # Log in the user
-                login(request, authenticated_user)
-                Param.objects.create(user=authenticated_user)
-                Layer.objects.create(user=authenticated_user, layer_id=1, layer_name="Home")
-
-                # Return the user's ID as the response
-                return JsonResponse({'userID': authenticated_user.id,'userName': username}, status=200)
-            
-            else:
-                return JsonResponse({'error': 'Authentication failed.'}, status=401)
+            user = create_guest(request)
+            return JsonResponse({'userID': user.id, 'userName': user.username}, status=200)
         
         except Exception as e:
             return JsonResponse({'error': str(e)}, status=500)

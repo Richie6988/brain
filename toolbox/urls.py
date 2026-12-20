@@ -14,6 +14,7 @@ urlpatterns = [
     path('nodes/meta', api.node_meta),
     path('activity', api.activity),
     path('rooms', api.rooms),
+    path('public', api.public),
     path('dataset', api.dataset),
     path('outline', api.outline),
     path('headings', api.headings),

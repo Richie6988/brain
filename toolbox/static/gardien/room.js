@@ -9,6 +9,7 @@
 
 import { api } from './api.js';
 import { t } from './i18n.js';
+import { createPublish } from './publish.js';
 import { createRoomTools } from './roomtools.js';
 import { KEYS } from './side.js';
 
@@ -480,6 +481,8 @@ export function createRoom({ bridge, say }) {
     // Avec ou sans compte ; le second lien ne donne que la lecture. Salon ouvert au web (deploy/share.sh) : l'adresse du tunnel.
     const origin = document.getElementById('log')?.dataset.public || `${location.origin}${BASE}`;
     const link = key => room && `${origin}/r/${encodeURIComponent(key === 'linkRead' ? room.view_token : room.token)}`;
+    const publish = createPublish({ say, origin });
+    panel.append(publish.element);  // après le salon : une autre façon de partager
     function render() {
         const live = !!socket, host = role !== 'member';
         const hostName = [...people.values()].find(p => p.host)?.name || room?.host || '';  // son pseudo dès qu'il est là
@@ -495,6 +498,7 @@ export function createRoom({ bridge, say }) {
         $('.gsal-gather').hidden = !live || !host || !people.size;
         $('.gsal-activity').hidden = !live;
         $('.gsal-leave').hidden = host;
+        publish.render(host);
         panel.querySelectorAll('.gsal-avatars button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.avatar === profile.avatar)));
         const list = $('.gsal-people');
         list.replaceChildren();
