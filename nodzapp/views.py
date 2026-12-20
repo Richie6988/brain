@@ -425,22 +425,14 @@ def save_node(request):
                 )
                 node = Node.objects.filter(user=user, node_id=group_data['id'])
                 
-                try:
-                    # Query to retrieve the 'file' value
-                    newfile = Node.objects.filter(user=user, node_id=group_data['id']).values('file')[0]['file']
-                    print(newfile)
-
-                    # Query to retrieve the 'preview' value
-                    newpreview = Node.objects.filter(user=user, node_id=group_data['id']).values('preview')[0]['preview']
-                except IndexError:
-                    # Handle the case where no results are found
-                    newfile = None
-                    newpreview = None
+                # Le fichier et son aperçu ne sont écrits que par l'envoi (upload_file) : les réécrire ici, d'après une
+                # lecture faite avant, effaçait un fichier envoyé pendant la sauvegarde (dépôt sur la toile).
                 # Node collé : il partage le fichier de son original, nommé par `file` (« N-<id> ») ; les fichiers ne
                 # sont jamais effacés du stockage, l'original peut disparaître sans lui.
+                shared = {}
                 source = re.fullmatch(r'N-(\d+)', str(group_data.get('file') or ''))
-                if not newfile and source and int(source.group(1)) != int(group_data['id']):
-                    newfile = Node.objects.filter(user=user, node_id=int(source.group(1))).values_list('file', flat=True).first() or None
+                if source and int(source.group(1)) != int(group_data['id']) and not node.filter(file__gt='').exists():
+                    shared['file'] = Node.objects.filter(user=user, node_id=int(source.group(1))).values_list('file', flat=True).first() or None
 
                 # Fetch layer by user and layer_id
                 try:
@@ -462,8 +454,6 @@ def save_node(request):
                     image_content=group_data['imgContent'],
                     canvas_content=group_data['canvasContent'],                 
                     file_name=group_data['fileName'],
-                    file=newfile,
-                    preview=newpreview,   
                     links=group_data['links'],
                     siblings=group_data['siblings'],
                     quantum=group_data['quantum'],
@@ -471,6 +461,7 @@ def save_node(request):
                     lock=group_data['lock'],
                     modified_at=timezone.localtime(timezone.now()),
                     archive = False,
+                    **shared,
                 )
 
             elif 'linkid' in group_data:

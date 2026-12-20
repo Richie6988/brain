@@ -189,6 +189,22 @@ class FileTests(TestCase):
         self.assertEqual(b''.join(response.streaming_content), b'%PDF-1.4 rapport')
 
 
+    def test_file_sent_during_a_save_is_kept(self):
+        # Dépôt sur la toile : la sauvegarde du nouveau node et l'envoi de son fichier se croisent.
+        from nodzapp.models import Node
+
+        node = {'id': 9, 'x': 0, 'y': 0, 'type': 'file', 'color': '#33FF99', 'shape': 'circle', 'likes': '0', 'radius': 60, 'ratio': 0,
+                'layer': 1, 'textContent': '', 'imgContent': '', 'canvasContent': '[]', 'links': '[]', 'siblings': '[]', 'quantum': '[]',
+                'fileName': 'note.docx', 'file': '', 'notification': '', 'lock': '0'}
+        get = Layer.objects.get
+
+        def upload_meanwhile(**keys):
+            Node.objects.filter(node_id=9).update(file='uploads/1/1/note.docx')
+            return get(**keys)
+        with mock.patch.object(Layer.objects, 'get', side_effect=upload_meanwhile):
+            self.client.post('/save-node/', json.dumps([node]), content_type='application/json')
+        self.assertEqual(Node.objects.get(node_id=9).file.name, 'uploads/1/1/note.docx')  # avant : effacé par la sauvegarde
+
 class LayerDeleteTests(TestCase):
     def setUp(self):
         call_command('bootstrap', '--email', 'l@nodz.local', '--password', 'pw-123456', stdout=StringIO())
