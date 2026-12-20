@@ -32,12 +32,7 @@ plusIcon.setAttribute('class', 'icon');
 plusIcon.style.marginLeft = '20px'
 plusIcon.style.fontSize = '20px';
 createLayerButton.appendChild(plusIcon);
-const editModal = document.getElementById('edit-modal');
-const trash = document.getElementById('delete-layer');
-const edit = document.getElementById('edit');
-const layerNameInput = document.getElementById('layer-name-input');
 const dropdownButton = document.querySelector('.dropdown-button');
-let editLayer = null;
 
 // Create a new layer
 function createNewLayer() {
@@ -47,7 +42,6 @@ function createNewLayer() {
     const newLayer = {id: layerCounter, name: `Dim-${layerCounter}`};
     layers.push(newLayer);
     selectedLayer = newLayer;
-    showEditModal(newLayer);
     dropdownContent.style.display = 'none'; 
     onLayerSelect(newLayer); 
     layerNumber = newLayer.id;
@@ -58,83 +52,8 @@ function createNewLayer() {
         cancelIndex = 0;
         quantum = false;
     }
+    document.dispatchEvent(new CustomEvent('nodz-layer-created', { detail: { layer: newLayer } }));  // à nommer
 }
-
-// Show modal to edit layer name
-function showEditModal(layer) {
-    colorWheelfo.setAttribute('visibility', 'hidden');
-    dropdownContent.style.display = 'none';  // la liste se ferme : le panneau d'édition est visible
-    isTyping = true;
-    setTimeout(() => {
-        editModal.style.display = 'flex';
-        layerNameInput.focus();
-    }, 10);
-    editLayer = layer;
-    layerNameInput.value = layer.name;  
- 
-    document.addEventListener('keydown', function(event) {
-        if (event.key === 'Enter' && selectedNodes.length === 0 && editModal.style.display === 'flex' && !document.body.querySelector('.popup')) {
-            saveLayerName();
-            trash.style.display = 'none';
-        }
-    });
-}
-
-document.body.addEventListener('click', (e) => {
-    var popup = document.body.querySelector('.popup');               
-    // Close modal if clicked outside of the modal content
-    if (!edit.contains(e.target)) { 
-        if(popup && !popup.contains(e.target) && isLoggedIn) {
-            console.log('aie')
-            cancelEdit();  
-            trash.style.display = 'none'; 
-            document.body.removeChild(popup);
-        } else if (!popup && editModal.style.display === 'flex') { 
-            saveLayerName();
-            trash.style.display = 'none'; 
-        } 
-    }
-});
-
-trash.addEventListener('click', () => {
-    let popup = document.createElement('div');
-    popup.addEventListener('contextmenu', (event) => {
-        event.preventDefault();
-    });
-    popup.className = 'popup'; 
-    popup.style.zIndex = 1000;
-    const message = document.createElement('div');
-    message.className = 'smallmessage';          
-    message.textContent = `Supprimer cette dimension ? C'est définitif : ses nodes seront effacés.`;
-    popup.appendChild(message);
-    const buttonContainer = document.createElement('div');
-    buttonContainer.className = 'popupbutton-container'; 
-    buttonContainer.style.justifyContent = 'center';
-    const confirmButton = document.createElement('span');
-    confirmButton.textContent = 'Supprimer définitivement';
-    confirmButton.style.fontSize = '10px';
-    confirmButton.className = 'submit-button'; 
-    confirmButton.style.padding = '5px';
-    confirmButton.addEventListener('click', function() {
-          // Delete layer
-        const index = layers.findIndex(l => l.id === editLayer.id);
-        if (index !== -1) {  // Ensure the layer exists in the array
-            console.log(`Layer ${editLayer.id} deleted`);
-            deleteLayer(editLayer,index);
-        }             
-        document.body.removeChild(popup);
-        popup = null;
-        cancelEdit()               
-    });
-    buttonContainer.appendChild(confirmButton);
-    popup.appendChild(buttonContainer)
-    document.body.appendChild(popup);
-
-    popup.addEventListener('wheel', function(event) {
-        event.preventDefault();
-        // Handle scroll behavior manually if needed
-    });                  
-});
 
 function onLayerSelect(layer,old) {
     if(layerNumber === layer.id){
@@ -151,19 +70,9 @@ function onLayerSelect(layer,old) {
     dropdownContent.style.display = 'none';
 }
 
-// Save edited layer name
-function saveLayerName() {
-    if (editLayer) {
-        editLayer.name = layerNameInput.value;
-        renderLayers();
-        cancelEdit();
-        saveLayers(); 
-    }
-}
-
-// Cancel editing
-function cancelEdit() {
-    editModal.style.display = 'none';
+// Fin du nommage d'une dimension neuve (le panneau des dimensions du Gardien la renomme dans sa ligne) : au passage
+// d'un portail, les étincelles, puis le node emporté apparaît.
+function layerNamed() {
     isTyping = false;
     if (tunnel === true){
         triggerSparkles();
@@ -195,27 +104,8 @@ function renderLayers() {
         if (selectedLayer && layer.id === selectedLayer.id) {
             layerItem.style.backgroundColor = '#b89af2'; // Highlight color
         }
-        // Add the edit icon
-        const editIcon = document.createElement('span');
-        editIcon.classList.add('edit-icon');
-        editIcon.textContent = '✎';     
-        editIcon.setAttribute('class', 'icon');   
-  
-        layerItem.addEventListener('click', (e) => {
-            // If the clicked element is the editIcon or its children, don't trigger selection
-            if (e.target === editIcon) {
-                e.stopPropagation(); // Prevent triggering the layer selection
-                showEditModal(layer);
-                if (layer.id !== 1){
-                    trash.style.display = 'block';  
-                }                                         
-            } else {
-                // Otherwise, trigger the layer selection
-                onLayerSelect(layer,'old');
-            }
-        });
-
-        layerItem.appendChild(editIcon);
+        // Renommer et supprimer : dans la ligne même (gardien/dimensions.js)
+        layerItem.addEventListener('click', () => onLayerSelect(layer,'old'));
         dropdownContent.appendChild(layerItem);
     });
     dropdownButton.innerHTML = `${selectedLayer.name} <span>&#9662;</span>`;  
@@ -253,7 +143,7 @@ function saveLayers() {
     });
 }
 
-function deleteLayer(layer,index) {
+function deleteLayer(layer) {
     const data = [];   
     const layerid = layer.id;
     const layerName = layer.name;
@@ -273,9 +163,13 @@ function deleteLayer(layer,index) {
         if (!response.ok) {
             throw new Error('Network response was not ok');
         } else {
-            layers = layers.filter((_, i) => i !== index);
-            selectedLayer = layers[layers.findIndex(l => l.name === 'Home')];
-            onLayerSelect(selectedLayer,'old');
+            layers = layers.filter(l => l.id !== layer.id);
+            if (layer.id === layerNumber) {  // on était dedans : retour à Home (id 1, quel que soit son nom)
+                selectedLayer = layers.find(l => l.id === 1);
+                onLayerSelect(selectedLayer,'old');
+            } else {
+                renderLayers();
+            }
         }
         return response.json();
     }).catch(error => {
@@ -288,7 +182,7 @@ createLayerButton.addEventListener('click', createNewLayer);
 
 document.addEventListener('click', (e) => {
     // Close dropdown if clicked outside of the dropdown or button
-    if (dropdownContent.style.display === 'block' && !dropdownContent.contains(e.target) && !dropdownButton.contains(e.target) && !edit.contains(e.target) && !document.body.querySelector('.popup')) {
+    if (dropdownContent.style.display === 'block' && !dropdownContent.contains(e.target) && !dropdownButton.contains(e.target) && !document.body.querySelector('.popup')) {
         dropdownContent.style.display = 'none';
         isTyping = false;
         if (quantum) {

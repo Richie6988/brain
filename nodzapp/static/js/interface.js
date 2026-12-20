@@ -1248,16 +1248,6 @@ document.getElementById('layersList').addEventListener('mousedown', function(eve
     event.preventDefault();
 });
 
-document.getElementById('edit-modal').addEventListener('mousedown', function(event) {
-    if(event.target !== document.getElementById('layer-name-input')) {
-        event.preventDefault();
-    }    
-});
-
 document.getElementById('layersList').addEventListener('contextmenu', function(event) {
-    event.preventDefault();
-});
-
-document.getElementById('edit-modal').addEventListener('contextmenu', function(event) {
     event.preventDefault();
 });

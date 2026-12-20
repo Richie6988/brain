@@ -126,27 +126,13 @@ body.nz-light {
 .dropdown-content .dropdown-item:hover { background: rgba(104, 72, 166, 0.3); }
 .dropdown-content .dropdown-item[style*="background"] { background: rgba(104, 72, 166, 0.55) !important; box-shadow: inset 3px 0 0 #b89af2; }
 .dropdown-content .dropdown-item.new { color: #b89af2; border-bottom: 1px solid var(--nz-line); border-radius: 10px 10px 4px 4px; margin-bottom: 6px; }
-/* Icônes dessinées au lieu des caractères ➕ et ✎ (pas d'emoji dans le chrome) */
+/* Icône dessinée au lieu du caractère ➕ (pas d'emoji dans le chrome) */
 .dropdown-content .dropdown-item .icon { font-size: 0 !important; margin-left: 0 !important; width: 14px; height: 14px; flex: none; opacity: 0.75; }
 .dropdown-content .dropdown-item .icon:hover { opacity: 1; }
 #create-layer-btn .icon {
     background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
                 linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
 }
-.dropdown-content .dropdown-item:not(.new) .icon { background: url('../img/edit-light.svg') center / contain no-repeat; }
-
-/* Renommer une dimension */
-#edit-modal { background: rgba(5, 12, 23, 0.55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
-#edit-modal .modal-content {
-    width: 300px; padding: 16px 18px; border-radius: 18px; background: var(--nz-card); color: var(--nz-card-title);
-    border: 1px solid var(--nz-card-line); box-shadow: var(--nz-card-shadow); font: 12px 'Cascadia Code', monospace; letter-spacing: 0.04em;
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-}
-#layer-name-input {
-    box-sizing: border-box; width: 100%; margin-top: 8px; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--nz-field-line);
-    background: var(--nz-field); font: 13px 'Cascadia Code', monospace; color: var(--nz-card-text); outline: none;
-}
-#layer-name-input:focus { border-color: rgba(184, 154, 242, 0.8); box-shadow: 0 0 0 3px rgba(104, 72, 166, 0.25); }
 
 /* --- Popups, boutons et accueil */
 
@@ -354,7 +340,6 @@ body.nz-light #layerButton.dropdown-button { color: var(--nz-plum); background: 
 body.nz-light #semanticsearch { color: #1668c4; background: rgba(255, 255, 255, 0.8); border-color: rgba(68, 8, 82, 0.18); }
 body.nz-light .dropdown-content { background: rgba(255, 255, 255, 0.92); border-color: rgba(68, 8, 82, 0.14); }
 body.nz-light .dropdown-content .dropdown-item { color: var(--nz-plum); }
-body.nz-light .dropdown-content .dropdown-item:not(.new) .icon { background-image: url('../img/edit-light.svg'); }
 
 @media (max-width: 900px) {
     #button-container { padding: 0 6px; gap: 0; }

@@ -1,5 +1,19 @@
 # Changelog
 
+## Dimensions : renommer et supprimer dans le panneau
+
+Le panneau des dimensions s'élargit (400 px) et absorbe la fenêtre d'édition, retirée (template, 4D.js, CSS) :
+
+- **Renommer** (crayon de la ligne) : le nom devient un champ ; Entrée ou un clic ailleurs enregistre, Échap annule,
+  un nom vide est ignoré.
+- **Supprimer** (corbeille, sauf Home) : la ligne demande « Supprimer « Nom » et ses N nodes ? », avec Supprimer et
+  Annuler. Supprimer une autre dimension que celle où l'on est ne fait plus revenir à Home.
+- **Nouvelle dimension** (bouton ou portail par Entrée) : le panneau s'ouvre sur elle, son nom en champ ; au portail,
+  les étincelles partent à la validation, comme avant.
+
+Correction : supprimer la dimension où l'on est laissait « dernière dimension ouverte = la supprimée » ; la connexion
+suivante échouait (500 sur `/loading/`). Le serveur revient à Home, et une connexion dans cet état aussi.
+
 ## Liens web et chemins locaux dans les nodes
 
 Une adresse web (`https://…`, `www.…`) ou un chemin de ce poste (`C:\…`, `\\serveur\partage`, `/home/…`, `~/…`,

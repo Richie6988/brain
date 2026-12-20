@@ -74,7 +74,7 @@ body.gardien-gesture :is(#gardien-tour, #gardien-arrows, #gardien-jump) { pointe
 body:not(.gardien-ready) #gardien-context-button { display: none; }
 
 /* Liste des dimensions (dimensions.js) : en-tête, recherche, sections, lignes à pastille de couleur, création en bas */
-#dropdown-content { width: 320px; max-height: min(66vh, 560px); overflow-y: auto; padding: 10px; font-family: Inter, system-ui, sans-serif; }
+#dropdown-content { width: min(400px, calc(100vw - 32px)); box-sizing: border-box; max-height: min(66vh, 560px); overflow-y: auto; padding: 10px; font-family: Inter, system-ui, sans-serif; }
 .gd-dim-head { display: flex; align-items: baseline; gap: 8px; padding: 2px 6px 8px; }
 .gd-dim-head strong { font-size: 14px; font-weight: 600; letter-spacing: 0.02em; color: var(--nz-text, #e2e8f0); }
 .gd-dim-head small { padding: 1px 7px; border-radius: 999px; font: 600 11px 'Cascadia Code', monospace; color: #b89af2; background: rgba(184, 154, 242, 0.14); }
@@ -95,14 +95,30 @@ body:not(.gardien-ready) #gardien-context-button { display: none; }
 .gd-dim-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .gd-dim-count { flex: none; min-width: 22px; padding: 1px 6px; box-sizing: border-box; text-align: center; border-radius: 999px;
     font: 11px 'Cascadia Code', monospace; font-variant-numeric: tabular-nums; color: #cbd5e1; background: rgba(148, 163, 184, 0.14); }
-/* Épingler et Renommer : discrets au repos, nets au survol de la ligne ; une épingle posée reste visible. */
-.gd-pin, #dropdown-content .dropdown-item[data-layer] .icon {
+/* Épingler, Renommer, Supprimer : discrets au repos, nets au survol de la ligne ; une épingle posée reste visible. */
+.gd-pin, .gd-act {
     flex: none; width: 16px !important; height: 16px !important; margin: 0 !important; padding: 0; border: 0; cursor: pointer; opacity: 0.3; transition: opacity 0.15s;
     background: currentColor !important; -webkit-mask: no-repeat center / contain; mask: no-repeat center / contain; color: #e2e8f0; }
 .gd-pin { -webkit-mask-image: url('pin.svg'); mask-image: url('pin.svg'); }
-#dropdown-content .dropdown-item[data-layer] .icon { -webkit-mask-image: url('../img/edit-light.svg'); mask-image: url('../img/edit-light.svg'); }
-#dropdown-content .dropdown-item[data-layer]:hover :is(.gd-pin, .icon) { opacity: 0.75; }
-#dropdown-content .dropdown-item[data-layer] :is(.gd-pin, .icon):hover { opacity: 1; }
+.gd-rename { -webkit-mask-image: url('../img/edit-light.svg'); mask-image: url('../img/edit-light.svg'); }
+.gd-delete { -webkit-mask-image: url('../img/delete.svg'); mask-image: url('../img/delete.svg'); }
+#dropdown-content .dropdown-item[data-layer]:is(:hover, :focus-within) :is(.gd-pin, .gd-act) { opacity: 0.75; }
+#dropdown-content .dropdown-item[data-layer] :is(.gd-pin, .gd-act):is(:hover, :focus-visible) { opacity: 1; }
+#dropdown-content .dropdown-item[data-layer] .gd-delete:hover { color: #f87171; }
+/* Renommer dans la ligne : le nom devient un champ, les boutons s'effacent */
+.gd-editing :is(.gd-dim-count, .gd-pin, .gd-act) { display: none; }
+.gd-dim-input { flex: 1; min-width: 0; margin: -3px 0; padding: 5px 9px; font: 13.5px Inter, system-ui, sans-serif; color: inherit;
+    background: rgba(148, 163, 184, 0.12); border: 1px solid rgba(184, 154, 242, 0.8); border-radius: 8px; outline: none;
+    box-shadow: 0 0 0 3px rgba(104, 72, 166, 0.25); }
+/* Supprimer : la ligne demande confirmation, en rouge */
+#dropdown-content .dropdown-item[data-layer].gd-confirm { flex-wrap: wrap; gap: 8px; padding: 9px 10px; cursor: default;
+    background: rgba(239, 68, 68, 0.2); box-shadow: inset 3px 0 0 #ef4444; }
+.gd-confirm-text { flex: 1 1 100%; font-size: 12.5px; line-height: 1.4; white-space: normal; }
+.gd-confirm button { padding: 5px 12px; font: 600 12px Inter, system-ui, sans-serif; border-radius: 8px; cursor: pointer; }
+.gd-confirm .gd-yes { color: #fff; background: #dc2626; border: 1px solid #dc2626; }
+.gd-confirm .gd-yes:hover { background: #b91c1c; }
+.gd-confirm .gd-no { color: inherit; background: transparent; border: 1px solid rgba(148, 163, 184, 0.4); }
+.gd-confirm .gd-no:hover { background: rgba(148, 163, 184, 0.14); }
 .gd-pin.on { opacity: 1 !important; color: #f3ee58; }
 /* Nouvelle dimension : un bouton en bas de la liste */
 #dropdown-content .dropdown-item.new { justify-content: center; gap: 8px; margin: 10px 0 0; padding: 9px; border: 1px dashed rgba(184, 154, 242, 0.5);
@@ -110,7 +126,9 @@ body:not(.gardien-ready) #gardien-context-button { display: none; }
 #dropdown-content .dropdown-item.new:hover { background: rgba(104, 72, 166, 0.3); border-style: solid; }
 body.nz-light .gd-search { color: #440852; background: rgba(68, 8, 82, 0.05); }
 body.nz-light .gd-dim-head strong, body.nz-light #dropdown-content .dropdown-item[data-layer], body.nz-light .gd-pin,
-body.nz-light #dropdown-content .dropdown-item[data-layer] .icon { color: #440852; }
+body.nz-light .gd-act { color: #440852; }
+body.nz-light .gd-dim-input { background: #fff; }
+body.nz-light #dropdown-content .dropdown-item[data-layer].gd-confirm { background: rgba(239, 68, 68, 0.1); }
 body.nz-light .gd-dim-count { color: #440852; background: rgba(68, 8, 82, 0.08); }
 body.nz-light #dropdown-content .dropdown-item[data-layer]:hover { background: rgba(68, 8, 82, 0.06); }
 body.nz-light #dropdown-content .dropdown-item.gd-here { background: rgba(104, 72, 166, 0.14); }

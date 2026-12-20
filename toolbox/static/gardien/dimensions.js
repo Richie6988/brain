@@ -1,7 +1,8 @@
 // Liste des dimensions de Nodz, mise en page sans la réécrire : un en-tête (titre, nombre), la recherche (Entrée ouvre
 // la première trouvée), puis trois sections, la dimension où l'on est, les épinglées (gardées sur le serveur) et les
-// autres. Chaque ligne a une pastille de couleur à son initiale, son nom, son nombre de nodes, ses boutons Épingler et
-// Renommer ; « Nouvelle dimension » ferme la liste. Nodz redessine la liste (renderLayers) ; on la complète à chaque fois.
+// autres. Chaque ligne a une pastille de couleur à son initiale, son nom, son nombre de nodes, ses boutons Épingler,
+// Renommer (le nom devient un champ dans la ligne) et Supprimer (confirmé dans la ligne) ; « Nouvelle dimension » ferme
+// la liste et la dimension créée s'y nomme de même. Nodz redessine la liste (renderLayers) ; on la complète à chaque fois.
 
 import { api } from './api.js';
 import { t } from './i18n.js';
@@ -28,8 +29,11 @@ export function createDimensions() {
     const section = key => Object.assign(document.createElement('div'), { className: 'gd-dim-section', textContent: t(key) });
     const sections = { current: section('dim.current'), pinned: section('dim.pinned'), others: section('dim.others') };
 
-    ['keydown', 'keyup', 'keypress'].forEach(type => search.addEventListener(type, event => event.stopPropagation()));
-    search.addEventListener('click', event => event.stopPropagation());
+    const quiet = field => {  // un champ de la liste : ni raccourcis de Nodz, ni voyage, et le clic y pose le curseur
+        ['keydown', 'keyup', 'keypress', 'click'].forEach(type => field.addEventListener(type, event => event.stopPropagation()));
+        field.addEventListener('mousedown', event => event.stopPropagation());  // #layersList empêche le focus au mousedown
+    };
+    quiet(search);
     search.addEventListener('input', () => { query = fold(search.value.trim()); filter(); });
     search.addEventListener('keydown', event => {
         if (event.key === 'Enter') items().find(item => !item.hidden)?.click();
@@ -84,10 +88,9 @@ export function createDimensions() {
                 pinned = on ? pinned.filter(id => id !== layer.id) : [...pinned, layer.id];
                 save();
             });
-            const edit = row.querySelector('.icon');  // le crayon de Nodz : son clic ouvre le renommage
-            edit?.setAttribute('title', t('dim.rename'));
-            row.prepend(badge, name, count, pin);
-            if (edit) row.append(edit);
+            const rename = action('gd-act gd-rename', t('dim.rename'), () => startRename(row, layer));
+            const remove = layer.id !== 1 ? [action('gd-act gd-delete', t('dim.delete'), () => confirmDelete(row, layer))] : [];  // Home reste
+            row.prepend(badge, name, count, pin, rename, ...remove);
         });
         // Sections : la dimension courante, les épinglées (ordre d'épinglage), puis les autres.
         const current = rows[0];
@@ -101,6 +104,78 @@ export function createDimensions() {
         busy = false;
     }
 
+    function action(className, title, run) {
+        const button = Object.assign(document.createElement('button'), { type: 'button', className, title });
+        button.setAttribute('aria-label', title);
+        button.addEventListener('click', event => {
+            event.stopPropagation();  // pas de voyage vers la dimension
+            run();
+        });
+        return button;
+    }
+
+    // Pendant un renommage ou une confirmation, un clic dans la ligne ne fait pas voyager (le clic de Nodz est sur la ligne).
+    const hold = row => row.addEventListener('click', event => {
+        if (row.matches('.gd-editing, .gd-confirm') && !event.target.closest('button')) event.stopImmediatePropagation();
+    }, true);
+
+    // Renommer dans la ligne : Entrée ou un clic ailleurs enregistre, Échap annule. Une dimension neuve (`fresh`) se nomme
+    // ainsi à sa création ; à la fin, Nodz lance les étincelles d'un portail (layerNamed).
+    function startRename(row, layer, fresh = false) {
+        const name = row.querySelector('.gd-dim-name');
+        if (!name) return;
+        hold(row);
+        row.classList.add('gd-editing');
+        const field = Object.assign(document.createElement('input'), { type: 'text', className: 'gd-dim-input', value: layer.name, maxLength: 60 });
+        field.setAttribute('aria-label', t('dim.rename'));
+        quiet(field);
+        name.replaceWith(field);
+        isTyping = true;  // les touches ne pilotent pas Nodz
+        let done = false;
+        const end = keep => {
+            if (done) return;
+            done = true;
+            const value = field.value.trim();
+            if (keep && value && value !== layer.name) {
+                layer.name = value;
+                saveLayers();
+            }
+            renderLayers();
+            if (fresh) layerNamed();
+            else isTyping = false;
+        };
+        field.addEventListener('keydown', event => {
+            if (event.key === 'Enter') { event.preventDefault(); end(true); }
+            if (event.key === 'Escape') { event.preventDefault(); end(false); }
+        });
+        field.addEventListener('blur', () => end(true));
+        field.focus();
+        field.select();
+    }
+
+    // Supprimer : la ligne demande confirmation (définitif : les nodes de la dimension sont effacés).
+    function confirmDelete(row, layer) {
+        hold(row);
+        row.classList.add('gd-confirm');
+        const n = counts[layer.id] ?? 0;
+        const text = Object.assign(document.createElement('span'), { className: 'gd-confirm-text', textContent: t('dim.confirm', { name: layer.name, n }) });
+        const yes = action('gd-yes', t('dim.delete'), () => deleteLayer(layer));
+        yes.textContent = t('dim.delete');
+        const no = action('gd-no', t('dim.cancel'), () => renderLayers());
+        no.textContent = t('dim.cancel');
+        row.replaceChildren(text, yes, no);
+        no.focus();
+    }
+
+    // Une dimension créée (bouton, ou portail par Entrée sur un node) : la liste s'ouvre sur elle, son nom en champ.
+    document.addEventListener('nodz-layer-created', async () => {
+        open();
+        await refresh();
+        const row = list.querySelector('.dropdown-item.gd-here');
+        if (row) startRename(row, layers[0], true);
+        else layerNamed();
+    });
+
     new MutationObserver(() => { if (!busy) decorate(); }).observe(list, { childList: true });
     // Un clic en dehors de la liste (et de son bouton) la referme, comme un menu.
     document.addEventListener('mousedown', event => {
@@ -108,13 +183,17 @@ export function createDimensions() {
     }, true);
     // À l'ouverture : placée au-dessus du bouton, nombres à jour et curseur dans la recherche.
     const button = document.querySelector('.dropdown-button');
-    button.addEventListener('click', () => {
-        if (list.style.display !== 'block') return;
+    function open() {
+        list.style.display = 'block';
         const r = button.getBoundingClientRect();  // au-dessus du bouton, centrée sur lui
         list.style.left = `${r.left + r.width / 2}px`;
         list.style.bottom = `${innerHeight - r.top + 12}px`;
         search.value = '';
         query = '';
+    }
+    button.addEventListener('click', () => {
+        if (list.style.display !== 'block') return;
+        open();
         refresh().then(() => search.focus());  // après le nouveau rendu, qui replace le champ
     });
 

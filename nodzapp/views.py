@@ -389,6 +389,7 @@ def delete_layer(request):
                                     print(f"Node with id {item['id']} does not exist") 
 
                 deleted, _ = Layer.objects.filter(user=user, layer_id=layer_id).delete()                
+                Param.objects.filter(user=user, layer=layer_id).update(layer=1)  # la dernière dimension ouverte n'existe plus : Home
         return JsonResponse({'message': 'Layer successfully deleted.'})
     else:
         return JsonResponse({'error': 'Invalid request method.'}, status=400)
@@ -661,6 +662,8 @@ def loading(request):
             logger.debug(f'Received JSON data: {json_data['layer']}')  
             if json_data['layer'] == 0: #Login
                 layer = Param.objects.filter(user=user).values('layer').first()['layer']          
+                if not Layer.objects.filter(user=user, layer_id=layer).exists():  # dimension supprimée entre-temps : Home
+                    layer = 1
             elif json_data['layer'] == -1: #Register
                 Param.objects.create(user=user)
                 params = Param.objects.filter(user=user).values('originX', 'originY', 'originLayer', 'layer', 'dark', 'sound', 'nodecounter', 'linkcounter','layercounter')

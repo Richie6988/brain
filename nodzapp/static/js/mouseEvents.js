@@ -300,7 +300,7 @@ function selectionArea(event, nodeGroup, up) {
 
 function out(nodeGroup) {
     svg.addEventListener('mouseover', function(event) {
-        if(!isDragging && editModal.style.display !== 'block' && !selectionArea(event, nodeGroup)){
+        if(!isDragging && !selectionArea(event, nodeGroup)){
             // nodeGroup.children[0].children[0].blur();
             // save(nodeGroup); 
             svg.style.cursor = 'crosshair';

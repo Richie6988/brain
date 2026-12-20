@@ -187,3 +187,23 @@ class FileTests(TestCase):
         response = self.client.post('/load-file/', json.dumps({'nodeID': 8, 'fileName': 'rapport.pdf'}), content_type='application/json')
         self.assertEqual(response.status_code, 200)  # avant : 404 au rechargement, le collé n'avait pas de fichier
         self.assertEqual(b''.join(response.streaming_content), b'%PDF-1.4 rapport')
+
+
+class LayerDeleteTests(TestCase):
+    def setUp(self):
+        call_command('bootstrap', '--email', 'l@nodz.local', '--password', 'pw-123456', stdout=StringIO())
+        self.user = NodzUser.objects.get(email='l@nodz.local')
+        self.client.force_login(self.user)
+        Layer.objects.create(user=self.user, layer_id=2, layer_name='Projet')
+        Param.objects.filter(user=self.user).update(layer=2)  # on est dans la dimension 2
+
+    def test_deleting_the_open_dimension_reopens_home(self):
+        self.client.post('/delete-layer/', json.dumps([{'layerid': 2, 'layername': 'Projet'}]), content_type='application/json')
+        self.assertEqual(Param.objects.get(user=self.user).layer, 1)
+        response = self.client.post('/loading/', json.dumps({'layer': 0}), content_type='application/json')
+        self.assertEqual(response.status_code, 200)  # avant : 500 à la connexion suivante
+
+    def test_login_survives_a_missing_last_dimension(self):
+        Layer.objects.filter(user=self.user, layer_id=2).delete()  # compte déjà dans cet état
+        response = self.client.post('/loading/', json.dumps({'layer': 0}), content_type='application/json')
+        self.assertEqual(response.status_code, 200)
