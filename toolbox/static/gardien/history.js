@@ -16,7 +16,7 @@ const TYPING = 5000;   // frappe sur un même node : les sauvegardes successives
 const LIMIT = 200;     // transactions gardées
 const SETTLE = 400;    // ms après un Ctrl+Z : les retouches différées de Nodz (tailles, aperçus) ne sont pas des gestes
 
-export function createHistory({ onGesture = () => {} } = {}) {  // onGesture(genre) : un geste vient d'avoir lieu (effets sonores)
+export function createHistory({ onGesture = () => {} } = {}) {  // onGesture(genre, nombre, envoi) : un geste vient d'avoir lieu (sons, messages)
     const known = new Map();   // id du node → dernier état sauvegardé
     const fresh = new Set();   // nodes créés depuis leur dernière sauvegarde
     const done = [], undone = [];
@@ -206,7 +206,7 @@ export function createHistory({ onGesture = () => {} } = {}) {  // onGesture(gen
         if (quantum && !replaying && list.length) {  // Changer de dimension : les nodes partent, notés à leur arrivée
             leaving = { from: layerNumber, ids: list.map(node => node.id), clones: list.map(node => node.cloneNode(true)) };
         }
-        if (!quiet() && list.length) onGesture('delete');
+        if (!quiet() && list.length) onGesture('delete', list.length, quantum);
         if (!quiet()) list.forEach(node => note({ kind: 'node', id: node.id, before: known.get(node.id) || snap(node), after: null, clone: node.cloneNode(true) }));
         deleting += 1;
         try {

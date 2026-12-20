@@ -226,8 +226,26 @@ body.nz-light .gx-span, body.nz-light .gx-count { color: #6848A6; }
 @keyframes gardien-found { from { filter: drop-shadow(0 0 6px #b89af2) drop-shadow(0 0 2px #b89af2); } to { filter: drop-shadow(0 0 18px #1E90FF) drop-shadow(0 0 6px #1E90FF); } }
 .node-group.gardien-found > :is(circle, rect) { animation: gardien-found 0.9s ease-in-out infinite alternate; }
 ::highlight(gardien-search) { background-color: #FFD93D; color: #050c17; }  /* mot cherché dans le texte du node (search.js) */
-#gardien-search-count { min-width: 0; margin: 0 4px; white-space: nowrap; font: 600 11px 'Cascadia Code', monospace; color: #b89af2; }
+/* Le compteur dans le champ, à droite : le dock garde sa largeur. */
+.gsearch-field { position: relative; display: inline-flex; align-items: center; min-width: 0; }
+.gsearch-field:has(#gardien-search-count:not(:empty)) #semanticsearch { padding-right: 46px; }
+#gardien-search-count { position: absolute; right: 10px; top: 50%; translate: 0 -50%; white-space: nowrap; pointer-events: none;
+    font: 600 11px 'Cascadia Code', monospace; color: #b89af2; }
 #gardien-search-count:empty { display: none; }
+/* Liste des résultats, au-dessus du dock. */
+#gardien-search-results { position: fixed; bottom: 96px; z-index: 40; width: min(380px, calc(100vw - 16px)); max-height: min(52vh, 460px); overflow-y: auto;
+    display: grid; gap: 2px; padding: 8px; background: rgba(8, 13, 28, 0.96); border: 1px solid rgba(184, 154, 242, 0.35); border-radius: 14px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45); font: 13px Inter, system-ui, sans-serif; color: #e2e8f0; }
+#gardien-search-results[hidden] { display: none; }
+#gardien-search-results header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px 6px; color: #b8c2d6; }
+#gardien-search-results header b { font-weight: 600; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gardien-search-results .gsr-x { border: 0; background: none; color: #94a3b8; font-size: 18px; line-height: 1; cursor: pointer; }
+#gardien-search-results > button { display: grid; gap: 2px; text-align: left; padding: 7px 10px; border: 0; border-radius: 9px; background: none; color: inherit; cursor: pointer; font: inherit; }
+#gardien-search-results > button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gardien-search-results > button small { color: #8391a7; font-size: 11px; }
+#gardien-search-results > button:hover, #gardien-search-results > button:focus-visible { background: rgba(104, 72, 166, 0.3); }
+#gardien-search-results > button.on { background: rgba(30, 144, 255, 0.18); box-shadow: inset 3px 0 0 #1E90FF; }
+#gardien-search-results p { margin: 4px 10px; color: #8391a7; font-size: 11px; }
 body.nz-light #gardien-search-count { color: #6848A6; }
 body.nz-light #gardien-toast p { background: linear-gradient(rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.96)) padding-box,
     linear-gradient(135deg, var(--accent), #6848A6 55%, #1E90FF) border-box; box-shadow: 0 10px 28px rgba(68, 8, 82, 0.16); color: #440852; }

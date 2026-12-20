@@ -137,14 +137,21 @@ const room = part('room', () => createRoom({ bridge, say }));  // salons multijo
 part('likes', () => createLikes());  // clic droit sur un node : un like, son éclat de cœurs et sa pastille
 const dataset = part('dataset', () => createDataset({ bridge, say, onDone: refs => bridge.perform({ op: 'frame', refs }) }));  // import de cartes et de tableaux
 part('exchange', () => createExchange({ dataset, filters, say }));  // bouton Export du dock : tout l'import et l'export
-part('search', () => createSearch({ bridge }));  // recherche du dock : toutes les dimensions, compteur x / y, résultat allumé
+part('search', () => createSearch({ bridge, say }));  // recherche du dock : toutes les dimensions, compteur x / y, résultat allumé
 part('schemas', () => createSchemas({ bridge }));  // galerie de modèles : schémas faits de nodes et de liens
 const demos = part('demos', () => createDemos({ bridge, guide, say, onImport: () => dataset?.pick() }));  // univers de démonstration : galerie et accueil
 part('emptyhint', () => createEmptyHint());  // toile vide : le premier geste au centre
 part('hyperlinks', () => createHyperlinks({ say }));  // liens web et chemins locaux dans le texte des nodes
 const ide = part('ide', () => createIde({ say, bridge }));  // IDE des nodes de code, exécution dans le navigateur
 part('side', () => createSide({ bridge, say, filters }));  // vue de côté : X = numéro de dimension, Y = Y
-const timeline = part('history', () => createHistory({ onGesture: kind => sfx?.play(kind) }));  // Ctrl+Z / Ctrl+Y sur tout geste, du clavier ou de la souris
+// Ctrl+Z / Ctrl+Y sur tout geste, du clavier ou de la souris. Une suppression (pas un envoi dans une autre dimension)
+// le dit, avec la touche pour revenir en arrière.
+const timeline = part('history', () => createHistory({ onGesture: (kind, n, moving) => {
+    sfx?.play(kind);
+    // Un geste d'ici (touche, clic) : pas une suppression reçue d'un salon (message du socket).
+    const here = window.event instanceof KeyboardEvent || window.event instanceof MouseEvent;
+    if (kind === 'delete' && !moving && here) say(t(n > 1 ? 'g.deletedMany' : 'g.deleted', { n }));
+} }));
 // Ouvrir une dimension (portail, Entrée sur un node) : l'arpège du passage.
 const nodzNewLayer = window.createNewLayer;
 window.createNewLayer = (...args) => {

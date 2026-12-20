@@ -76,7 +76,7 @@ export function createExchange({ dataset, filters, say }) {
 
     function render() {
         if (!available(scope)) scope = selection().length ? 'selection' : 'dimension';
-        scopes.replaceChildren(...SCOPES.map(([key, label]) => {
+        scopes.replaceChildren(...SCOPES.filter(([key]) => key !== 'selection' || selection().length).map(([key, label]) => {  // pas de « Sélection (0) »
             const count = key === 'selection' ? ` (${selection().length})` : '';
             const b = make('button', { type: 'button', textContent: label + count, disabled: !available(key),
                 title: key === 'filters' ? t('xx.filtersTitle') : '',

@@ -1,5 +1,14 @@
 # Changelog
 
+## Retours : suppression, recherche, export
+
+- **Suppression** (Suppr, menu) : « 1 node supprimé · Ctrl+Z pour le rendre » (ou « N nodes… »). Pas pour un envoi
+  dans une autre dimension ni pour une suppression reçue d'un salon.
+- **Recherche** : le compteur « 1/3 » est dans le champ, le dock garde sa largeur. Au-dessus, la liste des résultats
+  (extrait, dimension ; le courant marqué) : un clic y va, flèche bas depuis le champ puis haut / bas pour la
+  parcourir. Rien trouvé : « Rien trouvé pour « kiwi », dans aucune dimension. »
+- **Export** : le choix « Sélection » n'apparaît qu'avec une sélection (plus de « Sélection (0) » grisé).
+
 ## Accessibilité : clavier et lecteur d'écran
 
 - Chaque bouton du dock a un nom accessible (`aria-label`), le même que son libellé ; « Drapeau » devient
