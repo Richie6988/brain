@@ -481,6 +481,8 @@ export default {
     "side.moveError": "Moving to another dimension: {error}",
     "side.moved": "Node moved to {name}.",
     "side.movedPortals": "Node moved to {name}; its links became portals ({n}).",
+    "side.offer": "You have several dimensions: see them side by side, in 3D.",
+    "side.offerGo": "See my dimensions in 3D",
     "theme.light": "Light theme",
     "theme.night": "Night theme",
     "theme.slate": "Slate theme",

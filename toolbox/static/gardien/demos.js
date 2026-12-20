@@ -32,10 +32,12 @@ export function createDemos({ bridge, guide, say, onImport }) {
         if (busy) return;
         busy = true;
         try {
-            await api.request('POST', 'toolbox/demos', { key: demo.key, lang: lang() });
+            const { layer } = await api.request('POST', 'toolbox/demos', { key: demo.key, lang: lang() });
             try {
                 sessionStorage.setItem('nodz-resume', '1');
                 sessionStorage.setItem('nodz-demo', '1');
+                // Découvrir finit dans l'hyperspace : side.js le propose en arrivant dans sa dernière dimension.
+                if (demo.key === 'discover') localStorage.setItem('nodz-demo-finale', String(layer + demo.dimensions - 1));
             } catch { /* stockage indisponible : le panneau de connexion s'affichera */ }
             window.location.reload();
         } catch (error) {

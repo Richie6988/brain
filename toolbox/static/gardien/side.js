@@ -466,5 +466,39 @@ export function createSide({ bridge, say, filters }) {
         if (target) await bridge.perform({ op: 'goto', ref: target.id, layer: target.layer, zoom: 1.2 });
     }
 
+    // « Voir mes dimensions en 3D » : proposé une fois, quand l'univers compte sa 2e dimension, et à l'arrivée dans la
+    // dernière dimension de la démo Découvrir (demos.js note son numéro), qui finit ainsi dans l'hyperspace.
+    const OFFERED = 'nodz-hyper-offered', FINALE = 'nodz-demo-finale';
+    const read = key => {
+        try {
+            return localStorage.getItem(key);
+        } catch {
+            return null;
+        }
+    };
+    const write = (key, value) => {
+        try {
+            if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value);
+        } catch { /* stockage indisponible */ }
+    };
+    function offer() {
+        if (scene || new URLSearchParams(location.search).has('room')) return;
+        const line = say(t('side.offer'), 'guide');
+        const go = Object.assign(document.createElement('button'), { type: 'button', className: 'gt-act', textContent: t('side.offerGo') });
+        go.addEventListener('click', () => { line.remove(); open(); });
+        line.append(go);
+    }
+    document.addEventListener('nodz-layer-created', () => {
+        if (layers.length < 2 || read(OFFERED)) return;
+        write(OFFERED, '1');
+        setTimeout(offer, 1200);  // une fois la nouvelle dimension chargée
+    });
+    document.addEventListener('nodz-layer-loaded', ({ detail }) => {
+        if (String(detail.layer) !== read(FINALE)) return;
+        write(FINALE, null);
+        write(OFFERED, '1');
+        offer();
+    });
+
     return { open, close };
 }

@@ -178,6 +178,7 @@ function load(layer,nodeID){
             selectedLayer = layers.find(e => e.id === parseInt(layer, 10));
             layerNumber = layer;
             renderLayers();
+            document.dispatchEvent(new CustomEvent('nodz-layer-loaded', { detail: { layer: layerNumber } }));  // side.js
         }
     })
     .catch(error => {

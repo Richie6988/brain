@@ -1,5 +1,12 @@
 # Changelog
 
+## Hyperspace proposé à la 2e dimension et en fin de démo
+
+- Quand l'univers compte sa deuxième dimension, un message propose « Voir mes dimensions en 3D », qui ouvre
+  l'Hyperspace. Une seule fois.
+- La démo « Découvrir Nodz » finit dans l'Hyperspace : en arrivant dans sa dernière dimension, la même proposition
+  paraît.
+
 ## Porte du salon : aperçu, et sortie vers son propre univers
 
 - La porte d'un salon (le lien /r/…) montre un aperçu de la dimension où se trouve l'hôte : ses formes, leurs couleurs
