@@ -443,25 +443,32 @@ body.gardien-sizing, body.gardien-sizing * { cursor: nwse-resize !important; }
 body.nz-light :is(#gardien-nodebar, #gardien-nodebar .gn-menu) { border-color: rgba(68, 8, 82, 0.2); }
 #gardien-nodebar .sep { width: 1px; height: 18px; margin: 0 4px; background: rgba(184, 154, 242, 0.35); }
 
-/* Portail : un anneau vivant autour du node (portal.js). Deux contours bruités se déforment en boucle : l'un respire en
-   dégradé, l'autre, en pointillés, tourne à contre-sens (SMIL, portal.js : pas de couche composée). L'anneau signale
-   seulement ; la porte, pastille en haut à droite, prend le clic (voyage). La couronne du node reste à la sélection.
-   La visite le traverse (tour.js) : bouton de choix et passage « ⟿ » dans le fil d'Ariane. */
-@keyframes pr-flow { to { stroke-dashoffset: -16; } }
+/* Portail : une porte des étoiles autour du node (portal.js). Anneau sombre bordé de lilas, couronne graduée qui tourne,
+   huit chevrons, horizon bleu qui scintille (SMIL, portal.js : pas de couche composée). L'anneau signale seulement ;
+   la porte, pastille en haut à droite, prend le clic (voyage) et, survolée, allume les chevrons l'un après l'autre.
+   La couronne du node reste à la sélection. La visite le traverse (tour.js) : bouton de choix et passage « ⟿ » dans
+   le fil d'Ariane. */
 foreignObject.portal.stylebutton { overflow: visible; animation: none; pointer-events: none; background: none; }
 foreignObject.portal.stylebutton > div.portal-door { display: block; width: 100%; height: 100%; border: 0; border-radius: 0; background: none;
     box-shadow: none; pointer-events: none; }
 foreignObject.portal.stylebutton > div.portal-door svg.pr { display: block; width: 100%; height: 100%; overflow: visible; }
-.portal-door .pr path { fill: none; }
-.portal-door .pr-breath path { stroke-width: 3.2; stroke-linejoin: round; filter: drop-shadow(0 0 3px var(--nz-blue)); transition: stroke-width 0.25s; }
-.portal-door .pr-drift path { stroke: var(--nz-lilac); stroke-width: 1.4; stroke-dasharray: 2 6; stroke-linecap: round; opacity: 0.85; animation: pr-flow 3s linear infinite; }
+.portal-door .pr { --pr-metal: #161d30; --pr-rim: rgba(184, 154, 242, 0.75); --pr-lit: #8cc4ff; }
+.portal-door .pr-band { fill: none; stroke: var(--pr-metal); stroke-width: 8.3; }
+.portal-door .pr-edge { fill: none; stroke: var(--pr-rim); stroke-width: 0.9; }
+.portal-door .pr-dial path { fill: none; stroke: var(--nz-lilac); stroke-width: 0.8; stroke-linecap: round; opacity: 0.7; }
+.portal-door .pr-chevrons { filter: drop-shadow(0 0 2.5px var(--nz-blue)); }  /* un filtre par porte, pas un par chevron */
+.portal-door .pr-chev { fill: var(--pr-lit); stroke: #fff; stroke-width: 0.3; stroke-opacity: 0.6; }
 .portal-door .pr-door { pointer-events: all; cursor: pointer; }
 .portal-door .pr-door circle { fill: #1766C2; stroke: #b89af2; stroke-width: 1.6; filter: drop-shadow(0 0 4px rgba(30, 144, 255, 0.7));
     transition: fill var(--dur-1) var(--ease-out); }
 .portal-door .pr-door path { fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .portal-door .pr-door:hover circle { fill: #6848A6; }
-.portal-door:has(.pr-door:hover) .pr-breath path { stroke-width: 5; filter: drop-shadow(0 0 8px var(--nz-blue)); }
-.portal-door:has(.pr-door:hover) .pr-drift path { animation-duration: 0.6s; }
+/* Composition : au survol de la porte, chaque chevron s'allume à son tour, l'horizon s'avive. */
+@keyframes pr-dial { 0%, 100% { fill: var(--pr-lit); } 30% { fill: #fff; } }
+.portal-door:has(.pr-door:hover) .pr-chev { animation: pr-dial 1.2s var(--ease-out) calc(var(--i) * 90ms) infinite; }
+.portal-door:has(.pr-door:hover) .pr-horizon { filter: brightness(1.5); }
+body.nz-light .portal-door .pr { --pr-metal: #dcd3ef; --pr-rim: rgba(104, 72, 166, 0.7); --pr-lit: #1766C2; }
+@media (prefers-reduced-motion: reduce) { .portal-door:has(.pr-door:hover) .pr-chev { animation: none; fill: #fff; } }
 .gt-crumbs .gt-portal { flex: none; color: var(--nz-lilac); font-size: 14px; text-shadow: 0 0 8px var(--nz-blue); }
 
 /* Galerie : schémas faits de nodes et de liens (schemas.js), par famille, cartes sombres à l'aperçu dessiné. */
