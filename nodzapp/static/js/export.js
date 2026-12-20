@@ -41,12 +41,20 @@ async function isolatedFrame() {
     frame.style.cssText = 'position: fixed; left: -10000px; top: 0; width: 1200px; height: 800px; border: 0; visibility: hidden;';
     const sheets = [...document.querySelectorAll('link[rel="stylesheet"]')].map(link => `<link rel="stylesheet" href="${link.href}">`).join('');
     frame.srcdoc = `<!doctype html><html class="${document.documentElement.className}"><head><meta charset="utf-8">${sheets}</head>`
-        + `<body class="${document.body.className}" style="margin: 0; background: none;"></body></html>`;
+        + `<body class="${pageClasses()}" style="margin: 0; background: none;"></body></html>`;
     const loaded = new Promise(resolve => { frame.onload = resolve; });
     document.body.appendChild(frame);
     await loaded;
     await frame.contentDocument.fonts.ready;
     return frame;
+}
+
+// Le PDF est une page blanche : le texte prend les couleurs du thème clair, comme les dessins.
+function pageClasses() {
+    const classes = new Set(document.body.classList);
+    classes.delete('gardien-slate');
+    classes.add('nz-light');
+    return [...classes].join(' ');
 }
 
 async function exportNodz(nodesSelection, linksSelection, templatesSelection) {
@@ -68,7 +76,7 @@ async function exportNodz(nodesSelection, linksSelection, templatesSelection) {
             var event = new Event('change');
             node.tools.type.children[0].children[0].value = 'text';    
             node.tools.type.children[0].children[0].dispatchEvent(event); 
-            node.children[0].children[0].innerHTML = '<span style="color: black; text-decoration: underline;font-size: smaller;">Get file:</span>\n' + '<span style="color: black; font-size: small;">' + node.getAttribute('filename') + '</span>';
+            node.children[0].children[0].innerHTML = '<span style="color: black; text-decoration: underline;font-size: smaller;">Get file:</span>\n' + '<span style="color: black; font-size: small; white-space: nowrap;">' + node.getAttribute('filename') + '</span>';
             var inputEvent = new Event('input');
             node.children[0].children[0].dispatchEvent(inputEvent);
             node.setAttribute('type',type);     
@@ -455,6 +463,13 @@ async function captureForeignObject(svgElement) {
     tempDiv.innerHTML = htmlContent;
     exportFrame.contentDocument.body.appendChild(tempDiv);
     const content = tempDiv.firstChild; 
+    // Le texte d'un node est centré en CSS (absolu, top 50 %, translateY) : html2canvas mesure la boîte sans la
+    // translation et coupe le haut. On le remet dans le flux, la hauteur de l'image vient alors du rendu lui-même.
+    Object.assign(content.style, { position: 'static', transform: 'none', left: 'auto', top: 'auto' });
+    // html2canvas ne connaît pas mask-image : l'icône d'un lien sortirait en carré plein.
+    tempDiv.insertAdjacentHTML('afterbegin', '<style>.node-text-input a.nz-link::before { display: none; }</style>');
+    // Un mot plus large que le node (nom de fichier) n'est pas coupé : la capture s'élargit, l'image reste centrée.
+    if (content.scrollWidth > content.clientWidth) tempDiv.style.width = content.scrollWidth + 'px';
 
     await html2canvas(content, {
         backgroundColor: null, 
@@ -471,15 +486,14 @@ async function captureForeignObject(svgElement) {
         const y = parseFloat(foreignObj.getAttribute("y"));
         const width = parseFloat(foreignObj.getAttribute("width"));
         const height = parseFloat(foreignObj.getAttribute("height"));
-        const scrollheight = foreignObj.children[0].scrollHeight;
+        const w = canvas.width / 4, h = canvas.height / 4;  // taille rendue : ni étirée, ni rognée
 
         const imageElem = document.createElementNS("http://www.w3.org/2000/svg", "image");
-        imageElem.setAttribute("x", x);
-        imageElem.setAttribute("y", y + height/2 - scrollheight/2);
-        imageElem.setAttribute("width", width);
-        imageElem.setAttribute("height", scrollheight);
+        imageElem.setAttribute("x", x + width/2 - w/2);
+        imageElem.setAttribute("y", y + height/2 - h/2);
+        imageElem.setAttribute("width", w);
+        imageElem.setAttribute("height", h);
         imageElem.setAttribute("href", dataURL);
-        imageElem.setAttribute("preserveAspectRatio", "none");
 
         // Replace the foreignObject with the image
         foreignObj.parentNode.replaceChild(imageElem, foreignObj);

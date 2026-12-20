@@ -1,5 +1,14 @@
 # Changelog
 
+## Export PDF : texte complet et lisible
+
+- Le texte d'un node n'est plus coupé en haut ni décalé d'une ligne : il est centré en CSS sur le canevas, et la
+  capture mesurait sa boîte sans ce centrage. Il est désormais capturé dans le flux, et l'image garde la taille du
+  rendu, sans étirement.
+- La page du PDF est blanche : le texte prend les couleurs du thème clair, comme les dessins, au lieu du blanc du
+  thème sombre.
+- Le nom d'un fichier n'est plus coupé au milieu (« presentation.pp / tx ») ; l'icône d'un lien ne sort plus en carré.
+
 ## Portail en porte des étoiles
 
 - Le portail n'est plus un anneau ondulé : c'est une porte des étoiles autour du node. Anneau sombre bordé de lilas,
