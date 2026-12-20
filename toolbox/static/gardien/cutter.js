@@ -1,7 +1,8 @@
 // Coupe-liens : X maintenu (ou le bouton Ciseaux du menu), on trace un trait à travers l'univers comme une lame. Chaque
 // lien que la lame traverse est tranché aussitôt : une étincelle au point de coupe, un « snip » (effets sonores) qui
 // monte d'une note à chaque coupe enchaînée. Pendant le geste, ni glissé de l'univers ni sélection : la lame passe
-// même par-dessus les nodes. Un geste entier s'annule d'un seul Ctrl+Z. Échap, ou relâcher X, rend la main.
+// même par-dessus les nodes. Un geste entier s'annule d'un seul Ctrl+Z. Échap, un clic droit, un double-clic, ou
+// relâcher X, rend la main.
 
 import { t } from './i18n.js';
 const NS = 'http://www.w3.org/2000/svg';
@@ -87,11 +88,20 @@ export function createCutter({ timeline }) {
         }
     });
     window.addEventListener('blur', () => { held = false; show(); });
+    const leave = () => { held = false; toggled = false; show(); };
     button.addEventListener('click', () => { toggled = !toggled; show(); });
 
     // Avant Nodz (capture) : en mode ciseaux, l'appui commence une coupe au lieu d'un glissé ou d'une sélection.
+    // Clic droit : sortir du mode (et pas de like sur le node visé).
     svg.addEventListener('mousedown', event => {
-        if (!armed() || event.button !== 0) return;
+        if (!armed()) return;
+        if (event.button === 2) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            leave();
+            return;
+        }
+        if (event.button !== 0) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         cutting = true;
@@ -111,5 +121,12 @@ export function createCutter({ timeline }) {
         event.stopImmediatePropagation();
         cutting = false;
         timeline.end();
+    }, true);
+    // Double-clic : sortir du mode, sans créer de node ni entrer dans une dimension.
+    svg.addEventListener('dblclick', event => {
+        if (!armed()) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        leave();
     }, true);
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## Ciseaux
+
+- **Sortie des Ciseaux** par un clic droit (sans liker le node visé) ou un double-clic (sans créer de node ni écrire),
+  en plus du bouton et de Échap.
+- **Curseur** : le dessin même du bouton du dock, liseré sombre pour se lire sur tout fond, le point de coupe au
+  croisement des lames.
+
 ## Un clic pour écrire
 
 - **Un seul clic sur un node de texte y écrit**, le curseur là où l'on a cliqué (avant : un clic pour sélectionner,
