@@ -115,9 +115,9 @@ export function createRoomTools({ send, say, bridge, host, voter, me }) {
 
     // --- affichage : le minuteur et la barre de vote à droite (sous le cube Hyperspace), les gommettes sur les nodes
     const hud = Object.assign(document.createElement('div'), { id: 'gsal-hud' });
-    const pill = Object.assign(document.createElement('div'), { className: 'gsal-timer', role: 'timer' });
+    const pill = Object.assign(document.createElement('div'), { className: 'gsal-timer', role: 'timer', hidden: true });
     pill.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><b></b><i></i>';
-    const bar = Object.assign(document.createElement('div'), { className: 'gsal-vote' });
+    const bar = Object.assign(document.createElement('div'), { className: 'gsal-vote', hidden: true });
     hud.append(pill, bar);
     document.body.append(hud);
     const badges = Object.assign(document.createElement('div'), { id: 'gsal-badges' });

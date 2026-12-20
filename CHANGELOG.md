@@ -1,5 +1,10 @@
 # Changelog
 
+## Salons : minuteur et vote cachés hors salon
+
+La pastille du minuteur et la barre de vote naissent cachées : avant, elles apparaissaient vides à droite tant que
+le salon n'avait rien affiché (visible sur mobile).
+
 ## Mobile : l'univers démarre
 
 Sur téléphone, le calendrier (flatpickr) passait en mode natif et un ajout maison y lisait une liste des mois
