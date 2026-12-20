@@ -1,5 +1,21 @@
 # Changelog
 
+## Salons : minuteur et vote
+
+**Minuteur** : l'hôte le lance depuis le panneau du salon (1, 3, 5, 10 min ou une durée), le met en pause, ajoute
+une minute ou l'arrête. Chacun le voit à droite, sous le cube Hyperspace : vert, orange dans la dernière minute,
+rouge et « Temps écoulé » à la fin. Un arrivant le reçoit en cours.
+
+**Vote sur les nodes** : l'hôte donne N voix à chacun (1 à 10), avec ou sans cumul sur un même node. L'hôte et les
+invités votent, pas le lien de lecture. Pendant le vote, un clic sur un node donne une voix et Maj+clic la reprend ;
+« Éditer » rend les clics à l'édition. Chaque node porte une gommette jaune avec son total (contour vert : j'y ai voté),
+selon la règle d'attrape. À la clôture, chacun voit le classement ; l'hôte peut le garder dans la carte (un node
+« Résultats du vote » au centre de la vue) ou effacer le vote.
+
+Le serveur relaie `timer`, `poll` (réservés à l'hôte) et `vote` (refusé au lien de lecture), signés de leur auteur.
+Chaque navigateur compte les voix avec les mêmes règles (plafond par votant, une voix par node sans cumul) : une
+voix en trop est ignorée partout.
+
 ## Ctrl+Z après un changement de dimension
 
 Envoyer des nodes dans une autre dimension (bouton Changer de dimension, vers une dimension existante ou nouvelle)

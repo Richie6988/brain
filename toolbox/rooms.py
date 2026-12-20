@@ -1,7 +1,7 @@
 """Salons multijoueur (room.js) : un relais WebSocket par salon. Le serveur n'écrit rien dans les univers : le
 navigateur de l'hôte applique et enregistre les gestes des invités. Il vérifie l'accès (compte connecté, salon ouvert,
 pas exclu), signe chaque message de l'identité de son auteur (jamais celle qu'il prétend) et réserve à l'hôte l'état
-de l'univers, l'exclusion, le rassemblement et la fermeture. Entré par le lien de lecture, on ne fait que se montrer (READER). Chacun choisit son pseudo et son avatar (au branchement, puis par « profile ») :
+de l'univers, l'exclusion, le rassemblement, la fermeture, le minuteur et le vote. Entré par le lien de lecture, on ne fait que se montrer (READER). Chacun choisit son pseudo et son avatar (au branchement, puis par « profile ») :
 le serveur nettoie le pseudo, n'accepte qu'un avatar de la liste, et garde seul l'identifiant et la marque d'hôte.
 """
 
@@ -16,8 +16,8 @@ from nodzapp.models import Node
 from . import visitors
 from .models import NodeTrace, Room, Visitor
 
-RELAYED = {'hello', 'state', 'save', 'delete', 'type', 'cursor', 'view', 'kick', 'close', 'profile', 'gather'}
-HOST_ONLY = {'state', 'kick', 'close', 'gather'}
+RELAYED = {'hello', 'state', 'save', 'delete', 'type', 'cursor', 'view', 'kick', 'close', 'profile', 'gather', 'timer', 'poll', 'vote'}
+HOST_ONLY = {'state', 'kick', 'close', 'gather', 'timer', 'poll'}  # minuteur et vote : l'hôte les lance ; tous (sauf READER) votent
 READER = {'hello', 'cursor', 'view', 'profile'}  # entré par le lien de lecture : il se montre, il ne change rien
 
 

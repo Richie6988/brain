@@ -396,6 +396,47 @@ class RoomTests(TransactionTestCase):
 
         async_to_sync(scenario)()
 
+    def test_timer_and_poll_belong_to_the_host_and_readers_do_not_vote(self):
+        from asgiref.sync import async_to_sync
+
+        from .models import Room
+
+        room = Room.objects.create(host=self.host, name='Atelier')
+        third = NodzUser.objects.create_user(email='lecteur@nodz.local', password='pw-123456', username='Lecteur')
+
+        async def scenario():
+            host, guest, reader = self.connect(room.token, self.host), self.connect(room.token, self.guest), self.connect(room.view_token, third)
+            await host.connect()
+            await host.receive_json_from()  # welcome
+            await guest.connect()
+            await guest.receive_json_from()  # welcome
+            await host.receive_json_from()  # join
+            await reader.connect()
+            await reader.receive_json_from()  # welcome
+            await host.receive_json_from()  # join
+            await guest.receive_json_from()  # join
+            # Un invité ne lance ni minuteur ni vote ; un lecteur ne vote pas.
+            await guest.send_json_to({'t': 'timer', 'running': True, 'left': 60000, 'total': 60000})
+            await guest.send_json_to({'t': 'poll', 'state': 'open', 'id': 'x', 'votes': 99})
+            await reader.send_json_to({'t': 'vote', 'poll': 'p1', 'node': 'N-1', 'delta': 1})
+            self.assertTrue(await host.receive_nothing(0.2))
+            # L'hôte lance ; chacun le reçoit, signé de l'hôte.
+            await host.send_json_to({'t': 'poll', 'state': 'open', 'id': 'p1', 'votes': 3})
+            for socket in (guest, reader):
+                got = await socket.receive_json_from()
+                self.assertEqual((got['t'], got['from']['host']), ('poll', True))
+            await host.send_json_to({'t': 'timer', 'running': True, 'left': 60000, 'total': 60000, 'to': self.guest.pk})
+            self.assertEqual((await guest.receive_json_from())['t'], 'timer')
+            self.assertTrue(await reader.receive_nothing(0.2))  # ciblé : l'invité seulement
+            # Un invité vote : relayé avec son identité signée.
+            await guest.send_json_to({'t': 'vote', 'poll': 'p1', 'node': 'N-1', 'delta': 1, 'from': {'id': self.host.pk}})
+            vote = await host.receive_json_from()
+            self.assertEqual((vote['t'], vote['from']['id'], vote['node']), ('vote', self.guest.pk, 'N-1'))
+            for socket in (reader, guest, host):
+                await socket.disconnect()
+
+        async_to_sync(scenario)()
+
 class TraceTests(TransactionTestCase):
     """Qui a fait quoi : le relais trace chaque node sauvegardé ou supprimé au nom signé de son auteur ; la visite en
     tire le dernier auteur, le panneau du salon l'activité."""

@@ -804,6 +804,56 @@ body.gardien-reader #gardien-nodebar { visibility: hidden; }
 #shareButton.gardien-room-live { box-shadow: 0 0 0 2px #33FF99, 0 0 12px rgba(51, 255, 153, 0.5); }
 #shareButton.gardien-room-live::before { content: attr(data-count); position: absolute; top: -4px; right: -4px; min-width: 15px; height: 15px; padding: 0 3px; box-sizing: border-box; font: 10px/15px 'Cascadia Code', monospace; color: #050c17; background: #33FF99; border-radius: 8px; text-align: center; }
 body.nz-light #gardien-room { color: #440852; background: rgba(255, 255, 255, 0.94); }
+
+/* Minuteur et vote d'un salon (roomtools.js) : commandes de l'hôte dans le panneau, minuteur et barre de vote à droite
+   sous le cube Hyperspace pour tous (le panneau du salon est à gauche), gommettes jaunes au coin haut gauche des nodes (règle d'attrape). */
+#gardien-room .gsal-tools { display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(184, 154, 242, 0.2); }
+#gardien-room .gsal-tools h4 { margin: 2px 0 0; font: 600 10px Inter, system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #94a3b8; }
+#gardien-room .gsal-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#gardien-room .gsal-row button { padding: 5px 9px !important; }
+#gardien-room .gsal-row input[type=number] { width: 52px; padding: 5px 6px; font: inherit; color: #e2e8f0; background: #0b1220; border: 1px solid #1e293b; border-radius: 8px; }
+#gardien-room .gsal-row label { display: flex; align-items: center; gap: 6px; color: #cbd5e1; }
+#gardien-room .gsal-check { flex-basis: 100%; }
+#gardien-room .gsal-status { flex: 1; color: #f3ee58; }
+#gardien-room .gsal-stop, #gardien-room .gsal-clear { background: rgba(255, 107, 107, 0.18) !important; border-color: rgba(255, 107, 107, 0.5) !important; }
+#gsal-hud { position: fixed; right: 16px; top: 176px; z-index: 34; display: grid; gap: 8px; justify-items: end; max-width: min(340px, calc(100vw - 32px));
+    font: 13px Inter, system-ui, sans-serif; color: #e2e8f0; pointer-events: none; }
+#gsal-hud > * { pointer-events: auto; }
+#gsal-hud [hidden] { display: none !important; }
+#gsal-hud .gsal-timer { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 14px 10px 12px; overflow: hidden;
+    background: rgba(8, 13, 28, 0.9); border: 1px solid rgba(51, 255, 153, 0.45); border-radius: 14px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #33FF99; }
+#gsal-hud .gsal-timer svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#gsal-hud .gsal-timer b { font: 700 22px 'Cascadia Code', monospace; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+#gsal-hud .gsal-timer i { position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--p, 0) * 100%); background: currentColor; transition: width 0.25s linear; }
+#gsal-hud .gsal-timer.paused { color: #94a3b8; border-color: rgba(148, 163, 184, 0.45); }
+#gsal-hud .gsal-timer.late { color: #fbbf24; border-color: rgba(251, 191, 36, 0.6); }
+#gsal-hud .gsal-timer.done { color: #f87171; border-color: rgba(248, 113, 113, 0.7); animation: gsal-ring 1s ease-in-out 3; }
+@keyframes gsal-ring { 50% { box-shadow: 0 0 0 6px rgba(248, 113, 113, 0.25), 0 8px 30px rgba(0, 0, 0, 0.45); } }
+#gsal-hud .gsal-vote { position: relative; display: grid; gap: 4px; padding: 10px 12px; background: rgba(8, 13, 28, 0.9); border: 1px solid rgba(243, 238, 88, 0.45);
+    border-radius: 14px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+#gsal-hud .gsal-vote b { color: #f3ee58; font-weight: 600; padding-right: 18px; }
+#gsal-hud .gsal-vote small { color: #94a3b8; font-size: 12px; }
+#gsal-hud .gsal-vote button { justify-self: start; padding: 4px 10px; font: 600 12px Inter, system-ui, sans-serif; color: #eef2ff; background: rgba(104, 72, 166, 0.35);
+    border: 1px solid rgba(184, 154, 242, 0.45); border-radius: 8px; cursor: pointer; }
+#gsal-hud .gsal-vote button:hover { background: #6848A6; }
+#gsal-hud .gsal-vote ol { margin: 2px 0 0; padding: 0 0 0 20px; display: grid; gap: 3px; max-height: 40vh; overflow-y: auto; }
+#gsal-hud .gsal-vote li { color: #94a3b8; }
+#gsal-hud .gsal-vote li button { padding: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom;
+    color: #e2e8f0; background: none; border: 0; font: inherit; }
+#gsal-hud .gsal-vote li button:hover { color: #33FF99; background: none; }
+#gsal-hud .gsal-vote li span { margin-left: 8px; font: 600 11px 'Cascadia Code', monospace; color: #f3ee58; }
+#gsal-hud .gsal-vote .gsal-hud-x { position: absolute; top: 6px; right: 8px; padding: 0 4px; background: none; border: 0; color: #94a3b8; font-size: 16px; }
+#gsal-badges { position: fixed; inset: 0; z-index: 31; pointer-events: none; overflow: hidden; }
+#gsal-badges .gsal-dot { position: absolute; left: 0; top: 0; min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; display: grid; place-items: center;
+    font: 700 12px 'Cascadia Code', monospace; color: #050c17; background: #f3ee58; border: 2px solid #050c17; border-radius: 12px;
+    box-shadow: 0 0 12px rgba(243, 238, 88, 0.6); }
+#gsal-badges .gsal-dot[hidden] { display: none; }
+#gsal-badges .gsal-dot.mine { box-shadow: 0 0 0 2px #33FF99, 0 0 12px rgba(243, 238, 88, 0.6); }
+body.gsal-voting .node-group, body.gsal-voting .node-group * { cursor: pointer !important; }
+.node-group.gsal-voted { animation: gsal-voted 0.35s cubic-bezier(0.2, 1.6, 0.4, 1); transform-box: fill-box; transform-origin: center; }
+@keyframes gsal-voted { 50% { scale: 1.06; } }
+@media (prefers-reduced-motion: reduce) { #gsal-hud .gsal-timer.done, .node-group.gsal-voted { animation: none; } }
 body.nz-light #gardien-room p, body.nz-light #gardien-room .gsal-link input, body.nz-light #gardien-room .gsal-name { color: #440852; background: #fff; }
 
 /* Branches (branches.js) : descendants repliés cachés (!important : en déplaçant la vue, Nodz pose display:block sur

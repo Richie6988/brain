@@ -86,7 +86,8 @@ const CARDS_FR = [
         + 'en nodes, un CSV exporté par Nodz redonne ses nodes et ses liens ; la sélection, la dimension ou les filtres repartent en CSV, '
         + 'Markdown, OPML, FreeMind ou PDF.'],
     ['Salon', 'Bouton Inviter du dock : ta dimension s\'ouvre par un lien. Curseurs et gestes en direct, tout s\'enregistre chez toi ; '
-        + 'Suivre cale ta caméra sur celle d\'un autre, l\'hôte peut exclure.'],
+        + 'Suivre cale ta caméra sur celle d\'un autre, l\'hôte peut exclure. L\'hôte lance aussi un minuteur, vu de tous, et un vote : '
+        + 'N voix chacun, un clic sur un node vote, Maj+clic reprend ; le classement peut rester dans la carte.'],
     ['Rappels', 'Bouton Rappel d\'un node : compte à rebours sur le node, notification '
         + 'à l\'échéance, et la cloche du dock les liste tous.'],
     ['Code', 'Un clic sur un node de code l\'édite sur place, [Ctrl] + [Entrée] l\'exécute, Échap ou un clic à côté l\'enregistre. '
@@ -158,7 +159,8 @@ const CARDS_EN = [
         + 'as nodes, a CSV exported by Nodz restores its nodes and links; the selection, the dimension or the filters go out as CSV, '
         + 'Markdown, OPML, FreeMind or PDF.'],
     ['Room', 'Invite button in the dock: your dimension opens with a link. Live cursors and gestures, everything is saved on your side; '
-        + 'Follow locks your camera on someone else\'s, the host can remove people.'],
+        + 'Follow locks your camera on someone else\'s, the host can remove people. The host can also start a timer, seen by all, and a vote: '
+        + 'N votes each, click a node to vote, Shift+click takes it back; the ranking can stay in the map.'],
     ['Reminders', 'A node\'s Reminder button: countdown on the node, notification '
         + 'when due, and the dock bell lists them all.'],
     ['Code', 'Click a code node to edit it in place, [Ctrl] + [Enter] runs it, Esc or a click beside it saves. '

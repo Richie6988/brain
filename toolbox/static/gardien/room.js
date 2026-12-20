@@ -9,6 +9,7 @@
 
 import { api } from './api.js';
 import { t } from './i18n.js';
+import { createRoomTools } from './roomtools.js';
 import { KEYS } from './side.js';
 
 const BASE = document.documentElement.dataset.base || '';
@@ -349,6 +350,7 @@ export function createRoom({ bridge, say }) {
         else if (m.t === 'hello') {
             send({ t: 'view', ...view(), layer: here() });  // il nous voit aussitôt
             if (role === 'host' && !who.host) share(who.id);
+            if (role === 'host') tools.welcome(who.id);  // minuteur et vote en cours
         } else if (m.t === 'leave') {
             say(who.host ? t('room.hostLeft') : t('room.left', { name: who.name }));
             forget(who.id);
@@ -376,6 +378,7 @@ export function createRoom({ bridge, say }) {
             if (m.user === me.id) end(t('room.kicked'));
             else forget(m.user);
         } else if (m.t === 'close') end(t('room.closed'));
+        else if (['timer', 'poll', 'vote'].includes(m.t)) tools.receive(m, who);
     }
 
     function connect(token) {
@@ -402,6 +405,7 @@ export function createRoom({ bridge, say }) {
         socket = null;
         open?.close();
         people.forEach((_, id) => forget(id));
+        tools.reset();
         if (message) say(message);
         render();
     }
@@ -435,10 +439,14 @@ export function createRoom({ bridge, say }) {
         + ['link', 'linkRead'].map(key => `<div class="gsal-link" data-link="${key}"><small>${t(`room.${key}`)}</small><input readonly aria-label="${t(`room.${key}`)}">`
             + `<button type="button" class="gsal-copy">${t('room.copy')}</button></div>`).join('')
         + '<ul class="gsal-people"></ul>'
+        + '<div class="gsal-tools"></div>'
         + `<details class="gsal-activity"><summary>${t('room.activity')}</summary><ol></ol></details>`
         + `<div class="gsal-actions"><button type="button" class="gsal-gather" title="${t('room.gatherTitle')}">${t('room.gather')}</button><button type="button" class="gsal-open">${t('room.open')}</button><button type="button" class="gsal-end">${t('room.end')}</button><button type="button" class="gsal-leave">${t('room.leave')}</button></div>`;
     document.body.append(panel);
     const $ = selector => panel.querySelector(selector);
+    // Minuteur et vote (roomtools.js) : commandes de l'hôte dans le panneau, affichage pour tous.
+    const tools = createRoomTools({ send, say, bridge, host: () => !!socket && role === 'host', voter: () => !!socket && !room?.reader, me: () => me });
+    tools.mount($('.gsal-tools'));
     // Choisir son avatar et son pseudo : gardés ici, envoyés au salon s'il est ouvert.
     function choose(changes) {
         profile = { ...profile, ...changes };
@@ -491,6 +499,7 @@ export function createRoom({ bridge, say }) {
         const button = byId('shareButton');
         button?.classList.toggle('gardien-room-live', live);
         button?.setAttribute('data-count', live ? String(people.size + 1) : '');
+        tools.render();
     }
     function row(p, self = false) {
         const item = document.createElement('li');
