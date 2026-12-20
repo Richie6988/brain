@@ -412,11 +412,19 @@ body.gardien-sizing, body.gardien-sizing * { cursor: nwse-resize !important; }
     box-shadow: inset 0 0 12px rgba(30, 144, 255, 0.55), 0 0 10px rgba(30, 144, 255, 0.45); transform: translateY(-1px); }
 #gardien-nodebar button > svg { width: 16px; height: 16px; vertical-align: middle; fill: none; stroke: var(--nz-text-bright); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #gardien-nodebar button > svg .dot { fill: var(--nz-positive); stroke: none; }  /* Branche, Sélection : nodes pleins en vert */
-#gardien-nodebar select {
-    height: 24px; padding: 0 22px 0 10px; border-radius: 999px; cursor: pointer; font: 11px var(--font-mono);
-    color: var(--nz-text); background: rgba(104, 72, 166, 0.3); border: 1px solid rgba(184, 154, 242, 0.55); appearance: auto;
-}
-#gardien-nodebar select:disabled { opacity: var(--nz-disabled); cursor: not-allowed; box-shadow: none; }
+/* Type du node : un bouton pastille (icône, nom, chevron) et son menu, comme les autres menus de la barre. */
+#gardien-nodebar .gn-type { position: relative; display: flex; }
+#gardien-nodebar .gn-type-btn { display: inline-flex; align-items: center; gap: 6px; width: auto; height: 28px; padding: 0 8px 0 9px;
+    border-radius: 999px; font: 600 11px var(--font-mono); letter-spacing: 0.02em; }
+#gardien-nodebar .gn-type-btn .gn-chev { width: 12px; height: 12px; opacity: 0.75; transition: transform var(--dur-1) var(--ease-out); }
+#gardien-nodebar .gn-type-btn[aria-expanded=true] .gn-chev { transform: rotate(180deg); }
+#gardien-nodebar .gn-type-btn:disabled { opacity: var(--nz-disabled); cursor: not-allowed; box-shadow: none; transform: none; }
+#gardien-nodebar .gn-type .gn-menu { left: 0; transform: none; min-width: 160px; }
+#gardien-nodebar .gn-type .gn-menu button { display: flex; align-items: center; gap: 10px; font: 13px var(--font-ui); border-color: transparent;
+    background-color: transparent; box-shadow: none; }
+#gardien-nodebar .gn-type .gn-menu button:hover, #gardien-nodebar .gn-type .gn-menu button:focus-visible { background-color: rgba(104, 72, 166, 0.45);
+    transform: none; outline: none; }
+#gardien-nodebar .gn-type .gn-menu button[aria-checked=true] { background-color: rgba(30, 144, 255, 0.18); box-shadow: inset 3px 0 0 var(--nz-blue); }
 #gardien-nodebar input[type=range] { width: 70px; accent-color: var(--nz-lilac); cursor: pointer; }
 #gardien-nodebar .gn-family { position: relative; display: flex; }
 #gardien-nodebar .gn-family > button { font-family: Georgia, serif; font-size: 13px; }

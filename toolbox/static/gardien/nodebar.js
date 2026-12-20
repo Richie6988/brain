@@ -55,6 +55,16 @@ const SPLIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" wid
 const PLANNED = /\.(docx|pptx|pdf|md|markdown)$/i;  // documents dont le serveur sait lire le plan (graph/extract.py)
 const VISIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v4M9.8 4.7L12 2.5l2.2 2.2M12 21.5v-4M9.8 19.3l2.2 2.2 2.2-2.2M2.5 12h4M4.7 9.8L2.5 12l2.2 2.2M21.5 12h-4M19.3 9.8l2.2 2.2-2.2 2.2"/></svg>';
 const DOOR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h8v16h-8M3 12h11M10 8l4 4-4 4"/></svg>';
+// Types de node : une icône par type pour le menu Type (à la place de la liste déroulante du navigateur).
+const TYPE_ICONS = {
+    text: '<path d="M5 6h14M12 6v13M9 19h6"/>',
+    image: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17.5l5-5 4 4 3-3 3.5 3.5"/>',
+    file: '<path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>',
+    canvas: '<path d="M4 20l1-4L16 5l3 3L8 19l-4 1zM14 7l3 3"/>',
+    code: '<path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/>',
+};
+const typeIcon = type => `<svg viewBox="0 0 24 24" aria-hidden="true">${TYPE_ICONS[type] || TYPE_ICONS.text}</svg>`;
+const CHEVRON = '<svg class="gn-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>';
 const TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
 
 // Image : le choix de fichier de Nodz (le même que son double-clic sur l'image).
@@ -249,13 +259,19 @@ export function createNodebar({ onBranch, onLayout }) {
     bar.hidden = true;
     document.body.append(bar);
     bar.addEventListener('mousedown', event => {
-        if (!event.target.closest('select, input')) event.preventDefault();  // le texte du node garde le focus
+        if (!event.target.closest('input')) event.preventDefault();  // le texte du node garde le focus
         event.stopPropagation();
     });
     // Menu « Sélection » : remplace la sélection par le node et sa lignée choisie.
     const pickMenu = Object.assign(document.createElement('div'), { id: 'gardien-pick', className: 'nz-panel', hidden: true });
     document.body.append(pickMenu);
     pickMenu.addEventListener('mousedown', event => event.preventDefault());
+    // Menu Type ouvert : un appui ailleurs le ferme.
+    document.addEventListener('mousedown', event => bar.querySelectorAll('.gn-type').forEach(wrap => {
+        if (wrap.contains(event.target)) return;
+        wrap.querySelector('.gn-menu').hidden = true;
+        wrap.querySelector('.gn-type-btn').setAttribute('aria-expanded', 'false');
+    }), true);
     document.addEventListener('mousedown', event => {
         if (!pickMenu.contains(event.target) && !bar.contains(event.target)) pickMenu.hidden = true;
     }, true);
@@ -351,6 +367,67 @@ export function createNodebar({ onBranch, onLayout }) {
         return wrap;
     }
 
+    // Type du node : un bouton (icône, nom, chevron) et son menu, mêmes types que la liste de Nodz, qu'il pilote.
+    function typeMenu(node, element, tool) {
+        const wrap = Object.assign(document.createElement('span'), { className: 'gn-type' });
+        const current = element.value;
+        const b = Object.assign(document.createElement('button'), { type: 'button', className: 'gn-type-btn', title: tool.title, disabled: element.disabled });
+        b.innerHTML = `${typeIcon(current)}<span></span>${CHEVRON}`;
+        b.querySelector('span').textContent = t(`type.${current}`);
+        b.setAttribute('aria-haspopup', 'menu');
+        b.setAttribute('aria-expanded', 'false');
+        const menu = Object.assign(document.createElement('div'), { className: 'gn-menu', hidden: true });
+        menu.setAttribute('role', 'menu');
+        const items = [...element.options].map(option => {
+            const item = Object.assign(document.createElement('button'), { type: 'button', tabIndex: -1 });
+            item.innerHTML = `${typeIcon(option.value)}<span></span>`;
+            item.querySelector('span').textContent = t(`type.${option.value}`);  // Texte, Image, Document, Dessin, Code
+            item.setAttribute('role', 'menuitemradio');
+            item.setAttribute('aria-checked', String(option.value === current));
+            item.addEventListener('click', () => {
+                close();
+                if (option.value === current) return;
+                element.value = option.value;
+                element.dispatchEvent(new Event('change'));
+                // Nodz vide la sélection en changeant de type : le node reste choisi, ses outils (IDE…) apparaissent
+                if (!selectedNodes.includes(node)) nodeSelection(node);
+                key = '';
+            });
+            return item;
+        });
+        menu.append(...items);
+        const open = keyboard => {  // ouvert au clavier : le focus entre dans le menu ; à la souris, le texte du node le garde
+            menu.hidden = false;
+            b.setAttribute('aria-expanded', 'true');
+            if (keyboard) (items.find(item => item.getAttribute('aria-checked') === 'true') || items[0])?.focus({ preventScroll: true });
+        };
+        const close = () => {
+            menu.hidden = true;
+            b.setAttribute('aria-expanded', 'false');
+        };
+        b.addEventListener('click', event => (menu.hidden ? open(event.detail === 0) : close()));
+        b.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();  // le clic du bouton, pas la touche de Nodz
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+            event.preventDefault();
+            open(true);
+        });
+        menu.addEventListener('keydown', event => {
+            const at = items.indexOf(document.activeElement);
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                items[(at + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus({ preventScroll: true });
+            } else if (event.key === 'Escape') {
+                close();
+                b.focus({ preventScroll: true });
+            } else if (event.key !== 'Enter' && event.key !== ' ') return;  // Entrée, Espace : le clic de l'élément
+            event.stopPropagation();  // pas de raccourci de Nodz depuis le menu
+        });
+        menu.addEventListener('focusout', event => { if (!wrap.contains(event.relatedTarget)) close(); });
+        wrap.append(b, menu);
+        return wrap;
+    }
+
     function control(node, tool) {
         if (tool.kind === 'family') return family();
         if (tool.kind === 'do') {
@@ -380,22 +457,7 @@ export function createNodebar({ onBranch, onLayout }) {
             return b;
         }
         const element = source(node, tool);
-        if (tool.kind === 'type') {
-            const select = element.cloneNode(true);  // mêmes types que la liste de Nodz
-            select.removeAttribute('id');
-            select.querySelectorAll('option').forEach(option => { option.textContent = t(`type.${option.value}`); });  // Texte, Image, Document, Dessin, Code
-            select.value = element.value;
-            select.disabled = element.disabled;
-            select.title = tool.title;
-            select.addEventListener('change', () => {
-                element.value = select.value;
-                element.dispatchEvent(new Event('change'));
-                // Nodz vide la sélection en changeant de type : le node reste choisi, ses outils (IDE…) apparaissent
-                if (!selectedNodes.includes(node)) nodeSelection(node);
-                key = '';
-            });
-            return select;
-        }
+        if (tool.kind === 'type') return typeMenu(node, element, tool);
         if (tool.kind === 'size') {
             const range = Object.assign(document.createElement('input'), { type: 'range', min: element.min, max: element.max, value: element.value, title: tool.title });
             range.addEventListener('input', () => {

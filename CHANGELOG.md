@@ -1,5 +1,11 @@
 # Changelog
 
+## Type du node : un vrai menu
+
+- La liste déroulante du navigateur (Texte, Image…) devient une pastille de la barre du node, avec l'icône et le nom
+  du type et un chevron, qui ouvre un menu dessiné : une icône par type, le type courant marqué. Flèches, Entrée et
+  Échap au clavier (Entrée ne déclenche plus le raccourci de Nodz).
+
 ## Filtres lisibles avec beaucoup de dimensions
 
 - Les colonnes des dimensions reviennent à la ligne en grille au lieu de défiler à l'horizontale ; le panneau défile
