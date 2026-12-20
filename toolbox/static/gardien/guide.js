@@ -27,7 +27,7 @@ const STEPS_FR = [
     ['link', 'Relie tes idées', 'Tiens un node contre un autre une demi-seconde : au relâcher, ils sont reliés. Avec un node sélectionné, [Espace] '
         + 'crée un enfant relié ; avec plusieurs, il les relie. Un clic sur un lien te fait voyager à l\'autre bout.'],
     ['portal', 'Plonge dans une dimension', 'Chaque dimension est un univers à part. [Entrée] ouvre un portail : le node part détailler sa propre '
-        + 'dimension, et la porte ronde en haut à droite du node y mène. [Shift] liste les dimensions, l\'Hyperspace (le cube en haut à droite) les montre toutes à la fois.'],
+        + 'dimension, et la porte ronde en haut à gauche du node y mène. [Shift] liste les dimensions, l\'Hyperspace (le cube en haut à droite) les montre toutes à la fois.'],
     ['tidy', 'Range, invite, exporte', 'Branche, dans la barre d\'un node, range sa branche en arbre ou la replie. Inviter ouvre un salon en direct ; '
         + 'Importer / Exporter fait entrer et sortir tes cartes (Markdown, OPML, FreeMind, XMind, CSV, PDF).'],
 ];
@@ -115,7 +115,7 @@ const STEPS_EN = [
     ['link', 'Link your ideas', 'Hold a node against another for half a second: on release, they are linked. With a node selected, [Space] '
         + 'creates a linked child; with several, it links them. A click on a link takes you to the other end.'],
     ['portal', 'Dive into a dimension', 'Each dimension is a universe of its own. [Enter] opens a portal: the node goes on to detail its own '
-        + 'dimension, and the round door at the node\'s top right leads there. [Shift] lists the dimensions, the Hyperspace (the cube at the top right) shows them all at once.'],
+        + 'dimension, and the round door at the node\'s top left leads there. [Shift] lists the dimensions, the Hyperspace (the cube at the top right) shows them all at once.'],
     ['tidy', 'Tidy, invite, export', 'Branch, in a node\'s toolbar, tidies its branch into a tree or folds it. Invite opens a live room; '
         + 'Import / Export brings your maps in and out (Markdown, OPML, FreeMind, XMind, CSV, PDF).'],
 ];

@@ -4,8 +4,9 @@
 
 - Le portail n'est plus un anneau ondulé : c'est une porte des étoiles autour du node. Anneau sombre bordé de lilas,
   couronne intérieure graduée qui tourne lentement, huit chevrons lumineux et un horizon bleu qui scintille entre
-  l'anneau et le node. La porte, pastille en haut à droite, tient la place du neuvième chevron ; à son survol, les
-  chevrons s'allument l'un après l'autre, comme une composition.
+  l'anneau et le node. La porte, pastille en haut à gauche, tient la place du neuvième chevron ; à son survol, les
+  chevrons s'allument l'un après l'autre, comme une composition. Elle était en haut à droite, sous la pastille des
+  likes et celle des branches repliées : ce coin leur reste.
 - Toujours sobre : les animations ne tournent que sur les portails affichés, un seul filtre lumineux par porte. Thème
   clair : anneau pâle, chevrons bleu foncé.
 

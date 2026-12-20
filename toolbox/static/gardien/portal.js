@@ -1,13 +1,15 @@
 // Portail d'un node : une porte des étoiles autour de lui. Un anneau sombre bordé de lilas, une couronne intérieure
 // graduée qui tourne lentement, huit chevrons et un horizon bleu qui scintille entre l'anneau et le node. La porte,
-// une pastille posée sur l'anneau en haut à droite (la place du neuvième chevron), prend seule le clic de Nodz
+// une pastille posée sur l'anneau en haut à gauche (la place du neuvième chevron ; le coin haut droit est aux likes et
+// aux branches repliées), prend seule le clic de Nodz
 // (voyage) ; à son survol, les chevrons s'allument l'un après l'autre, comme une composition. L'anneau ne prend pas
 // la souris : la couronne du node reste à la sélection. Nodz appelle window.portalRing() au premier affichage du
 // portail (showPortal) ; son contenu remplace l'ancienne porte.
 
 let count = 0;
 
-const CHEVRONS = 8;   // tous les 40°, à partir de la porte (45°) : la porte est le neuvième
+const CHEVRONS = 8;   // tous les 40°, à partir de la porte (-45°) : la porte est le neuvième
+const DOOR = -45;     // degrés depuis le haut, dans le sens des aiguilles
 const TICKS = 45;     // graduations de la couronne tournante
 const SPIN = 60;      // s par tour de la couronne
 const SHIMMER = 3.2;  // s par battement de l'horizon
@@ -59,8 +61,8 @@ window.portalRing = () => {
 <circle class="pr-horizon" r="56" fill="url(#${id})" data-motion="shimmer"/>
 <circle class="pr-band" r="60.5"/><circle class="pr-edge" r="64.6"/><circle class="pr-edge" r="56.3"/>
 <g class="pr-dial"><path d="${TICK_MARKS}" data-motion="spin"/></g>
-<g class="pr-chevrons">${Array.from({ length: CHEVRONS }, (_, i) => chevron(45 + 40 * (i + 1), i)).join('')}</g>
-<g class="pr-door" transform="translate(45 -45)"><circle r="10.5"/><path d="M-0.5 -5.5h5.5v11h-5.5M-6 0h6.5M-2.5 -3.5l3.5 3.5-3.5 3.5"/></g></svg>`;
+<g class="pr-chevrons">${Array.from({ length: CHEVRONS }, (_, i) => chevron(DOOR + 40 * (i + 1), i)).join('')}</g>
+<g class="pr-door" transform="translate(-45 -45)"><circle r="10.5"/><path d="M-0.5 -5.5h5.5v11h-5.5M-6 0h6.5M-2.5 -3.5l3.5 3.5-3.5 3.5"/></g></svg>`;
 };
 
 const stop = event => { if (event.target.closest?.('.pr-door')) event.stopPropagation(); };

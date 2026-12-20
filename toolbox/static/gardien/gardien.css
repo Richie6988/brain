@@ -445,7 +445,7 @@ body.nz-light :is(#gardien-nodebar, #gardien-nodebar .gn-menu) { border-color: r
 
 /* Portail : une porte des étoiles autour du node (portal.js). Anneau sombre bordé de lilas, couronne graduée qui tourne,
    huit chevrons, horizon bleu qui scintille (SMIL, portal.js : pas de couche composée). L'anneau signale seulement ;
-   la porte, pastille en haut à droite, prend le clic (voyage) et, survolée, allume les chevrons l'un après l'autre.
+   la porte, pastille en haut à gauche, prend le clic (voyage) et, survolée, allume les chevrons l'un après l'autre.
    La couronne du node reste à la sélection. La visite le traverse (tour.js) : bouton de choix et passage « ⟿ » dans
    le fil d'Ariane. */
 foreignObject.portal.stylebutton { overflow: visible; animation: none; pointer-events: none; background: none; }
