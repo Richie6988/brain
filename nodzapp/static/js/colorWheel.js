@@ -165,7 +165,12 @@
 
                   self.HSV[0] = self.HSL[0] = CurrentHue;
 
-                  updateCSS();
+                  // Sans triangle (texte, dessin), la couleur est celle de l'anneau au point cliqué : teinte pure.
+                  if (!self.showTriangle) {
+                      CurrentSaturation = self.HSV[1] = 1;
+                      CurrentBrightness = self.HSV[2] = 1;
+                      updateHSL();
+                  } else updateCSS();
 
                   updateTriangle();
                   updateOutput();
@@ -303,11 +308,12 @@
 
                   size = value;
                   center = value / 2;
-                  radius = value / 2.5;
-                  spectreThickness = 13*currentZoom//radius / 4.5;
+                  // L'anneau va jusqu'au bord du node, large d'un quart de rayon : tout ce qui est dessiné se clique.
+                  radius = center - 1;
+                  spectreThickness = Math.max(12, radius * 0.26);
                   spectreSection = (radius / 4.5) / 4;
 
-                  triangleRadius = radius - spectreThickness * 3 / 4;
+                  triangleRadius = radius - spectreThickness;
                   triangleHeight = 1.5 * triangleRadius;
                   triangleBorder = radius / 32;
 

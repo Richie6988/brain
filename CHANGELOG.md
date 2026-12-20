@@ -1,5 +1,12 @@
 # Changelog
 
+## Roue chromatique : la couleur du point cliqué, un anneau plus large
+
+- Texte et dessin : la couleur appliquée est exactement celle de l'anneau au point cliqué. La roue gardait la
+  saturation et la luminosité de sa couleur de départ, d'où un ton plus terne que celui montré.
+- L'anneau va jusqu'au bord du node et fait un quart de son rayon (12 px au moins), au lieu de 13 px. Tout ce qui est
+  dessiné se clique : le quart extérieur de l'ancien anneau débordait de la zone testée et ne répondait pas.
+
 ## Likes : un par personne, retirable
 
 - Le like se comporte comme un vote : un clic droit sur le node le donne (le node tourne, les cœurs éclatent), un
