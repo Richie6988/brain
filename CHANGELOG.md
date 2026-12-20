@@ -1,5 +1,10 @@
 # Changelog
 
+## Roue des couleurs calée sur le node
+
+- La roue des couleurs restait à la taille et à la place du node à son ouverture : si le node grandissait ensuite
+  (texte, taille), elle était plus petite et décalée vers le haut à gauche. Elle suit désormais son cercle.
+
 ## Galerie : le modèle se place à la main
 
 - Un modèle de la galerie (ou de Mes modèles) ne se construit plus d'office au centre : il suit la souris en filigrane

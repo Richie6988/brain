@@ -560,6 +560,24 @@ export function createNodebar({ onBranch, onLayout }) {
             const y = [above, r.bottom + 12].find(y => free(x, y, w, h)) ?? Math.min(Math.max(8, above), innerHeight - h - 8);
             setStyle(bar, 'transform', `translate(${Math.round(x)}px, ${Math.round(y)}px)`);
         }
+        wheel();
         requestAnimationFrame(follow);
     })();
+
+    // Roue des couleurs ouverte : Nodz la cale sur le node à l'ouverture seulement. Le node grandit ensuite (texte,
+    // taille, glissé) et elle restait plus petite, décalée vers le haut à gauche : elle suit ici son cercle.
+    function wheel() {
+        const ring = typeof colorWheelfo !== 'undefined' && colorWheelfo.getAttribute('visibility') === 'visible'
+            && typeof currentNode !== 'undefined' && currentNode?.isConnected ? currentNode.children[1] : null;
+        if (!ring) return;
+        const r = ring.getBoundingClientRect();
+        const size = Math.round(r.width);
+        if (size !== Number(colorWheelfo.getAttribute('width'))) {
+            colorWheelfo.setAttribute('width', size);
+            colorWheelfo.setAttribute('height', size);
+            picker.setSize(size);
+        }
+        const at = `translate(${Math.round(r.left)}, ${Math.round(r.top)})`;
+        if (colorWheelfo.getAttribute('transform') !== at) colorWheelfo.setAttribute('transform', at);
+    }
 }
