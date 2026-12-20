@@ -48,6 +48,17 @@ function say(text, kind = '') {
     return line;
 }
 
+// Chaque ajout est monté à part : une panne (navigateur mobile, bibliothèque absente) éteint ce module seul, pas le
+// dock ni la barre du node. L'erreur reste visible dans la console.
+function part(name, make) {
+    try {
+        return make();
+    } catch (error) {
+        console.error(`gardien : ${name} n'a pas démarré`, error);
+        return null;
+    }
+}
+
 // Un geste commencé sur l'univers (sélection rectangle, glissé) traverse les éléments flottants (barre du node,
 // lecteur de visite) : le relâcher par-dessus ne le coupe pas.
 svg.addEventListener('mousedown', () => document.body.classList.add('gardien-gesture'), true);
@@ -82,63 +93,63 @@ const signedIn = setInterval(() => {
     document.body.classList.add('gardien-ready');
     clearInterval(signedIn);
     syncAccount();  // la langue du compte (invité compris)
-    reminders.refresh();
-    dimensions.refresh();
-    demos.welcome(guide.welcome);  // univers vide : l'accueil propose les univers de démonstration ; sinon le guide
-    room.start();  // salon du lien (?room=) ou le sien resté ouvert
+    reminders?.refresh();
+    dimensions?.refresh();
+    demos?.welcome(guide?.welcome);  // univers vide : l'accueil propose les univers de démonstration ; sinon le guide
+    room?.start();  // salon du lien (?room=) ou le sien resté ouvert
 }, 400);
 
-const branches = createBranches({ say });  // replier, ranger en arbre (menu Branche de la barre d'outils du node)
-const filters = createFilters();  // filtres de toutes les dimensions, au-dessus du dock
-const dimensions = createDimensions();  // recherche, épinglées et nombre de nodes dans la liste des dimensions
-createNodebar({ onBranch: (node, anchor) => branches.open(node, anchor), onLayout: anchor => disposition.open(anchor) });  // barre d'outils du node, à la place des barres SVG de Nodz
-createGrab();  // zone de saisie du node allumée au survol
-createTextFit();  // le texte d'un node n'est jamais rogné : le node grandit juste assez
-createCorners();  // le nombre des indicateurs de coin sursaute quand il change
-createLabels();  // libellés d'icônes au style HYPERSPACE, à la place des infobulles
+const branches = part('branches', () => createBranches({ say }));  // replier, ranger en arbre (menu Branche de la barre d'outils du node)
+const filters = part('filters', () => createFilters());  // filtres de toutes les dimensions, au-dessus du dock
+const dimensions = part('dimensions', () => createDimensions());  // recherche, épinglées et nombre de nodes dans la liste des dimensions
+part('nodebar', () => createNodebar({ onBranch: (node, anchor) => branches?.open(node, anchor), onLayout: anchor => disposition?.open(anchor) }));  // barre d'outils du node, à la place des barres SVG de Nodz
+part('grab', () => createGrab());  // zone de saisie du node allumée au survol
+part('textfit', () => createTextFit());  // le texte d'un node n'est jamais rogné : le node grandit juste assez
+part('corners', () => createCorners());  // le nombre des indicateurs de coin sursaute quand il change
+part('labels', () => createLabels());  // libellés d'icônes au style HYPERSPACE, à la place des infobulles
 translateDom();  // textes des gabarits (profil, liste des dimensions, export) dans la langue choisie
 document.getElementById('pf-lang')?.append(langSwitch());  // bascule FR | EN du profil
-createTheme();  // bouton jour / nuit : Nuit ou Ardoise (gris-bleu sombre), plus d'univers blanc
-const sfx = createSfx();  // effets sonores des gestes : création, lien, suppression, portail…
-const guide = createGuide();  // présentation et tous les contrôles : bouton « ? » du menu, touche « ? »
-createLinkDrop();  // un node tenu contre un autre une demi-seconde s'y relie au relâcher
-createLinkJump();  // près d'un lien, une grosse flèche (style de la visite) y voyage d'un clic
-createAdmin({ say });  // console du bouton administrateur Utilisateurs
-const bridge = createBridge();
-const reminders = createReminders({ bridge, say, sfx });  // rappels : compte à rebours, notifications, panneau de la cloche
-const tour = createTour({ bridge, say });
+part('theme', () => createTheme());  // bouton jour / nuit : Nuit ou Ardoise (gris-bleu sombre), plus d'univers blanc
+const sfx = part('sfx', () => createSfx());  // effets sonores des gestes : création, lien, suppression, portail…
+const guide = part('guide', () => createGuide());  // présentation et tous les contrôles : bouton « ? » du menu, touche « ? »
+part('linkdrop', () => createLinkDrop());  // un node tenu contre un autre une demi-seconde s'y relie au relâcher
+part('linkjump', () => createLinkJump());  // près d'un lien, une grosse flèche (style de la visite) y voyage d'un clic
+part('admin', () => createAdmin({ say }));  // console du bouton administrateur Utilisateurs
+const bridge = part('bridge', () => createBridge());
+const reminders = part('reminders', () => createReminders({ bridge, say, sfx }));  // rappels : compte à rebours, notifications, panneau de la cloche
+const tour = part('tour', () => createTour({ bridge, say }));
 // Visite : bouton du dock, à partir du node sélectionné (le dernier d'une multisélection).
 const visitButton = Object.assign(document.createElement('button'), { type: 'button', className: 'menuBtn', id: 'visitButton', title: t('g.visit') });
 document.getElementById('originButton')?.after(visitButton);
 visitButton.addEventListener('click', () => {
     const node = selectedNodes.filter(n => n.isConnected).at(-1);
-    if (node) tour.start(node);
+    if (node) tour?.start(node);
     else say(t('g.visitPick'));
 });
-const room = createRoom({ bridge, say });  // salons multijoueur : bouton Inviter, curseurs, gestes en direct
-createLikes();  // clic droit sur un node : un like, son éclat de cœurs et sa pastille
-const dataset = createDataset({ bridge, say, onDone: refs => bridge.perform({ op: 'frame', refs }) });  // import de cartes et de tableaux
-createExchange({ dataset, filters, say });  // bouton Export du dock : tout l'import et l'export
-createSearch({ bridge });  // recherche du dock : toutes les dimensions, compteur x / y, résultat allumé
-createSchemas({ bridge });  // galerie de modèles : schémas faits de nodes et de liens
-const demos = createDemos({ bridge, guide, say });  // univers de démonstration : galerie et accueil
-createHyperlinks({ say });  // liens web et chemins locaux dans le texte des nodes
-const ide = createIde({ say, bridge });  // IDE des nodes de code, exécution dans le navigateur
-createSide({ bridge, say, filters });  // vue de côté : X = numéro de dimension, Y = Y
-const timeline = createHistory({ onGesture: kind => sfx.play(kind) });  // Ctrl+Z / Ctrl+Y sur tout geste, du clavier ou de la souris
+const room = part('room', () => createRoom({ bridge, say }));  // salons multijoueur : bouton Inviter, curseurs, gestes en direct
+part('likes', () => createLikes());  // clic droit sur un node : un like, son éclat de cœurs et sa pastille
+const dataset = part('dataset', () => createDataset({ bridge, say, onDone: refs => bridge.perform({ op: 'frame', refs }) }));  // import de cartes et de tableaux
+part('exchange', () => createExchange({ dataset, filters, say }));  // bouton Export du dock : tout l'import et l'export
+part('search', () => createSearch({ bridge }));  // recherche du dock : toutes les dimensions, compteur x / y, résultat allumé
+part('schemas', () => createSchemas({ bridge }));  // galerie de modèles : schémas faits de nodes et de liens
+const demos = part('demos', () => createDemos({ bridge, guide, say }));  // univers de démonstration : galerie et accueil
+part('hyperlinks', () => createHyperlinks({ say }));  // liens web et chemins locaux dans le texte des nodes
+const ide = part('ide', () => createIde({ say, bridge }));  // IDE des nodes de code, exécution dans le navigateur
+part('side', () => createSide({ bridge, say, filters }));  // vue de côté : X = numéro de dimension, Y = Y
+const timeline = part('history', () => createHistory({ onGesture: kind => sfx?.play(kind) }));  // Ctrl+Z / Ctrl+Y sur tout geste, du clavier ou de la souris
 // Ouvrir une dimension (portail, Entrée sur un node) : l'arpège du passage.
 const nodzNewLayer = window.createNewLayer;
 window.createNewLayer = (...args) => {
-    sfx.play('portal');
+    sfx?.play('portal');
     return nodzNewLayer(...args);
 };
-const physics = createPhysics({ timeline });
+const physics = part('physics', () => createPhysics({ timeline }));
 // Disposition : la sélection rangée pour de bon en arbre, nuage, ligne, colonne, grille, ou écartée par Répulsion
-const disposition = createDisposition({ bridge, say, onRepel: nodes => {
-    sfx.play('arrange');
-    physics.arrange(nodes)?.then(() => bridge.perform({ op: 'frame', refs: nodes.map(node => node.id) }));  // gros ensemble : cadré une fois posé
-} });
-createCutter({ timeline });  // X maintenu ou Ciseaux : un trait tranche les liens qu'il traverse
+const disposition = part('disposition', () => createDisposition({ bridge, say, onRepel: nodes => {
+    sfx?.play('arrange');
+    physics?.arrange(nodes)?.then(() => bridge.perform({ op: 'frame', refs: nodes.map(node => node.id) }));  // gros ensemble : cadré une fois posé
+} }));
+part('cutter', () => createCutter({ timeline }));  // X maintenu ou Ciseaux : un trait tranche les liens qu'il traverse
 
 // Maj, Espace, Suppr, Tab, Ctrl+Z… sont des raccourcis de Nodz tant qu'on n'écrit pas. Écrire, c'est avoir le focus
 // dans un champ, où qu'il soit (recherche, panneaux, IDE), pas seulement dans le texte d'un node.
@@ -172,5 +183,5 @@ svg.addEventListener('pointerup', event => {
 document.addEventListener('gardien-node-click', ({ detail }) => { if (Number(currentZoom) < ALTITUDE) clickNode(detail.node, true); });
 function clickNode(node, high, at) {
     if (high) bridge.perform({ op: 'focus', ref: node.id, zoom: 1 }).catch(() => {});
-    else if (node.getAttribute('type') === 'code') ide.open(node, at).catch(error => say(t('g.ide', { error: error.message }), 'error'));
+    else if (node.getAttribute('type') === 'code') ide?.open(node, at).catch(error => say(t('g.ide', { error: error.message }), 'error'));
 }

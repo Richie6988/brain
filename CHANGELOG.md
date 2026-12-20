@@ -1,5 +1,14 @@
 # Changelog
 
+## Mobile : l'univers démarre
+
+Sur téléphone, le calendrier (flatpickr) passait en mode natif et un ajout maison y lisait une liste des mois
+absente : l'erreur arrêtait l'initialisation du calendrier, puis des rappels. Le calendrier reste celui de Nodz
+(`disableMobile`), l'ajout vérifie la liste, et les rappels ne touchent au calendrier que s'il est monté.
+
+Chaque module du Gardien démarre à part (`part()` dans gardien.js) : une panne n'éteint que lui, plus le dock ni la
+barre du node, et son nom s'écrit dans la console.
+
 ## Salons : minuteur et vote
 
 **Minuteur** : l'hôte le lance depuis le panneau du salon (1, 3, 5, 10 min ou une durée), le met en pause, ajoute

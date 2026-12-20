@@ -1390,8 +1390,7 @@
             var n = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
             !w.isMobile && n && de(), De("onReady")
 
-            w.monthsDropdownContainer.addEventListener('mousedown', function() {
-                console.log(w.monthsDropdownContainer)
+            w.monthsDropdownContainer && w.monthsDropdownContainer.addEventListener('mousedown', function() {
                 w.monthsDropdownContainer.disabled = false;
                 w.monthsDropdownContainer.focus();
             });

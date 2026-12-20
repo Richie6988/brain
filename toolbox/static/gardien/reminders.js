@@ -22,7 +22,7 @@ const CALENDAR_FR = {
     toggleTitle: 'Cliquer pour basculer', yearAriaLabel: 'Année', monthAriaLabel: 'Mois', hourAriaLabel: 'Heure', minuteAriaLabel: 'Minute',
 };
 function frenchCalendar() {
-    if (lang() !== 'fr' || typeof fp === 'undefined') return;
+    if (lang() !== 'fr' || typeof fp?.set !== 'function') return;  // calendrier absent ou pas monté
     fp.set({ locale: CALENDAR_FR, ariaDateFormat: 'j F Y' });  // flatpickr refait les jours, les mois et les dates
     [[fp.monthsDropdownContainer, 'Mois'], [fp.currentYearElement, 'Année'], [fp.hourElement, 'Heure'], [fp.minuteElement, 'Minute']]
         .forEach(([el, label]) => el?.setAttribute('aria-label', label));

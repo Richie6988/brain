@@ -1075,6 +1075,7 @@ const fp = flatpickr(calendarOverlay, {
     enableTime: true,
     dateFormat: "d-m-Y H:i",
     time_24hr: true,
+    disableMobile: true,  // le sélecteur natif des mobiles ignore le format et le calendrier de Nodz
 });
 
 function formatDate(date) {
