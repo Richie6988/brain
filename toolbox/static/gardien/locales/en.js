@@ -152,6 +152,7 @@ export default {
     "ds.placed": "{n} nodes placed (label: {label}{group}){left}.",
     "ds.restored": "{n} nodes restored with their links{max}.",
     "ds.tree": "{n} nodes placed, laid out as a tree{max}.",
+    "ds.unread": "{n} unreadable contents: their nodes stay as text.",
     "empty.click": "Double-click to place your first idea",
     "empty.more": "Enter on a node opens its own dimension · ? shows every gesture",
     "empty.tap": "Double-tap to place your first idea",

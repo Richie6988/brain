@@ -6,7 +6,7 @@
 // modifié dans Nodz).
 
 import { api } from './api.js';
-import { describe } from './dataset.js';
+import { content, describe } from './dataset.js';
 import { locale, t } from './i18n.js';
 
 const STEPS = 1000;  // crans du double curseur
@@ -178,7 +178,7 @@ export function createFilters() {
         const day = seconds => (seconds ? new Date(seconds * 1000).toISOString().slice(0, 16).replace('T', ' ') : '');
         const rows = ids.map(id => {
             const info = nodes[id] || {}, node = document.getElementById(id), layer = layerOf(id);
-            return { ...(node ? describe(node) : { id, texte: textOf(id).trim() }), dimension: names[layer] || layer,
+            return { ...(node ? { ...describe(node), ...content(node) } : { id, texte: textOf(id).trim() }), dimension: names[layer] || layer,
                 'créé': day(info.created), 'modifié': day(info.modified) };
         });
         return rows;

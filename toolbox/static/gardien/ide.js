@@ -156,6 +156,57 @@ async function runCode(lang, code, print) {
     }
 }
 
+// Un node de code est un rectangle, comme un bloc de code (Nodz ne change de forme que par son bouton).
+function rectangle(target) {
+    for (let i = 0; i < 3 && target.getAttribute('shape') !== 'square'; i++) {
+        const previous = [...selectedNodes];
+        previous.forEach(n => nodeUnselection(n));
+        nodeSelection(target);
+        target.tools.type.children[5].children[0].click();
+        nodeUnselection(target);
+        previous.forEach(n => nodeSelection(n));
+    }
+}
+
+// Le résultat montré dans le node : la page rendue (HTML) ou les dernières lignes de la console.
+function rendered(lang, source, lines) {
+    if (lang === 'html') {
+        const frame = document.createElement('iframe');
+        frame.className = 'code-output';
+        frame.setAttribute('sandbox', 'allow-scripts');
+        frame.setAttribute('srcdoc', source);
+        return frame;
+    }
+    const pre = document.createElement('pre');
+    pre.className = 'code-output';
+    pre.textContent = lines.length ? lines.join('\n').split('\n').slice(-OUTPUT_LINES).join('\n') : t('ide.noOutput');
+    return pre;
+}
+
+// Le code retourne dans le node (texte échappé sous <code>), suivi du résultat de la dernière exécution (celui
+// d'avant s'il n'y en a pas eu), et le node devient un rectangle à sa taille, puis Nodz sauve.
+function write(node, lang, source, shown) {
+    if (!node?.isConnected) return;
+    const code = document.createElement('code');
+    code.dataset.lang = lang;
+    code.textContent = source;
+    const input = node.children[0].children[0];
+    const kept = shown || input.querySelector('.code-output');
+    input.replaceChildren(code, ...(kept ? [kept] : []));
+    node.setAttribute('textcontent', input.innerHTML);
+    const lines = source.split('\n');
+    const below = !kept ? 0 : kept.tagName === 'IFRAME' ? 210 : kept.textContent.split('\n').length * 15.5 + 14;
+    const w = Math.min(640, Math.max(kept?.tagName === 'IFRAME' ? 340 : 180, Math.max(...lines.map(l => l.length)) * 7.4 + 24));
+    const hgt = Math.min(720, Math.max(60, lines.length * 15.5 + 16 + below));
+    rectangle(node);
+    node.setAttribute('ratio', (w / hgt).toFixed(4));
+    nodeSizing(node, w, hgt);
+    save(node);
+}
+
+// Un node de code posé par un import (dataset.js) : à la taille de son code, une page HTML montrée telle qu'écrite.
+export const placeCode = (node, lang, source) => write(node, lang, source, lang === 'html' ? rendered('html', source) : null);
+
 export function createIde({ say, bridge }) {
     const h = (tag, props = {}, ...children) => {
         const el = Object.assign(document.createElement(tag), props);
@@ -203,18 +254,6 @@ export function createIde({ say, bridge }) {
     };
     // Le clic qui sélectionne un node déjà sélectionné met son texte en édition 300 ms plus tard (Nodz) : l'IDE garde la main.
     const guarded = new WeakSet();
-
-    // Un node de code est un rectangle, comme un bloc de code (Nodz ne change de forme que par son bouton).
-    function rectangle(target) {
-        for (let i = 0; i < 3 && target.getAttribute('shape') !== 'square'; i++) {
-            const previous = [...selectedNodes];
-            previous.forEach(n => nodeUnselection(n));
-            nodeSelection(target);
-            target.tools.type.children[5].children[0].click();
-            nodeUnselection(target);
-            previous.forEach(n => nodeSelection(n));
-        }
-    }
 
     // Pendant l'édition, le node prend la taille du code, de sa console et de sa visionneuse (enregistrée à la fermeture).
     function grow() {
@@ -294,42 +333,6 @@ export function createIde({ say, bridge }) {
             guarded.add(input);
             input.addEventListener('focus', () => { if (!box.hidden && node?.children[0].children[0] === input) editor.focus(); });
         }
-    }
-
-    // Le résultat montré dans le node : la page rendue (HTML) ou les dernières lignes de la console.
-    function rendered(lang, source, lines) {
-        if (lang === 'html') {
-            const frame = document.createElement('iframe');
-            frame.className = 'code-output';
-            frame.setAttribute('sandbox', 'allow-scripts');
-            frame.setAttribute('srcdoc', source);
-            return frame;
-        }
-        const pre = document.createElement('pre');
-        pre.className = 'code-output';
-        pre.textContent = lines.length ? lines.join('\n').split('\n').slice(-OUTPUT_LINES).join('\n') : t('ide.noOutput');
-        return pre;
-    }
-
-    // Le code retourne dans le node (texte échappé sous <code>), suivi du résultat de la dernière exécution (celui
-    // d'avant s'il n'y en a pas eu), et le node devient un rectangle à sa taille, puis Nodz sauve.
-    function write(node, lang, source, shown) {
-        if (!node?.isConnected) return;
-        const code = document.createElement('code');
-        code.dataset.lang = lang;
-        code.textContent = source;
-        const input = node.children[0].children[0];
-        const kept = shown || input.querySelector('.code-output');
-        input.replaceChildren(code, ...(kept ? [kept] : []));
-        node.setAttribute('textcontent', input.innerHTML);
-        const lines = source.split('\n');
-        const below = !kept ? 0 : kept.tagName === 'IFRAME' ? 210 : kept.textContent.split('\n').length * 15.5 + 14;
-        const w = Math.min(640, Math.max(kept?.tagName === 'IFRAME' ? 340 : 180, Math.max(...lines.map(l => l.length)) * 7.4 + 24));
-        const hgt = Math.min(720, Math.max(60, lines.length * 15.5 + 16 + below));
-        rectangle(node);
-        node.setAttribute('ratio', (w / hgt).toFixed(4));
-        nodeSizing(node, w, hgt);
-        save(node);
     }
 
     function close() {

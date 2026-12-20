@@ -155,6 +155,7 @@ export default {
     "ds.placed": "{n} nodes posés (libellé : {label}{group}){left}.",
     "ds.restored": "{n} nodes restaurés avec leurs liens{max}.",
     "ds.tree": "{n} nodes posés, rangés en arbre{max}.",
+    "ds.unread": "{n} contenus illisibles : leurs nodes restent en texte.",
     "empty.click": "Double-clic pour poser ta première idée",
     "empty.more": "Entrée sur un node ouvre sa propre dimension · ? montre tous les gestes",
     "empty.tap": "Double-touche pour poser ta première idée",

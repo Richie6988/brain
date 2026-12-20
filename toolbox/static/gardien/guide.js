@@ -98,7 +98,7 @@ const CARDS_FR = [
         + 'vers une autre colonne le change de dimension, ses liens deviennent des portails. [Ctrl] + clic sur deux nodes de '
         + 'dimensions différentes, puis Relier par un portail. Échap ou le cube : retour.'],
     ['Importer / Exporter', 'Bouton du dock : une carte (Markdown, OPML, FreeMind, XMind) se pose en arbre, un tableau (CSV, Excel, JSON) '
-        + 'en nodes, un CSV exporté par Nodz redonne ses nodes et ses liens ; la sélection, la dimension ou les filtres repartent en CSV, '
+        + 'en nodes, un CSV (ou un JSON) exporté par Nodz redonne ses nodes et ses liens, images, dessins et code compris, et les documents donnés en données ou par une adresse web ; la sélection, la dimension ou les filtres repartent en CSV, '
         + 'Markdown, OPML, FreeMind ou PDF. Plus court : dépose (ou colle) sur la toile un fichier, une image ou une adresse web, '
         + 'le bon node naît là. Un node Word, PowerPoint, PDF ou Markdown s\'éclate en nodes depuis sa barre : son plan en arbre.'],
     ['Salon', 'Bouton Inviter du dock : ta dimension s\'ouvre par un lien. Curseurs et gestes en direct, tout s\'enregistre chez toi ; '
@@ -189,7 +189,7 @@ const CARDS_EN = [
         + 'to another column moves it to that dimension, its links become portals. [Ctrl] + click two nodes of different '
         + 'dimensions, then Link with a portal. Esc or the cube: back.'],
     ['Import / Export', 'Dock button: a map (Markdown, OPML, FreeMind, XMind) lands as a tree, a table (CSV, Excel, JSON) '
-        + 'as nodes, a CSV exported by Nodz restores its nodes and links; the selection, the dimension or the filters go out as CSV, '
+        + 'as nodes, a CSV (or JSON) exported by Nodz restores its nodes and links, images, drawings and code included, and documents given as data or a web address; the selection, the dimension or the filters go out as CSV, '
         + 'Markdown, OPML, FreeMind or PDF. Quicker: drop (or paste) a file, an image or a web address on the canvas, '
         + 'the right node appears there. A Word, PowerPoint, PDF or Markdown node splits into nodes from its toolbar: its outline as a tree.'],
     ['Room', 'Invite button in the dock: your dimension opens with a link. Live cursors and gestures, everything is saved on your side; '

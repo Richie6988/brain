@@ -1,5 +1,17 @@
 # Changelog
 
+## Import : images, documents, dessins et code
+
+- Un CSV ou un JSON au format de l'export de Nodz redonne maintenant chaque type de node, pas seulement le texte :
+  - `image` et `file` : la colonne `contenu` porte le fichier (adresse `data:` ou `http(s)`), nommé par `fichier`.
+    Le node devient l'image ou le document (PDF, Word, PowerPoint, Excel, vidéo, 3D) comme s'il avait été choisi.
+  - `canvas` : `contenu` est le dessin.
+  - `code` : le texte est le code, `langage` son langage ; le node prend la taille de son code et une page HTML
+    s'affiche telle qu'écrite.
+  - Un contenu illisible laisse un node de texte, et un message le signale.
+- L'export CSV écrit aussi l'image, le dessin et le langage du code. Le fichier d'un document reste sur le serveur.
+- dropin.js et ide.js partagent le geste « donner un fichier au node » et la mise en forme d'un node de code.
+
 ## Couleur du texte sur un node vide : la bonne teinte
 
 - Un node vide prenait un bleu nuit quelle que soit la teinte cliquée : la couleur était posée en

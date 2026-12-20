@@ -13,18 +13,26 @@ const URL_ONLY = /^https?:\/\/\S+$/i;
 const MAX = 12;   // fichiers posés d'un seul dépôt
 const STEP = 70;  // écart entre deux nodes d'un même dépôt (unités de Nodz)
 
-export function createDropIn({ bridge, dataset, say }) {
-    let pending = null;  // fichier à donner au prochain sélecteur que Nodz ouvre
-    const click = HTMLInputElement.prototype.click;
-    HTMLInputElement.prototype.click = function () {
-        if (this.type !== 'file' || !pending) return click.call(this);
-        const transfer = new DataTransfer();
-        transfer.items.add(pending);
-        pending = null;
-        this.files = transfer.files;
-        queueMicrotask(() => this.dispatchEvent(new Event('change')));  // Nodz branche parfois son écouteur juste après click()
-    };
+let pending = null;  // fichier à donner au prochain sélecteur que Nodz ouvre
+const click = HTMLInputElement.prototype.click;
+HTMLInputElement.prototype.click = function () {
+    if (this.type !== 'file' || !pending) return click.call(this);
+    const transfer = new DataTransfer();
+    transfer.items.add(pending);
+    pending = null;
+    this.files = transfer.files;
+    queueMicrotask(() => this.dispatchEvent(new Event('change')));  // Nodz branche parfois son écouteur juste après click()
+};
 
+// Le node `ref` devient une image ou un document qui porte `item`, comme si on l'avait choisi dans son sélecteur
+// (aussi pour l'import d'un CSV de Nodz : dataset.js).
+export async function attach(bridge, ref, item) {
+    pending = item;
+    await bridge.perform({ op: 'set_type', ref, content_type: item.type.startsWith('image/') ? 'image' : 'file' });
+    pending = null;
+}
+
+export function createDropIn({ bridge, dataset, say }) {
     let made = 0;
     async function node(at, text = '') {
         const ref = `drop-${Date.now()}-${made++}`;
@@ -33,10 +41,7 @@ export function createDropIn({ bridge, dataset, say }) {
     }
     async function file(item, at) {
         if (TABLE.test(item.name)) return dataset?.take(item, at);
-        const ref = await node(at);
-        pending = item;
-        await bridge.perform({ op: 'set_type', ref, content_type: item.type.startsWith('image/') ? 'image' : 'file' });
-        pending = null;
+        await attach(bridge, await node(at), item);
         document.activeElement?.blur?.();
         isTyping = false;
     }

@@ -8,7 +8,9 @@
 import { endpoint } from './api.js';
 import { arrange, layout } from './branches.js';
 import { bulk } from './bulk.js';
+import { attach } from './dropin.js';
 import { t } from './i18n.js';
+import { placeCode } from './ide.js';
 
 const MAX_ROWS = 500;     // nodes posés au plus par import
 const SHOWN_FIELDS = 3;   // colonnes affichées sous le libellé
@@ -46,6 +48,16 @@ export function describe(node) {
         y: Math.round(node.getAttribute('y')), rappel: node.getAttribute('notification') || '', verrou: node.getAttribute('lock') === '1' ? 'oui' : '',
         liens: siblings.join(' '),
     };
+}
+
+// Ce qu'un node porte en plus de son texte, pour que son CSV le redonne : l'image et le dessin (leurs données), le
+// langage du code. Le fichier d'un document reste sur le serveur : son node revient en texte.
+export function content(node) {
+    const type = node.getAttribute('type');
+    if (type === 'image') return { contenu: node.getAttribute('imagecontent') || '' };
+    if (type === 'canvas') return { contenu: node.getAttribute('canvascontent') || '' };
+    if (type === 'code') return { langage: node.querySelector('code')?.dataset.lang || '' };
+    return {};
 }
 
 export const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
@@ -177,10 +189,23 @@ export async function plant(rows, title, { bridge, center }) {
     return { refs, label, group, total: rows.length, placed: taken.length };
 }
 
-// Un CSV exporté par Nodz (describe : texte, couleur, forme, x, y, verrou, liens) : chaque ligne redevient le node
-// qu'elle décrit, à sa place relative autour du centre de la vue, relié comme avant ; pas un node qui afficherait ces
-// colonnes en texte. Les types à contenu (image, fichier, dessin) ne sont pas dans le CSV : leurs nodes reviennent en texte.
+// Un CSV (ou un JSON) au format de l'export de Nodz (describe et content : texte, type, couleur, forme, x, y, verrou,
+// liens, contenu, fichier, langage) : chaque ligne redevient le node qu'elle décrit, à sa place relative autour du
+// centre de la vue, relié comme avant ; pas un node qui afficherait ces colonnes en texte. Selon le type :
+// - image, file : `contenu` est une adresse data: ou http(s), le fichier qu'elle donne (nommé `fichier`) devient
+//   l'image ou le document du node, PDF, Word, PowerPoint, Excel, vidéo ou 3D, comme s'il avait été choisi ;
+// - canvas : `contenu` est le dessin (le JSON de canvascontent) ;
+// - code : le texte est le code, `langage` son langage (python par défaut).
+// Un contenu illisible laisse un node de texte.
 const OWN = ['texte', 'couleur', 'forme', 'x', 'y'];
+const SOURCE = /^(data:|https?:\/\/)/i;
+
+async function fileOf(row) {
+    const response = await fetch(row.contenu, { credentials: 'omit' });
+    if (!response.ok) throw new Error(`${response.status}`);
+    const blob = await response.blob();
+    return new File([blob], row.fichier || `${row.type}.${(blob.type.split('/')[1] || 'bin').replace(/\W.*/, '')}`, { type: blob.type });
+}
 export const ownExport = rows => rows.length > 0 && OWN.every(c => c in rows[0]);
 
 export async function restore(rows, { bridge, center }) {
@@ -191,13 +216,28 @@ export async function restore(rows, { bridge, center }) {
     };
     const mx = mid('x'), my = mid('y');
     const refs = new Map();
+    let unread = 0;
     for (const [i, row] of taken.entries()) {
         const ref = `cv-${i}`;
         refs.set(row.id || ref, ref);
         await bridge.perform({ op: 'create', ref, x: Math.round(center.x + (Number(row.x) || 0) - mx), y: Math.round(center.y + (Number(row.y) || 0) - my),
             text: escape(row.texte || '').replace(/\r?\n/g, '<br>'), color: /^#[0-9a-f]{3,8}$/i.test(row.couleur) ? row.couleur : undefined,
             shape: ['circle', 'square'].includes(row.forme) ? row.forme : undefined });
-        if (row.type === 'code') await bridge.perform({ op: 'set_type', ref, content_type: 'code' });
+        const node = document.getElementById(bridge.idOf(ref));
+        if (row.type === 'code') {
+            await bridge.perform({ op: 'set_type', ref, content_type: 'code' });
+            placeCode(node, row.langage || 'python', row.texte || '');
+        } else if (['image', 'file'].includes(row.type) && SOURCE.test(row.contenu || '')) {
+            try {
+                await attach(bridge, ref, await fileOf(row));
+            } catch {
+                unread++;
+            }
+        } else if (row.type === 'canvas') {
+            await bridge.perform({ op: 'set_type', ref, content_type: 'canvas' });
+            if (row.contenu) node.setAttribute('canvascontent', row.contenu);  // le canevas se redessine seul (canvas.js)
+            save(node);
+        }
         if (row.verrou === 'oui') await bridge.perform({ op: 'style', ref, lock: true });
     }
     const done = new Set();
@@ -209,7 +249,7 @@ export async function restore(rows, { bridge, center }) {
             await bridge.perform({ op: 'link', source: refs.get(row.id), target: refs.get(other) });
         }
     }
-    return { refs: [...refs.values()], total: rows.length, placed: taken.length };
+    return { refs: [...refs.values()], total: rows.length, placed: taken.length, unread };
 }
 
 // --- cartes (arbres)
@@ -334,6 +374,7 @@ export function createDataset({ bridge, say, onDone = () => {} }) {
             if (ownExport(rows)) {  // un export de Nodz : les nodes tels qu'ils étaient
                 const back = await bulk(() => restore(rows, { bridge, center }));
                 say(t('ds.restored', { n: back.placed, max: back.total > back.placed ? ` (${t('ds.atMost', { n: MAX_ROWS })})` : '' }));
+                if (back.unread) say(t('ds.unread', { n: back.unread }), 'error');
                 return onDone(back.refs);
             }
             const done = await bulk(() => plant(rows, file.name.replace(/\.[^.]+$/, ''), { bridge, center }));

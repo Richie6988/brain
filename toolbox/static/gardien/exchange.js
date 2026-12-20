@@ -7,7 +7,7 @@
 // Les nodes et leurs pastilles ne portent plus rien de tout cela.
 
 import { FORMATS, forest } from './branches.js';
-import { describe, download, stamp, toCsv } from './dataset.js';
+import { content, describe, download, stamp, toCsv } from './dataset.js';
 import { t } from './i18n.js';
 
 const SCOPES = [['selection', t('xx.selection')], ['dimension', t('xx.dimension')], ['filters', t('fx.filters')]];
@@ -44,7 +44,7 @@ export function createExchange({ dataset, filters, say, onExport }) {
         onExport?.();
         const name = `${nameOf()}-${scope === 'selection' ? 'selection' : scope === 'filters' ? 'filtres' : 'carte'}`;
         if (format === 'csv') {
-            const rows = scope === 'filters' ? filters.exportRows() : (scope === 'selection' ? selection() : [...universe.querySelectorAll('.node-group')]).map(describe);
+            const rows = scope === 'filters' ? filters.exportRows() : (scope === 'selection' ? selection() : [...universe.querySelectorAll('.node-group')]).map(n => ({ ...describe(n), ...content(n) }));
             return download(`${name}-${stamp()}.csv`, toCsv(rows));
         }
         const [, ext, type, write] = FORMATS.find(([, e]) => e === format);
