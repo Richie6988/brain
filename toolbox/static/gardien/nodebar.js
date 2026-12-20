@@ -126,6 +126,8 @@ const TOOLS = {
         { kind: 'menu', menu: 'pick', svg: ICON_PICK, title: t('nb.pick'), when: node => kin(node, 'all').length },  // rien de relié : rien à sélectionner
         { kind: 'menu', menu: 'layout', svg: ICON_LAYOUT, title: t('nb.layout'), when: () => selectedNodes.length > 1 },  // ranger la sélection
     ],
+    // En écriture, le type d'abord : un node neuf naît texte, on le change sans quitter le texte (Échap, sélection).
+    kind: [{ kind: 'type', group: TYPE, index: 0, title: t('nb.type') }],
     text: [
         { icon: 'bold', title: t('nb.bold'), group: TEXT, index: 0, on: 'mousedown' },
         { icon: 'italic', title: t('nb.italic'), group: TEXT, index: 1, on: 'mousedown' },
@@ -338,7 +340,7 @@ export function createNodebar({ onBranch, onLayout }) {
     const active = () => {
         const many = typeof selectedNodes !== 'undefined' && selectedNodes.length > 1;
         const node = many ? null : editing();
-        if (node) return [node, ['text']];
+        if (node) return [node, ['kind', 'text']];
         const selected = typeof selectedNodes !== 'undefined' && selectedNodes.length ? selectedNodes[selectedNodes.length - 1] : null;
         const target = selected?.isConnected ? selected : drawn?.isConnected ? drawn : null;
         if (!target) return [null, []];

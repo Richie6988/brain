@@ -1,5 +1,10 @@
 # Changelog
 
+## Type du node visible pendant l'écriture
+
+- Un node neuf naît texte et s'ouvre en écriture : la barre d'écriture commence désormais par le bouton Type (Texte,
+  Image, Document, 3D, Vidéo, Dessin, Code), pour en changer tout de suite, sans Échap ni sélection.
+
 ## Salon : icônes refaites, panneau fermé d'un clic dehors
 
 - Le panneau du salon se referme quand on clique en dehors, comme Export et Filtres.
