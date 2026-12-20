@@ -223,11 +223,16 @@
                   // Spectre wheel
                   if (cursorDistance >= triangleRadius && cursorDistance <= radius) { return rotateHue; }
                   if (!self.showTriangle){
-                    var savedSelection = saveSelection();
+                    // Fermée sans choix : le curseur revient tel quel, sans l'espace que saveSelection() insère.
+                    var selection = window.getSelection();
+                    var savedRange = selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
                     document.getElementById('colorWheel').setAttribute('visibility', 'hidden');
                     setTimeout(() => {
                         currentNode.children[0].children[0].focus();
-                        restoreSelection(savedSelection);
+                        if (savedRange) {
+                            selection.removeAllRanges();
+                            selection.addRange(savedRange);
+                        }
                     }, 100);                    
                   } 
                   // Triangle

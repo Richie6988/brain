@@ -1,5 +1,11 @@
 # Changelog
 
+## Couleur du texte sur un node vide
+
+- Choisir une couleur sans texte sélectionné (node neuf, simple curseur) insérait une espace pour porter la couleur ;
+  sous Firefox, le texte tapé ensuite restait à côté, sans la couleur. Plus rien n'est inséré : le texte tapé ensuite
+  prend la couleur. Fermer la roue sans choisir ne laisse plus d'espace non plus.
+
 ## Couronne de sélection : même épaisseur sur un grand node
 
 - La couronne qui sélectionne un node faisait 30 % de son rayon : sur un grand node, un anneau énorme. Son épaisseur

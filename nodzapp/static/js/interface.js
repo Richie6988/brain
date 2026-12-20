@@ -998,6 +998,37 @@ function navigationLabels(navigationCounters) {
 
 //////////////////// COLORWHEEL ////////////////////
 
+// Couleur choisie sans texte sélectionné : le texte tapé ensuite la prend, dans un <font> posé au curseur et où le
+// curseur reste. Elle s'oublie si le texte perd le focus ou si une autre couleur la remplace.
+function pendingColor(input, color) {
+    input.nzPendingColor?.();
+    const stop = () => {
+        input.removeEventListener('beforeinput', type);
+        input.removeEventListener('blur', stop);
+        input.nzPendingColor = null;
+    };
+    function type(event) {
+        const selection = window.getSelection();
+        if (event.inputType !== 'insertText' || !event.data || !selection.rangeCount) return;
+        event.preventDefault();
+        stop();
+        const range = selection.getRangeAt(0);
+        range.deleteContents();
+        const font = document.createElement('font');
+        font.setAttribute('color', color);
+        const text = font.appendChild(document.createTextNode(event.data));
+        range.insertNode(font);
+        range.setStart(text, text.length);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        input.dispatchEvent(new Event('input', { bubbles: true }));  // Nodz redimensionne et sauvegarde
+    }
+    input.addEventListener('beforeinput', type);
+    input.addEventListener('blur', stop);
+    input.nzPendingColor = stop;
+}
+
 const picker = new ColorWheel(function (eventState) {
     // Callback function to handle color changes
     if (eventState === 0 || eventState === 1 || eventState === 2) {         
@@ -1028,15 +1059,22 @@ const picker = new ColorWheel(function (eventState) {
             });            
 
         }  else if (colorContext === 'text' && eventState === 0) {
-            const savedSelection = saveSelection();
             const input = currentNode.children[0].children[0];
-  
-            document.execCommand('foreColor', false, selectedColorCSS);
+            const selection = window.getSelection();
+            const range = selection.rangeCount && input.contains(selection.anchorNode) ? selection.getRangeAt(0).cloneRange() : null;
+            // Rien de sélectionné (node vide, simple curseur) : aucune espace insérée pour porter la couleur, elle
+            // attend le texte tapé ensuite (pendingColor).
+            const waiting = !range || range.collapsed;
+            if (!waiting) document.execCommand('foreColor', false, selectedColorCSS);
             colorWheelfo.setAttribute('visibility', 'hidden');
             
             setTimeout(function() {            
                 input.focus(); 
-                restoreSelection(savedSelection);
+                if (range) {
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                }
+                if (waiting) pendingColor(input, selectedColorCSS);
             }, 200); 
             setTimeout(save(currentNode),1000);        
 
