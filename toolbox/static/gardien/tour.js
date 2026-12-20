@@ -93,17 +93,19 @@ export function createTour({ bridge, say }) {
     // meta : traçabilité (route toolbox/nodes/meta) ; arrows : flèches du node central.
     const state = { trail: [], seen: new Set(), info: new Map(), meta: new Map(), arrows: [], hover: null, moving: false, run: 0 };
 
-    const crumbs = h('nav', { class: 'gt-crumbs', 'aria-label': t('tour.trail') });
-    const swatch = h('span', { class: 'gt-swatch' });
+    // Une ligne d'en-tête (où l'on est, ou ce que montre la flèche survolée ; retour, fermer), le node (titre au liseré
+    // de sa couleur, texte), puis un pied discret : le chemin dès deux pas, l'auteur et la date.
     const tag = h('small', { class: 'gt-tag' });
+    const back = h('button', { type: 'button', class: 'gt-back', title: t('tour.back'), 'aria-label': t('tour.back'), onclick: previous });
+    const quit = h('button', { type: 'button', class: 'nz-x', title: t('tour.quit'), 'aria-label': t('tour.quit'), onclick: stop });
     const heading = h('b', { class: 'gt-title' });
-    const body = h('span', { class: 'gt-body' });
-    const meta = h('p', { class: 'gt-meta' });
-    const back = h('button', { type: 'button', class: 'gt-back', title: t('tour.back'), onclick: previous }, '⟲');
-    const quit = h('button', { type: 'button', class: 'gt-quit', title: t('tour.quit'), onclick: stop }, '✕');
+    const body = h('span', { class: 'gt-desc' });
+    const crumbs = h('nav', { class: 'gt-crumbs', 'aria-label': t('tour.trail') });
+    const meta = h('small', { class: 'gt-meta' });
     const card = h('section', { id: 'gardien-tour', hidden: true, role: 'region', 'aria-label': t('tour.label') },
-        h('header', {}, crumbs, back, quit),
-        h('div', { class: 'gt-current' }, swatch, h('span', { class: 'gt-text' }, tag, heading, body)), meta);
+        h('header', {}, tag, back, quit),
+        h('div', { class: 'gt-current' }, heading, body),
+        h('footer', {}, crumbs, meta));
     const ring = h('div', { id: 'gardien-arrows', hidden: true });
     document.body.append(card, ring);
 
@@ -150,30 +152,27 @@ export function createTour({ bridge, say }) {
         const step = state.hover || here();
         if (!step) return;
         const color = colorOf(step.id);
-        swatch.style.background = color;
         card.style.setProperty('--c', color);
         card.classList.toggle('preview', Boolean(state.hover));
         tag.textContent = state.hover ? (step.layer !== here().layer ? `${t('tour.portal')} · ${layerName(step.layer)}` : state.seen.has(step.id) ? t('tour.seen') : t('tour.dest'))
-            : `${t('tour.here')} · ${layerName(step.layer)}`;
+            : `${t('tour.label')} · ${layerName(step.layer)}`;
         const [first = '', ...rest] = label(step).split('\n');
         heading.textContent = short(first, 90);
         body.textContent = rest.length ? short(rest.join(' · '), 220) : '';
         const facts = state.meta.get(step.id);
-        meta.replaceChildren(...(facts ? [
-            h('span', { class: 'gt-origin' }, `${t('tour.by')} ${facts.author}`),
-            h('span', {}, t('fx.createdAgo', { ago: when(facts.created) })),
-            ...(Math.abs(new Date(facts.modified) - new Date(facts.created)) > 60000 ? [h('span', {}, t('fx.modifiedAgo', { ago: when(facts.modified) }))] : []),
-        ] : []));
-        back.disabled = state.trail.length < 2;
-        // Chemin : les derniers pas, chacun cliquable (on y revient, la suite du chemin est coupée).
+        meta.textContent = facts ? [`${t('tour.by')} ${facts.author}`, t('fx.createdAgo', { ago: when(facts.created) }),
+            ...(Math.abs(new Date(facts.modified) - new Date(facts.created)) > 60000 ? [t('fx.modifiedAgo', { ago: when(facts.modified) })] : [])].join(' · ') : '';
+        back.hidden = state.trail.length < 2;
+        // Chemin, dès deux pas : les derniers, chacun cliquable (on y revient, la suite du chemin est coupée) ; le pas
+        // courant est le titre au-dessus, il n'est pas répété.
         const from = Math.max(0, state.trail.length - 6);
-        crumbs.replaceChildren(...(from > 0 ? [h('span', {}, '…')] : []), ...state.trail.slice(from).flatMap((n, k) => {
+        crumbs.replaceChildren(...(state.trail.length < 2 ? [] : [...(from > 0 ? [h('span', {}, '…')] : []), ...state.trail.slice(from, -1).flatMap((n, k) => {
             const index = from + k;
-            const crumb = h('button', { type: 'button', class: index === state.trail.length - 1 ? 'on' : '', title: label(n), onclick: () => jump(index) }, short(label(n).split('\n')[0], 18));
+            const crumb = h('button', { type: 'button', title: label(n), onclick: () => jump(index) }, short(label(n).split('\n')[0], 18));
             crumb.style.setProperty('--c', colorOf(n.id));
-            const crossed = index > 0 && state.trail[index - 1].layer !== n.layer;  // passage d'un portail
-            return crossed ? [h('span', { class: 'gt-portal', title: t('tour.portalTo', { name: layerName(n.layer) }) }, '⟿'), crumb] : [crumb];
-        }));
+            const crossed = state.trail[index + 1].layer !== n.layer;  // passage d'un portail juste après
+            return [crumb, h('span', { class: crossed ? 'gt-portal' : 'gt-sep', ...(crossed ? { title: t('tour.portalTo', { name: layerName(state.trail[index + 1].layer) }) } : {}) }, crossed ? '⟿' : '›')];
+        })]));
     }
 
     // Traçabilité des nodes affichés (centre et voisins), une demande par node.

@@ -1,5 +1,13 @@
 # Changelog
 
+## Panneau de visite épuré
+
+- Plus de redites : le node courant n'est plus répété en pastille dans le chemin, « Ici » devient « Visite · dimension »,
+  la pastille de couleur laisse place à un liseré au bord du titre, l'auteur et la date passent en texte simple.
+- Le chemin n'apparaît qu'à partir de deux pas (liens soulignés à la couleur de chaque node, séparés par ›, ⟿ au
+  passage d'un portail) ; le bouton Retour n'est montré que s'il sert ; la fermeture est le × commun des panneaux.
+- Pour un invité, le bandeau « Garder mon univers » s'efface pendant la visite au lieu de recouvrir le panneau.
+
 ## Couleur du texte sur un node vide
 
 - Choisir une couleur sans texte sélectionné (node neuf, simple curseur) insérait une espace pour porter la couleur ;
