@@ -1,5 +1,10 @@
 # Changelog
 
+## Vidéo : lecture au clic
+
+- Un clic au centre d'un node Vidéo lance ou arrête la lecture, sans passer par le plein écran (un glisser ne compte
+  pas, la couronne sélectionne toujours) ; une icône Lecture se montre à l'arrêt.
+
 ## Titre des documents toujours lisible
 
 - Le nom du fichier reste sous le node document vu de loin (en petit) ; il ne se cache plus que pour un node réduit à

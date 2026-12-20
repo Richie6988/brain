@@ -8,7 +8,8 @@
 //   impression ; pdf.js s'il n'y en a pas), sinon le même HTML en entier, avec les onglets des feuilles.
 // Le node prend la forme de sa page (attribut ratio, enregistré) ; ‹ › de sa barre tournent les pages.
 // Les bibliothèques (static/vendor) ne se chargent qu'au premier document de leur format.
-// - Vidéo : lue par le navigateur dans le node, sans contrôles (le clic reste au node) ; Lecture et plein écran par sa barre.
+// - Vidéo : lue par le navigateur dans le node ; un clic au centre la lance ou l'arrête (glisser déplace toujours le node),
+//   Lecture dans sa barre, plein écran avec les contrôles par double-clic ou Agrandir.
 
 import { t } from './i18n.js';
 
@@ -446,6 +447,21 @@ async function show(node, blob, name) {
     }
 }
 
+// Appui au centre du node, dans le cadre de son aperçu, et pas sur sa couronne (comptée comme si le pointeur touchait le
+// cadre : pour Nodz, le disque d'un node sélectionné compte tout entier).
+function central(event, doc) {
+    const { node, box } = doc;
+    const r = box.getBoundingClientRect();
+    if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) return false;
+    return !selectionArea({ clientX: event.clientX, clientY: event.clientY, target: box }, node, 'up');
+}
+
+// Lecture ou pause ; l'icône Lecture se montre à l'arrêt.
+function toggle(video) {
+    if (video.paused) video.play().catch(() => {});
+    else video.pause();
+}
+
 // La vidéo prend la forme de son image dès que le navigateur la connaît.
 function play(doc) {
     const video = Object.assign(document.createElement('video'), { className: 'gd-video', playsInline: true, loop: true, preload: 'metadata' });
@@ -458,6 +474,18 @@ function play(doc) {
     }, { once: true });
     video.addEventListener('error', () => { if (docs.get(doc.node) === doc) card(doc.box, doc.name, t('doc.failed')); }, { once: true });
     video.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) video.controls = false; });
+    ['play', 'pause'].forEach(type => video.addEventListener(type, () => doc.box.classList.toggle('gd-paused', video.paused)));
+    doc.box.classList.add('gd-paused');
+    // Un clic au centre (sans glisser) lance ou arrête la lecture.
+    doc.abort = new AbortController();
+    let press = null;
+    doc.node.addEventListener('mousedown', event => {
+        press = event.button === 0 && doc.video && central(event, doc) ? { x: event.clientX, y: event.clientY } : null;
+    }, { capture: true, signal: doc.abort.signal });
+    addEventListener('mouseup', event => {
+        if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) < 4) toggle(doc.video);
+        press = null;
+    }, { signal: doc.abort.signal });
     video.src = doc.url;
 }
 
@@ -471,6 +499,7 @@ function forget(node) {
     const doc = docs.get(node);
     if (!doc) return;
     doc.video?.pause();
+    doc.abort?.abort();
     if (doc.url) URL.revokeObjectURL(doc.url);
     doc.task?.cancel();
     doc.resize?.disconnect();
@@ -711,6 +740,7 @@ export const documents = {
     open,
     // La vidéo du node, ou rien : Lecture ou pause par la barre du node.
     video: node => docs.get(node)?.video || null,
+    toggle,
     find,
     forget,
     // Image de la page affichée d'un PDF (vue de côté), ou rien.

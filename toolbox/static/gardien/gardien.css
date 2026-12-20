@@ -1114,6 +1114,11 @@ body.nz-light .selectionBox { stroke: var(--nz-violet); }
 .gd-doc:has(> .gd-video) { background: #000; }
 .gd-video { object-fit: contain; }
 .gd-video:fullscreen { pointer-events: auto; }  /* la carte laisse le clic au node ; en plein écran, les contrôles */
+/* Vidéo à l'arrêt : un bouton Lecture au centre (un clic au centre lance la lecture). */
+.gd-doc.gd-paused::after { content: ''; position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; translate: -50% -50%; border-radius: 50%;
+    background: rgba(5, 12, 23, 0.62) no-repeat 56% center / 22px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 4l13 8-13 8z' fill='%23fff'/%3E%3C/svg%3E");
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55); }
 .gd-count { position: absolute; right: 6px; bottom: 6px; padding: 2px 7px; border-radius: 9px; font: 600 11px var(--font-mono);
     color: #fff; background: rgba(15, 23, 42, 0.72); }
 .gd-mark { position: absolute; background: rgba(255, 214, 0, 0.42); outline: 1px solid rgba(255, 170, 0, 0.9); border-radius: 2px; }

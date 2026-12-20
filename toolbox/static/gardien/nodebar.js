@@ -151,7 +151,7 @@ const TOOLS = {
     ],
     file: [  // document : ses pages (ou sa lecture), sa vue en grand (documents.js), puis le fichier lui-même
         { kind: 'do', svg: node => (documents.video(node)?.paused === false ? PAUSE : PLAY), title: t('nb.play'), when: node => documents.video(node),
-            run: node => { const video = documents.video(node); if (video.paused) video.play().catch(() => {}); else video.pause(); } },
+            run: node => documents.toggle(documents.video(node)) },
         { kind: 'do', svg: PAGE_BACK, title: t('doc.prev'), when: node => documents.pages(node) > 1, run: node => documents.turn(node, -1) },
         { kind: 'do', svg: PAGE_NEXT, title: t('doc.next'), when: node => documents.pages(node) > 1, run: node => documents.turn(node, 1) },
         { kind: 'do', svg: ARROWS, title: t('doc.open'), when: node => documents.has(node), run: node => documents.open(node) },

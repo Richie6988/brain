@@ -86,7 +86,7 @@ const CARDS_FR = [
     ['Dessin', 'Au centre d\'un node Dessin, on dessine ; sa couronne le sélectionne et le déplace. Trait, Cercle et Gomme restent '
         + 'actifs (appuyés) jusqu\'au prochain appui ; Annuler, Rétablir et Tout effacer valent pour ce dessin, Ctrl+Z aussi.'],
     ['3D et Vidéo', 'Le menu Type propose 3D (fichier .stl) et Vidéo (mp4, webm, mov) : le node lit le fichier choisi. Lecture ou pause '
-        + 'par sa barre, plein écran par double-clic ou Agrandir.'],
+        + 'par un clic au centre du node ou sa barre, plein écran par double-clic ou Agrandir.'],
     ['Liens', 'Une adresse web ou un chemin de ce poste (C:\\…, /home/…) écrit dans un node devient un lien ; le bouton Lien de la barre '
         + 'de texte en ajoute un. Un clic l\'ouvre (pendant la saisie : [Ctrl] + clic) : le web dans un onglet, un fichier ou un dossier '
         + 'avec son application quand Nodz tourne sur ce poste ; en ligne, le chemin est copié.'],
@@ -168,7 +168,7 @@ const CARDS_EN = [
     ['Drawing', 'In the centre of a Drawing node you draw; its ring selects and moves it. Line, Circle and Eraser stay active '
         + '(pressed) until pressed again; Undo, Redo and Clear apply to that drawing, and so does Ctrl+Z.'],
     ['3D and Video', 'The Type menu offers 3D (.stl file) and Video (mp4, webm, mov): the node plays the chosen file. Play or pause '
-        + 'from its toolbar, full screen by double-click or Enlarge.'],
+        + 'with a click in the middle of the node or its toolbar, full screen by double-click or Enlarge.'],
     ['Links', 'A web address or a path on this computer (C:\\…, /home/…) typed in a node becomes a link; the Link button of the text '
         + 'toolbar adds one. A click opens it (while typing: [Ctrl] + click): the web in a tab, a file or folder with its application '
         + 'when Nodz runs on this computer; online, the path is copied.'],
