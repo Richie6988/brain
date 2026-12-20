@@ -20,6 +20,9 @@ const clock = ms => {
 const NODE = /^N-\d+$/;
 const count = n => (n === 1 ? t('room.poll.one') : t('room.poll.count', { n }));
 
+const CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg>';
+const BALLOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/></svg>';
+
 export function createRoomTools({ send, say, bridge, host, voter, me }) {
     const byId = id => document.getElementById(id);
 
@@ -224,10 +227,10 @@ export function createRoomTools({ send, say, bridge, host, voter, me }) {
     let section = null;
     function mount(container) {
         section = container;
-        section.innerHTML = `<h4>${t('room.timer')}</h4><div class="gsal-row gsal-quick">${QUICK.map(m => `<button type="button" data-min="${m}">${m} ${t('room.timer.min')}</button>`).join('')}`
+        section.innerHTML = `<h4>${CLOCK}${t('room.timer')}</h4><div class="gsal-row gsal-quick">${QUICK.map(m => `<button type="button" data-min="${m}">${m} ${t('room.timer.min')}</button>`).join('')}`
             + `<input type="number" class="gsal-minutes" min="1" max="180" value="15" aria-label="${t('room.timer.minutes')}"><button type="button" class="gsal-go">${t('room.timer.start')}</button></div>`
             + `<div class="gsal-row gsal-running"><button type="button" class="gsal-pause"></button><button type="button" class="gsal-plus">+1 ${t('room.timer.min')}</button><button type="button" class="gsal-stop">${t('room.timer.stop')}</button></div>`
-            + `<h4>${t('room.poll')}</h4><div class="gsal-row gsal-new"><label>${t('room.poll.votes')} <input type="number" class="gsal-votes" min="1" max="10" value="3"></label>`
+            + `<h4>${BALLOT}${t('room.poll')}</h4><div class="gsal-row gsal-new"><label>${t('room.poll.votes')} <input type="number" class="gsal-votes" min="1" max="10" value="3"></label>`
             + `<label class="gsal-check"><input type="checkbox" class="gsal-stack"> ${t('room.poll.stack')}</label><button type="button" class="gsal-poll">${t('room.poll.start')}</button></div>`
             + `<div class="gsal-row gsal-live"><span class="gsal-status"></span><button type="button" class="gsal-closepoll">${t('room.poll.close')}</button></div>`
             + `<div class="gsal-row gsal-after"><button type="button" class="gsal-keep">${t('room.poll.keep')}</button><button type="button" class="gsal-clear">${t('room.poll.clear')}</button></div>`;

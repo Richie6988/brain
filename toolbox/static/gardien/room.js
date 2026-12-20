@@ -15,19 +15,22 @@ import { KEYS } from './side.js';
 
 const BASE = document.documentElement.dataset.base || '';
 const COLORS = ['#FF6B6B', '#FFD93D', '#33FF99', '#4D96FF', '#C77DFF', '#FF9F45', '#4DD4C6', '#F15BB5'];
-// Avatars du salon : une couleur et un dessin chacun (la liste est aussi celle du serveur, rooms.AVATARS).
+// Avatars du salon : une couleur et un dessin chacun (la liste est aussi celle du serveur, rooms.AVATARS). Deux tons :
+// la forme teintée, le trait et les yeux pleins, lisibles de 13 px (curseur) à 20 px (choix).
+const T = 'fill="currentColor" fill-opacity=".28"', D = 'fill="currentColor" stroke="none"';
 const AVATARS = {
-    fox: [t('room.av.fox'), '#FF9F45', '<path d="M4 5l4 4h8l4-4-1 9-7 6-7-6z"/><circle cx="9.5" cy="12" r=".8"/><circle cx="14.5" cy="12" r=".8"/>'],
-    owl: [t('room.av.owl'), '#C77DFF', '<circle cx="8.5" cy="11" r="3"/><circle cx="15.5" cy="11" r="3"/><path d="M5 6l3 2M19 6l-3 2M11 15l1 2 1-2"/>'],
-    cat: [t('room.av.cat'), '#4DD4C6', '<path d="M5 4l3 5h8l3-5v10a7 6 0 0 1-14 0z"/><path d="M9 13h.01M15 13h.01M10 16l2 1 2-1"/>'],
-    bot: [t('room.av.bot'), '#4D96FF', '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M10 16h4"/>'],
-    star: [t('room.av.star'), '#FFD93D', '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'],
-    leaf: [t('room.av.leaf'), '#33FF99', '<path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15z"/><path d="M5 19l8-8"/>'],
-    wave: [t('room.av.wave'), '#7FB3FF', '<path d="M3 14c3-4 6-4 9 0s6 4 9 0M3 9c3-4 6-4 9 0s6 4 9 0"/>'],
-    flame: [t('room.av.flame'), '#FF6B6B', '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-7 1 2 2 3 3 3 0-3 0-5 0-7z"/>'],
+    fox: [t('room.av.fox'), '#FF9F45', `<path ${T} d="M3.5 4l5 4.2h7l5-4.2-1.3 8.6L12 20.5l-7.2-7.9z"/><path d="M8.6 14.6l3.4 5.9 3.4-5.9"/><circle ${D} cx="9.2" cy="11.6" r="1.2"/><circle ${D} cx="14.8" cy="11.6" r="1.2"/>`],
+    owl: [t('room.av.owl'), '#C77DFF', `<path ${T} d="M5.5 6.5L8 8.2c1-.6 2.4-.9 4-.9s3 .3 4 .9l2.5-1.7v8a6.5 6.5 0 0 1-13 0z"/><circle cx="9.3" cy="12" r="2.4"/><circle cx="14.7" cy="12" r="2.4"/><circle ${D} cx="9.3" cy="12" r="1"/><circle ${D} cx="14.7" cy="12" r="1"/><path ${D} d="M11 15.2h2L12 17z"/>`],
+    cat: [t('room.av.cat'), '#4DD4C6', `<path ${T} d="M5 3.8l3.6 4.4h6.8L19 3.8v9.7a7 6.6 0 0 1-14 0z"/><ellipse ${D} cx="9.4" cy="12.6" rx="1.1" ry="1.5"/><ellipse ${D} cx="14.6" cy="12.6" rx="1.1" ry="1.5"/><path ${D} d="M11 15.4h2L12 16.6z"/><path d="M12 16.6v.8l-1.6 1M12 17.4l1.6 1M3 15.5l4 .4M21 15.5l-4 .4"/>`],
+    bot: [t('room.av.bot'), '#4D96FF', `<rect ${T} x="4.5" y="8" width="15" height="11.5" rx="3.5"/><path d="M12 4.6V8M2.5 12.5v3M21.5 12.5v3M9.5 16.3h5"/><circle ${D} cx="12" cy="3.8" r="1.3"/><circle ${D} cx="9" cy="12.6" r="1.5"/><circle ${D} cx="15" cy="12.6" r="1.5"/>`],
+    star: [t('room.av.star'), '#FFD93D', `<path ${T} d="M12 2.8l2.7 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.5l-5.5 3 1.2-6.1-4.5-4.2 6.1-.8z"/><circle ${D} cx="10" cy="11.6" r="1"/><circle ${D} cx="14" cy="11.6" r="1"/><path d="M10.6 14.1c.8.6 2 .6 2.8 0"/>`],
+    leaf: [t('room.av.leaf'), '#33FF99', `<path ${T} d="M4.5 19.5C4.5 11 9.5 4.6 20 3.5c-.6 10.6-6.6 16-15.5 16z"/><path d="M4.5 19.5l9.5-9.5M9.6 14.4l-.3-3.6M12 12l3.6.2"/>`],
+    wave: [t('room.av.wave'), '#7FB3FF', `<path ${T} d="M2.5 13.5c2-3.3 4.4-5 7-5 4.1 0 4.8 4.4 8.2 4.4 1.4 0 2.6-.7 3.8-2v8.6h-19z"/><path d="M2.5 13.5c2-3.3 4.4-5 7-5 4.1 0 4.8 4.4 8.2 4.4 1.4 0 2.6-.7 3.8-2M2.5 18c2-1.6 3.8-2.3 5.5-2.3 3 0 4 2 6.6 2 1.4 0 2.6-.6 3.9-1.5"/>`],
+    flame: [t('room.av.flame'), '#FF6B6B', `<path ${T} d="M12 2.5c1.2 4.2 6.5 6.4 6.5 11.7a6.5 6.5 0 0 1-13 0c0-3.2 2-4.6 3.1-7.6 1 2 2.1 3 3.3 3 .3-2.6.3-4.8.1-7.1z"/><path ${D} d="M12 20.3a2.8 2.8 0 0 1-2.8-2.8c0-1.9 1.6-2.7 2.3-4.7.7 1.5 3.3 2.6 3.3 4.7a2.8 2.8 0 0 1-2.8 2.8z" fill-opacity=".85"/>`],
 };
 const glyph = key => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${(AVATARS[key] || AVATARS.star)[2]}</svg>`;
 const PROFILE = 'gardien-room-profile';
+const COPY = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg>';
 const BLOCK = 10000;  // plage d'identifiants de nodes et de liens propre à chaque invité : pas de collision
 const TAGS = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'SPAN', 'FONT', 'DIV', 'P', 'BR', 'UL', 'OL', 'LI', 'A',
     'CODE', 'PRE', 'H1', 'H2', 'H3', 'SUB', 'SUP', 'BLOCKQUOTE', 'HR']);
@@ -446,7 +449,7 @@ export function createRoom({ bridge, say }) {
         + `<input class="gsal-name" maxlength="24" placeholder="${t('room.namePh')}" aria-label="${t('room.name')}"></div>`
         + `<p class="gsal-intro">${t('room.intro')}</p>`
         + ['link', 'linkRead'].map(key => `<div class="gsal-link" data-link="${key}"><small>${t(`room.${key}`)}</small><input readonly aria-label="${t(`room.${key}`)}">`
-            + `<button type="button" class="gsal-copy">${t('room.copy')}</button></div>`).join('')
+            + `<button type="button" class="gsal-copy">${COPY}${t('room.copy')}</button></div>`).join('')
         + '<ul class="gsal-people"></ul>'
         + '<div class="gsal-tools"></div>'
         + `<details class="gsal-activity"><summary>${t('room.activity')}</summary><ol></ol></details>`
@@ -627,6 +630,10 @@ export function createRoom({ bridge, say }) {
         }
     }, true);
     document.addEventListener('keydown', event => { if (event.key === 'Escape') panel.hidden = true; });
+    // Un clic ailleurs le referme, comme les autres panneaux du dock (le bouton Inviter le bascule déjà).
+    document.addEventListener('mousedown', event => {
+        if (!panel.hidden && !panel.contains(event.target) && !event.target.closest?.('#shareButton')) panel.hidden = true;
+    }, true);
 
     return {
         // Une fois connecté : rejoindre le salon du lien (?room=), ou reprendre le sien s'il est resté ouvert.

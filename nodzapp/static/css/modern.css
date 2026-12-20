@@ -37,7 +37,7 @@
 #linksButton { --icon: url('../img/gradlink.svg'); --icon-size: 90%; }
 #flagButton { --icon: url('../img/flag.svg'); --icon-size: 70%; }
 #originButton { --icon: url('../img/reset.svg'); --icon-size: 90%; }
-#shareButton { --icon: url('../img/share.svg'); }
+#shareButton { --icon: url('../img/room.svg'); --icon-size: 90%; }  /* salon : un groupe */
 #notificationButton { --icon: url('../img/bell.svg'); --icon-size: 100%; }
 #profileButton { --icon: url('../img/profile.svg'); }
 #soundButton { --icon: url('../img/nosound.svg'); --icon-size: 100%; }

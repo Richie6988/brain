@@ -1,5 +1,11 @@
 # Changelog
 
+## Salon : icônes refaites, panneau fermé d'un clic dehors
+
+- Le panneau du salon se referme quand on clique en dehors, comme Export et Filtres.
+- Avatars redessinés en deux tons (forme teintée, yeux pleins), plus grands dans le choix ; le bouton du dock prend un
+  groupe au lieu du symbole de partage ; icônes sur Copier le lien, Minuteur et Vote.
+
 ## 3D : rendus Maillage et Fil de fer lisibles
 
 - Le rendu Arêtes ne montrait que les arêtes vives (plus de 25°) : rien sur un STL lisse. Il devient Maillage :

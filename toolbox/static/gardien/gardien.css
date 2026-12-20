@@ -868,9 +868,9 @@ body.gardien-reader #gardien-nodebar { visibility: hidden; }
 /* Moi : avatar et pseudo, avant d'ouvrir ou de rejoindre un salon et pendant. */
 #gardien-room .gsal-me { display: grid; gap: 8px; padding: 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(184, 154, 242, 0.2); }
 #gardien-room .gsal-avatars { display: flex; flex-wrap: wrap; gap: 4px; }
-#gardien-room .gsal-avatars button { width: 28px; height: 28px; padding: 0 !important; display: grid; place-items: center; border-radius: 50% !important;
+#gardien-room .gsal-avatars button { width: 32px; height: 32px; padding: 0 !important; display: grid; place-items: center; border-radius: 50% !important;
     color: var(--gsal-color); background: rgba(255, 255, 255, 0.05) !important; border: 1px solid rgba(184, 154, 242, 0.25) !important; }
-#gardien-room .gsal-avatars button svg { width: 16px; height: 16px; }
+#gardien-room .gsal-avatars button svg { width: 21px; height: 21px; }
 #gardien-room .gsal-avatars button[aria-checked=true] { color: var(--nz-bg); background: var(--gsal-color) !important; border-color: var(--gsal-color) !important; box-shadow: 0 0 10px var(--gsal-color); }
 #gardien-room .gsal-name { padding: 7px 10px; font: inherit; color: var(--nz-text); background: var(--nz-field); border: 1px solid var(--nz-field-line); border-radius: 8px; }
 #gardien-room .gsal-name:focus { outline: none; border-color: var(--nz-lilac); }
@@ -926,7 +926,10 @@ body.gardien-reader #gardien-nodebar { visibility: hidden; }
 /* Minuteur et vote d'un salon (roomtools.js) : commandes de l'hôte dans le panneau, minuteur et barre de vote à droite
    sous le cube Hyperspace pour tous (le panneau du salon est à gauche), gommettes jaunes au coin haut gauche des nodes (règle d'attrape). */
 #gardien-room .gsal-tools { display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(184, 154, 242, 0.2); }
-#gardien-room .gsal-tools h4 { margin: 2px 0 0; font: 600 11px var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--nz-muted); }
+#gardien-room .gsal-tools h4 { margin: 2px 0 0; display: flex; align-items: center; gap: 6px; font: 600 11px var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--nz-muted); }
+#gardien-room :is(.gsal-tools h4, .gsal-copy) svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#gardien-room .gsal-tools h4 svg { color: var(--nz-lilac); }
+#gardien-room .gsal-copy { display: inline-flex; align-items: center; gap: 6px; }
 #gardien-room .gsal-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 #gardien-room .gsal-row button { padding: 5px 9px !important; }
 #gardien-room .gsal-row input[type=number] { width: 52px; padding: 5px 6px; font: inherit; color: var(--nz-text); background: #0b1220; border: 1px solid #1e293b; border-radius: 8px; }
