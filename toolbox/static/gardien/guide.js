@@ -83,6 +83,8 @@ const CARDS_FR = [
         + 'Le rangement est enregistré, chaque node compte pour sa vraie taille (image, document), un seul Ctrl+Z revient.'],
     ['Documents', 'Un node Fichier montre son PDF, Word, Excel ou PowerPoint dans le node, à la forme de sa page ; ‹ › de sa barre tournent '
         + 'les pages. Double-clic ou Agrandir : la vue en grand (Échap la ferme). La recherche ouvre la page qui contient le mot.'],
+    ['3D et Vidéo', 'Le menu Type propose 3D (fichier .stl) et Vidéo (mp4, webm, mov) : le node lit le fichier choisi. Lecture ou pause '
+        + 'par sa barre, plein écran par double-clic ou Agrandir.'],
     ['Liens', 'Une adresse web ou un chemin de ce poste (C:\\…, /home/…) écrit dans un node devient un lien ; le bouton Lien de la barre '
         + 'de texte en ajoute un. Un clic l\'ouvre (pendant la saisie : [Ctrl] + clic) : le web dans un onglet, un fichier ou un dossier '
         + 'avec son application quand Nodz tourne sur ce poste ; en ligne, le chemin est copié.'],
@@ -161,6 +163,8 @@ const CARDS_EN = [
         + 'The arrangement is saved, each node counts at its real size (image, document), a single Ctrl+Z goes back.'],
     ['Documents', 'A File node shows its PDF, Word, Excel or PowerPoint inside the node, shaped like its page; ‹ › in its toolbar turn '
         + 'the pages. Double-click or Enlarge: the large view (Esc closes it). Search opens the page that holds the word.'],
+    ['3D and Video', 'The Type menu offers 3D (.stl file) and Video (mp4, webm, mov): the node plays the chosen file. Play or pause '
+        + 'from its toolbar, full screen by double-click or Enlarge.'],
     ['Links', 'A web address or a path on this computer (C:\\…, /home/…) typed in a node becomes a link; the Link button of the text '
         + 'toolbar adds one. A click opens it (while typing: [Ctrl] + click): the web in a tab, a file or folder with its application '
         + 'when Nodz runs on this computer; online, the path is copied.'],

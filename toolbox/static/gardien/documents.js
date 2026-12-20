@@ -8,12 +8,14 @@
 //   impression ; pdf.js s'il n'y en a pas), sinon le même HTML en entier, avec les onglets des feuilles.
 // Le node prend la forme de sa page (attribut ratio, enregistré) ; ‹ › de sa barre tournent les pages.
 // Les bibliothèques (static/vendor) ne se chargent qu'au premier document de leur format.
+// - Vidéo : lue par le navigateur dans le node, sans contrôles (le clic reste au node) ; Lecture et plein écran par sa barre.
 
 import { t } from './i18n.js';
 
 const VENDOR = `${NODZ_BASE}/static/vendor`;
 const PDFJS = `${VENDOR}/pdfjs-4.10.38`;
-const KINDS = [['pdf', /\.pdf$/i], ['word', /\.docx$/i], ['sheet', /\.(xlsx|xlsm|xls|ods|csv)$/i], ['slides', /\.pptx$/i]];
+export const VIDEO = /\.(mp4|webm|mov|m4v|ogv)$/i;
+const KINDS = [['video', VIDEO], ['pdf', /\.pdf$/i], ['word', /\.docx$/i], ['sheet', /\.(xlsx|xlsm|xls|ods|csv)$/i], ['slides', /\.pptx$/i]];
 const SIDE = 280;          // côté d'un node à son premier document : à surface égale, la forme suit ensuite la page
 const SHEET_RATIO = 1.414; // un classeur : une feuille A4 couchée
 const SHEET_VIEW = 760;    // px de tableau montrés dans la largeur du node
@@ -410,6 +412,7 @@ async function show(node, blob, name) {
     docs.set(node, doc);
     card(box, name, kind === 'other' ? (/\.(doc|ppt)$/i.test(name) ? t('doc.legacy') : '') : t('doc.loading'));
     if (kind === 'other') return;
+    if (kind === 'video') return play(doc);
     try {
         if (kind === 'pdf') {
             doc.pdf = await openPdf(new Uint8Array(await blob.arrayBuffer()));
@@ -443,9 +446,32 @@ async function show(node, blob, name) {
     }
 }
 
+// La vidéo prend la forme de son image dès que le navigateur la connaît.
+function play(doc) {
+    const video = Object.assign(document.createElement('video'), { className: 'gd-video', playsInline: true, loop: true, preload: 'metadata' });
+    doc.url = URL.createObjectURL(doc.blob);
+    video.addEventListener('loadedmetadata', () => {
+        if (docs.get(doc.node) !== doc) return;
+        if (video.videoWidth) fit(doc.node, video.videoWidth / video.videoHeight);
+        doc.box.replaceChildren(video);
+        doc.video = video;
+    }, { once: true });
+    video.addEventListener('error', () => { if (docs.get(doc.node) === doc) card(doc.box, doc.name, t('doc.failed')); }, { once: true });
+    video.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) video.controls = false; });
+    video.src = doc.url;
+}
+
+// Plein écran avec les contrôles du navigateur ; ils repartent en sortant.
+function big(video) {
+    video.controls = true;
+    video.requestFullscreen().catch(() => { video.controls = false; });
+}
+
 function forget(node) {
     const doc = docs.get(node);
     if (!doc) return;
+    doc.video?.pause();
+    if (doc.url) URL.revokeObjectURL(doc.url);
     doc.task?.cancel();
     doc.resize?.disconnect();
     doc.pdf?.destroy();
@@ -507,7 +533,7 @@ async function mark(doc) {
 
 async function find(node, text) {
     const doc = docs.get(node);
-    if (!doc || doc.kind === 'other') return false;
+    if (!doc || doc.kind === 'other' || doc.kind === 'video') return false;
     doc.query = (text || '').trim().toLowerCase();
     if (!doc.query) return mark(doc), false;
     let page = -1;
@@ -644,6 +670,7 @@ function createViewer() {
 
 function open(node) {
     const doc = docs.get(node);
+    if (doc?.video) return big(doc.video), true;
     if (!doc || doc.kind === 'other' || !(doc.pdf || doc.view)) return false;
     viewer ??= createViewer();
     viewer.open(doc);
@@ -682,6 +709,8 @@ export const documents = {
     page: node => docs.get(node)?.page || 0,
     turn,
     open,
+    // La vidéo du node, ou rien : Lecture ou pause par la barre du node.
+    video: node => docs.get(node)?.video || null,
     find,
     forget,
     // Image de la page affichée d'un PDF (vue de côté), ou rien.

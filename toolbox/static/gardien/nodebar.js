@@ -15,7 +15,7 @@
 import { setStyle, show } from './frames.js';
 import { dragging as gesture } from './gesture.js';
 import { ICON_LAYOUT } from './disposition.js';
-import { documents } from './documents.js';
+import { documents, VIDEO } from './documents.js';
 import { t } from './i18n.js';
 
 const TYPE = 'type', TEXT = 'text', FILE = 'file', CANVAS = 'canvas';  // barres d'outils du node (node.tools, elementsCreation.js)
@@ -62,7 +62,15 @@ const TYPE_ICONS = {
     file: '<path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>',
     canvas: '<path d="M4 20l1-4L16 5l3 3L8 19l-4 1zM14 7l3 3"/>',
     code: '<path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/>',
+    model3d: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',
+    video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/>',
 };
+// 3D et Vidéo : des nodes fichier (type « file » de Nodz) que leur fichier distingue ; le menu les propose à part.
+const MEDIA = { model3d: /\.stl$/i, video: VIDEO };
+const ACCEPT = { file: '', model3d: '.stl', video: 'video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v,.ogv' };
+const shownType = (node, type) => (type === 'file' && Object.keys(MEDIA).find(media => MEDIA[media].test(node.getAttribute('filename') || ''))) || type;
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>';
 const typeIcon = type => `<svg viewBox="0 0 24 24" aria-hidden="true">${TYPE_ICONS[type] || TYPE_ICONS.text}</svg>`;
 const CHEVRON = '<svg class="gn-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>';
 const TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
@@ -139,7 +147,9 @@ const TOOLS = {
         { kind: 'do', icon: 'newimg', title: t('nb.changeImage'), run: pickImage },
         { kind: 'do', svg: TRASH, title: t('nb.removeImage'), run: removeImage },
     ],
-    file: [  // document : ses pages, sa vue en grand (documents.js), puis le fichier lui-même
+    file: [  // document : ses pages (ou sa lecture), sa vue en grand (documents.js), puis le fichier lui-même
+        { kind: 'do', svg: node => (documents.video(node)?.paused === false ? PAUSE : PLAY), title: t('nb.play'), when: node => documents.video(node),
+            run: node => { const video = documents.video(node); if (video.paused) video.play().catch(() => {}); else video.pause(); } },
         { kind: 'do', svg: PAGE_BACK, title: t('doc.prev'), when: node => documents.pages(node) > 1, run: node => documents.turn(node, -1) },
         { kind: 'do', svg: PAGE_NEXT, title: t('doc.next'), when: node => documents.pages(node) > 1, run: node => documents.turn(node, 1) },
         { kind: 'do', svg: ARROWS, title: t('doc.open'), when: node => documents.has(node), run: node => documents.open(node) },
@@ -370,7 +380,7 @@ export function createNodebar({ onBranch, onLayout }) {
     // Type du node : un bouton (icône, nom, chevron) et son menu, mêmes types que la liste de Nodz, qu'il pilote.
     function typeMenu(node, element, tool) {
         const wrap = Object.assign(document.createElement('span'), { className: 'gn-type' });
-        const current = element.value;
+        const current = shownType(node, element.value);
         const b = Object.assign(document.createElement('button'), { type: 'button', className: 'gn-type-btn', title: tool.title, disabled: element.disabled });
         b.innerHTML = `${typeIcon(current)}<span></span>${CHEVRON}`;
         b.querySelector('span').textContent = t(`type.${current}`);
@@ -378,17 +388,27 @@ export function createNodebar({ onBranch, onLayout }) {
         b.setAttribute('aria-expanded', 'false');
         const menu = Object.assign(document.createElement('div'), { className: 'gn-menu', hidden: true });
         menu.setAttribute('role', 'menu');
-        const items = [...element.options].map(option => {
+        const types = [...element.options].flatMap(option => (option.value === 'file' ? ['file', ...Object.keys(MEDIA)] : [option.value]));
+        const items = types.map(type => {
             const item = Object.assign(document.createElement('button'), { type: 'button', tabIndex: -1 });
-            item.innerHTML = `${typeIcon(option.value)}<span></span>`;
-            item.querySelector('span').textContent = t(`type.${option.value}`);  // Texte, Image, Document, Dessin, Code
+            item.innerHTML = `${typeIcon(type)}<span></span>`;
+            item.querySelector('span').textContent = t(`type.${type}`);  // Texte, Image, Document, 3D, Vidéo, Dessin, Code
             item.setAttribute('role', 'menuitemradio');
-            item.setAttribute('aria-checked', String(option.value === current));
+            item.setAttribute('aria-checked', String(type === current));
             item.addEventListener('click', () => {
                 close();
-                if (option.value === current) return;
-                element.value = option.value;
-                element.dispatchEvent(new Event('change'));
+                if (type === current) return;
+                const file = type in ACCEPT, value = file ? 'file' : type;
+                const switched = element.value !== value, empty = !node.getAttribute('filename');
+                // le choix de fichier filtré (.stl, vidéos) : le filtre ne vaut que pour ce choix
+                const input = node.tools[FILE].children[0].querySelector('input');
+                input.accept = ACCEPT[type] ?? '';
+                if (switched) {
+                    element.value = value;
+                    element.dispatchEvent(new Event('change'));  // Nodz ouvre lui-même le choix d'un node sans fichier
+                }
+                if (file && !(switched && empty) && (type !== 'file' || !switched)) input.click();
+                input.accept = '';
                 // Nodz vide la sélection en changeant de type : le node reste choisi, ses outils (IDE…) apparaissent
                 if (!selectedNodes.includes(node)) nodeSelection(node);
                 key = '';
@@ -432,7 +452,7 @@ export function createNodebar({ onBranch, onLayout }) {
         if (tool.kind === 'family') return family();
         if (tool.kind === 'do') {
             const b = Object.assign(document.createElement('button'), { type: 'button', title: tool.title });
-            if (tool.svg) b.innerHTML = tool.svg;
+            if (tool.svg) b.innerHTML = typeof tool.svg === 'function' ? tool.svg(node) : tool.svg;
             else b.style.backgroundImage = `url("${img(tool.icon)}")`;
             b.addEventListener('click', () => { tool.run(node); key = ''; });
             return b;
@@ -470,7 +490,7 @@ export function createNodebar({ onBranch, onLayout }) {
     }
 
     function render(node, modes) {
-        const next = `${node.id}|${modes}|${node.getAttribute('shape')}|${node.getAttribute('lock')}|${node.getAttribute('type')}|${node.getAttribute('links')}|${typeof dark !== 'undefined' && dark}|${selectedNodes.length > 1}|${documents.page(node)}/${documents.pages(node)}`;
+        const next = `${node.id}|${modes}|${node.getAttribute('shape')}|${node.getAttribute('lock')}|${node.getAttribute('type')}|${node.getAttribute('filename')}|${node.getAttribute('links')}|${typeof dark !== 'undefined' && dark}|${selectedNodes.length > 1}|${documents.page(node)}/${documents.pages(node)}|${documents.video(node)?.paused}`;
         if (next === key) return;
         key = next;
         bar.replaceChildren(...modes.flatMap((mode, i) => [

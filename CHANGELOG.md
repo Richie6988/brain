@@ -1,5 +1,12 @@
 # Changelog
 
+## Types 3D et Vidéo
+
+- Le menu Type propose 3D et Vidéo à côté de Document : le choix de fichier ne montre que les .stl ou les vidéos
+  (mp4, webm, mov), et la pastille du type suit le fichier du node.
+- Une vidéo se lit dans le node, à la forme de son image ; Lecture ou pause dans sa barre, plein écran avec les
+  contrôles du navigateur par double-clic ou Agrandir.
+
 ## Type du node : un vrai menu
 
 - La liste déroulante du navigateur (Texte, Image…) devient une pastille de la barre du node, avec l'icône et le nom
