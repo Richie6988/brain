@@ -1,5 +1,11 @@
 # Changelog
 
+## Liens coupés sous les nodes
+
+- La part d'un lien qui passe sous un autre node n'est plus dessinée ; les nodes gardent leur fond transparent. Le
+  tracé de chaque lien reçoit des pointillés calculés (linkmask.js), refaits quand un node bouge, grandit ou change de
+  forme ; aucun coût mesurable à 300 nodes et 300 liens (un masque SVG, essayé d'abord, coûtait une seconde par image).
+
 ## Dessin réparé
 
 - Survoler un dessin sans tracer remplaçait son contenu par « undefined » : au rechargement, la dimension entière ne se

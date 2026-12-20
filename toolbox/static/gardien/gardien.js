@@ -24,6 +24,7 @@ import { createDock } from './dock.js';
 import { createHistory } from './history.js';
 import { createLabels } from './labels.js';
 import { createLinkJump } from './linkjump.js';
+import { createLinkMask } from './linkmask.js';
 import { createLinkDrop } from './linkdrop.js';
 import { createLikes } from './likes.js';
 import { createCaptions } from './captions.js';
@@ -130,6 +131,7 @@ const sfx = part('sfx', () => createSfx());  // effets sonores des gestes : cré
 const guide = part('guide', () => createGuide());  // présentation et tous les contrôles : bouton « ? » du menu, touche « ? »
 part('linkdrop', () => createLinkDrop());  // un node tenu contre un autre une demi-seconde s'y relie au relâcher
 part('linkjump', () => createLinkJump());  // près d'un lien, une grosse flèche (style de la visite) y voyage d'un clic
+part('linkmask', () => createLinkMask());  // la part d'un lien qui passe sous un node est cachée, le node reste transparent
 part('admin', () => createAdmin({ say }));  // console du bouton administrateur Utilisateurs
 const bridge = part('bridge', () => createBridge());
 const reminders = part('reminders', () => createReminders({ bridge, say, sfx }));  // rappels : compte à rebours, notifications, panneau de la cloche
