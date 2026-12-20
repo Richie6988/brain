@@ -177,6 +177,19 @@ export function createBridge() {
         async focus({ ref, zoom }) {
             await focus(nodeOf(ref), zoom ?? Math.max(1.2, currentZoom), take);
         },
+        // Import d'un univers à plusieurs dimensions (dataset.js) : une dimension neuve, nommée, où la vue entre ; ou le
+        // nom de la dimension ouverte.
+        async dimension({ name }) {
+            layerCounter += 1;
+            layers.push({ id: layerCounter, name: String(name).slice(0, 60) });
+            await saveLayers();
+            load(layerCounter);
+            await waitLoaded();
+        },
+        async name_dimension({ name }) {
+            layers.find(l => l.id === layerNumber).name = String(name).slice(0, 60);
+            await saveLayers();
+        },
         // La caméra cadre ce qu'un import vient de poser.
         async frame({ refs: ids }) {
             await overview(take, (ids || []).map(nodeOf).filter(Boolean));
@@ -225,7 +238,7 @@ export function createBridge() {
         },
         cut,
         idOf: ref => refs.get(ref) || ref,  // identifiant Nodz (N-12) d'une référence d'un module
-        // Exécute une action (create, style, set_type, link, goto, focus, frame).
+        // Exécute une action (create, style, set_type, link, goto, focus, frame, dimension, name_dimension).
         async perform(action) {
             const tool = tools[action.op];
             if (!tool) return;

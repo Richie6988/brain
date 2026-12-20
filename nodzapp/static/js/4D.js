@@ -134,7 +134,7 @@ function saveLayers() {
       layer: layerNumber,
     });
     const csrfToken = getCookie('nodz_csrftoken');
-    fetch('/save-layers/', {
+    return fetch('/save-layers/', {  // attendu par un import qui ouvre des dimensions (gardien/bridge.js)
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',

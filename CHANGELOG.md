@@ -1,5 +1,14 @@
 # Changelog
 
+## Import : plusieurs dimensions et leurs portails
+
+- Un CSV ou un JSON au format de Nodz peut porter une colonne `dimension` :
+  - la première dimension se pose dans la dimension ouverte, qui en prend le nom si elle est vide ;
+  - chaque autre dimension est créée à son nom ;
+  - un lien entre deux nodes de dimensions différentes devient un portail.
+- Chaque dimension est enregistrée d'un bloc, après le chargement de ses images et l'envoi de ses documents. La vue
+  revient ensuite dans la dimension de départ, portails compris.
+
 ## Import : images, documents, dessins et code
 
 - Un CSV ou un JSON au format de l'export de Nodz redonne maintenant chaque type de node, pas seulement le texte :

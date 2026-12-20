@@ -154,6 +154,7 @@ export default {
     "ds.noRows": "{name} : aucune ligne lue.",
     "ds.placed": "{n} nodes posés (libellé : {label}{group}){left}.",
     "ds.restored": "{n} nodes restaurés avec leurs liens{max}.",
+    "ds.restoredDims": "{n} nodes restaurés dans {d} dimensions, avec leurs liens et {p} portails{max}.",
     "ds.tree": "{n} nodes posés, rangés en arbre{max}.",
     "ds.unread": "{n} contenus illisibles : leurs nodes restent en texte.",
     "empty.click": "Double-clic pour poser ta première idée",

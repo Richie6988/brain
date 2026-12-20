@@ -5,7 +5,7 @@
 // ligne devient un node (son libellé en gras, quelques autres colonnes dessous), rangé autour de son groupe, les
 // groupes autour d'un node racine au nom du fichier.
 
-import { endpoint } from './api.js';
+import { api, endpoint } from './api.js';
 import { arrange, layout } from './branches.js';
 import { bulk } from './bulk.js';
 import { attach } from './dropin.js';
@@ -208,18 +208,18 @@ async function fileOf(row) {
 }
 export const ownExport = rows => rows.length > 0 && OWN.every(c => c in rows[0]);
 
-export async function restore(rows, { bridge, center }) {
-    const taken = rows.slice(0, MAX_ROWS);
+// Les lignes d'une même dimension (colonne `dimension`), posées ensemble autour de `center`.
+async function place(rows, { bridge, center }, refs, start) {
     const mid = axis => {
-        const values = taken.map(r => Number(r[axis]) || 0);
+        const values = rows.map(r => Number(r[axis]) || 0);
         return (Math.min(...values) + Math.max(...values)) / 2;
     };
     const mx = mid('x'), my = mid('y');
-    const refs = new Map();
     let unread = 0;
-    for (const [i, row] of taken.entries()) {
-        const ref = `cv-${i}`;
-        refs.set(row.id || ref, ref);
+    const loading = [];  // images et documents encore en lecture ou en envoi
+    for (const [k, row] of rows.entries()) {
+        const ref = `cv-${start + k}`;
+        refs.set(row.id || ref, { ref, layer: layerNumber });
         await bridge.perform({ op: 'create', ref, x: Math.round(center.x + (Number(row.x) || 0) - mx), y: Math.round(center.y + (Number(row.y) || 0) - my),
             text: escape(row.texte || '').replace(/\r?\n/g, '<br>'), color: /^#[0-9a-f]{3,8}$/i.test(row.couleur) ? row.couleur : undefined,
             shape: ['circle', 'square'].includes(row.forme) ? row.forme : undefined });
@@ -230,6 +230,7 @@ export async function restore(rows, { bridge, center }) {
         } else if (['image', 'file'].includes(row.type) && SOURCE.test(row.contenu || '')) {
             try {
                 await attach(bridge, ref, await fileOf(row));
+                loading.push(node);
             } catch {
                 unread++;
             }
@@ -241,15 +242,57 @@ export async function restore(rows, { bridge, center }) {
         if (row.verrou === 'oui') await bridge.perform({ op: 'style', ref, lock: true });
     }
     const done = new Set();
-    for (const row of taken) {
-        for (const other of String(row.liens || '').split(/\s+/).filter(id => refs.has(id))) {
+    for (const row of rows) {
+        for (const other of String(row.liens || '').split(/\s+/).filter(id => refs.get(id)?.layer === layerNumber)) {
             const pair = [row.id, other].sort().join(' ');
             if (other === row.id || done.has(pair)) continue;
             done.add(pair);
-            await bridge.perform({ op: 'link', source: refs.get(row.id), target: refs.get(other) });
+            await bridge.perform({ op: 'link', source: refs.get(row.id).ref, target: refs.get(other).ref });
         }
     }
-    return { refs: [...refs.values()], total: rows.length, placed: taken.length, unread };
+    // Avant de quitter la dimension : chaque image lue, chaque document envoyé (au plus une minute).
+    await new Promise(resolve => setTimeout(resolve, 50));
+    const ready = node => (node.getAttribute('type') === 'image' ? (node.getAttribute('imagecontent') || '').startsWith('data:')
+        : node.querySelector('.waitingspinner')?.style.display !== 'block');
+    for (const end = Date.now() + 60_000; loading.some(n => !ready(n)) && Date.now() < end;) await new Promise(resolve => setTimeout(resolve, 100));
+    return unread;
+}
+
+// Plusieurs dimensions (colonne `dimension`) : la première se pose dans la dimension ouverte (qui en prend le nom si
+// elle est vide), chacune des autres dans une dimension neuve à son nom ; un lien entre deux dimensions devient un
+// portail. La vue revient ensuite dans la dimension de départ.
+export async function restore(rows, { bridge, center }) {
+    const taken = rows.slice(0, MAX_ROWS);
+    const groups = new Map();
+    taken.forEach(row => {
+        const key = String(row.dimension ?? '').trim();
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(row);
+    });
+    const home = layerNumber, empty = !document.querySelector('.node-group');
+    const refs = new Map();  // id d'une ligne → { ref, layer }
+    let unread = 0, start = 0, moved = false;
+    for (const [g, [name, list]] of [...groups].entries()) {
+        if (g) await bridge.perform({ op: 'dimension', name });
+        else if (name && empty) await bridge.perform({ op: 'name_dimension', name });
+        moved ||= g > 0 || Boolean(name && empty);
+        unread += await bulk(() => place(list, { bridge, center: g ? bridge.center() : center }, refs, start));
+        start += list.length;
+    }
+    const portals = new Set();
+    for (const row of taken.filter(r => refs.has(r.id))) {
+        for (const other of String(row.liens || '').split(/\s+/).filter(id => refs.has(id) && refs.get(id).layer !== refs.get(row.id).layer)) {
+            const pair = [row.id, other].sort().join(' ');
+            if (portals.has(pair)) continue;
+            portals.add(pair);
+            await api.request('POST', 'toolbox/portal', { a: bridge.idOf(refs.get(row.id).ref), b: bridge.idOf(refs.get(other).ref) }).catch(() => unread++);
+        }
+    }
+    if (moved || portals.size) {  // la dimension de départ relue : son nom, ses portails
+        await (layerNumber === home ? bridge.reload() : bridge.enter(home));
+    }
+    return { refs: [...refs.values()].filter(r => r.layer === home).map(r => r.ref), total: rows.length, placed: taken.length, unread,
+        dimensions: groups.size, portals: portals.size };
 }
 
 // --- cartes (arbres)
@@ -372,8 +415,9 @@ export function createDataset({ bridge, say, onDone = () => {} }) {
             if (!rows.length) return say(t('ds.noRows', { name: file.name }), 'error');
             say(t('ds.importing', { name: file.name, n: Math.min(rows.length, MAX_ROWS) }));
             if (ownExport(rows)) {  // un export de Nodz : les nodes tels qu'ils étaient
-                const back = await bulk(() => restore(rows, { bridge, center }));
-                say(t('ds.restored', { n: back.placed, max: back.total > back.placed ? ` (${t('ds.atMost', { n: MAX_ROWS })})` : '' }));
+                const back = await restore(rows, { bridge, center });  // enregistrés groupés, dimension par dimension
+                const max = back.total > back.placed ? ` (${t('ds.atMost', { n: MAX_ROWS })})` : '';
+                say(back.dimensions > 1 ? t('ds.restoredDims', { n: back.placed, d: back.dimensions, p: back.portals, max }) : t('ds.restored', { n: back.placed, max }));
                 if (back.unread) say(t('ds.unread', { n: back.unread }), 'error');
                 return onDone(back.refs);
             }

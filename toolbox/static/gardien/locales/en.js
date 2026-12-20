@@ -151,6 +151,7 @@ export default {
     "ds.noRows": "{name}: no rows read.",
     "ds.placed": "{n} nodes placed (label: {label}{group}){left}.",
     "ds.restored": "{n} nodes restored with their links{max}.",
+    "ds.restoredDims": "{n} nodes restored in {d} dimensions, with their links and {p} portals{max}.",
     "ds.tree": "{n} nodes placed, laid out as a tree{max}.",
     "ds.unread": "{n} unreadable contents: their nodes stay as text.",
     "empty.click": "Double-click to place your first idea",
