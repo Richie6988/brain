@@ -137,7 +137,7 @@ body.nz-light #dropdown-content .dropdown-item.new { color: #6848A6; }
 
 /* Messages courts de l'interface : une carte de verre, liseré dégradé (couleur du message → violet → bleu). */
 #gardien-toast {
-    position: fixed; left: 50%; top: 24px; transform: translateX(-50%); z-index: 30; pointer-events: none;  /* en haut : le dock et les nodes restent dégagés */
+    position: fixed; left: 50%; top: calc(24px + var(--gardien-claim, 0px)); transform: translateX(-50%); z-index: 30; pointer-events: none;  /* en haut : le dock et les nodes restent dégagés */
     display: flex; flex-direction: column; align-items: center; gap: 8px; width: max-content; max-width: min(560px, calc(100vw - 32px));
     font: 13px/1.5 'Cascadia Code', monospace;
 }

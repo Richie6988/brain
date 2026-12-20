@@ -36,6 +36,8 @@ export function createGuestBanner({ say }) {
     banner.setAttribute('aria-label', t('claim.open'));
     banner.addEventListener('keydown', event => event.stopPropagation());  // pas de raccourci de Nodz en tapant
     document.body.append(banner);
+    // Les messages du haut (#gardien-toast) passent sous le bandeau au lieu d'être cachés par lui.
+    new ResizeObserver(() => document.body.style.setProperty('--gardien-claim', `${banner.hidden ? 0 : banner.offsetHeight + 12}px`)).observe(banner);
 
     const close = () => {
         banner.remove();
