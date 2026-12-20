@@ -54,7 +54,7 @@ const SHORTCUTS_FR = [
         ['[Ctrl]+[F]', 'Recherche dans toutes les dimensions'],
     ]],
     ['Sélectionner et éditer', [
-        ['Clic sur un node', 'Le sélectionner ; un second clic pour écrire dedans'],
+        ['Clic sur un node', 'Le sélectionner (n\'importe où dessus) ; un second clic ou [F2] pour écrire dedans'],
         ['Glisser un node', 'Le déplacer, avec toute la sélection'],
         ['[Ctrl] + glisser le vide', 'Sélection rectangle'],
         ['[Ctrl]+[A]', 'Tout sélectionner'],
@@ -62,7 +62,7 @@ const SHORTCUTS_FR = [
         ['[X] + glisser', 'Couper les liens que le trait traverse (ou Ciseaux) ; un seul Ctrl+Z recoud le geste'],
         ['[Suppr]', 'Supprimer la sélection'],
         ['[Ctrl]+[Z] [Ctrl]+[Y]', 'Annuler, rétablir (tout geste, même un envoi dans une autre dimension)'],
-        ['[Échap]', 'Fermer un panneau ; rafraîchir l\'affichage'],
+        ['[Échap]', 'Rendre le texte : le node reste sélectionné ; fermer un panneau'],
         ['[?]', 'Ce guide'],
     ]],
     ['Visite', [
@@ -127,7 +127,7 @@ const SHORTCUTS_EN = [
         ['[Ctrl]+[F]', 'Search all dimensions'],
     ]],
     ['Select and edit', [
-        ['Click a node', 'Select it; a second click to write in it'],
+        ['Click a node', 'Select it (anywhere on it); a second click or [F2] to write in it'],
         ['Drag a node', 'Move it, with the whole selection'],
         ['[Ctrl] + drag empty space', 'Rectangle selection'],
         ['[Ctrl]+[A]', 'Select all'],
@@ -135,7 +135,7 @@ const SHORTCUTS_EN = [
         ['[X] + drag', 'Cut the links the stroke crosses (or Scissors); a single Ctrl+Z stitches the gesture back'],
         ['[Delete]', 'Delete the selection'],
         ['[Ctrl]+[Z] [Ctrl]+[Y]', 'Undo, redo (any gesture, even sending nodes to another dimension)'],
-        ['[Esc]', 'Close a panel; refresh the display'],
+        ['[Esc]', 'Leave the text: the node stays selected; close a panel'],
         ['[?]', 'This guide'],
     ]],
     ['Tour', [

@@ -3,7 +3,10 @@
 // dedans, un peu dehors ; carré ou rectangle : le rectangle élargi de 10, moins le disque du centre (la moitié de sa
 // demi-diagonale + 10) rogné au rectangle intérieur (une bande le long du bord reste saisissable). La forme dessinée est
 // exactement cette zone, à l'échelle du zoom (un masque : le contour extérieur moins le trou) ; le texte du node, au
-// centre, reste à l'écriture.
+// centre, reste à l'écriture. Un node de texte ni sélectionné ni en écriture se prend en entier (writemode.js) : la
+// zone est alors tout le node.
+
+import { grabsWhole } from './writemode.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const OUTSIDE = 10;  // le « + 10 » de selectionArea en mode 'up'
@@ -45,12 +48,13 @@ export function createGrab() {
     function update() {
         pending = 0;
         const node = typeof currentNode !== 'undefined' && currentNode?.isConnected ? currentNode : null;
+        const whole = !!node && grabsWhole(node) && last?.target?.closest?.('.node-group') === node;
         const on = !!(last && node && !isSizing && !document.body.matches('.gardien-side-on, .gardien-cutting')
-            && selectionArea(last, node, 'up'));
+            && (whole || selectionArea(last, node, 'up')));
         if (on) {
             const [shape, center, inner] = zone(node);
             [band, outer].forEach(el => el.setAttribute('d', shape));
-            hole.setAttribute('d', center);
+            hole.setAttribute('d', whole ? '' : center);
             clip.setAttribute('d', inner);
         }
         layer.classList.toggle('on', on);

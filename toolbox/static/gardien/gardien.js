@@ -34,6 +34,7 @@ import { createSide } from './side.js';
 import { createTextFit } from './textfit.js';
 import { createTheme } from './theme.js';
 import { createTour } from './tour.js';
+import { createWriteMode } from './writemode.js';
 import { langSwitch, syncAccount, t, translateDom } from './i18n.js';
 
 const toast = document.getElementById('gardien-toast');
@@ -106,6 +107,7 @@ const branches = part('branches', () => createBranches({ say }));  // replier, r
 const filters = part('filters', () => createFilters());  // filtres de toutes les dimensions, au-dessus du dock
 const dimensions = part('dimensions', () => createDimensions());  // recherche, épinglées et nombre de nodes dans la liste des dimensions
 part('nodebar', () => createNodebar({ onBranch: (node, anchor) => branches?.open(node, anchor), onLayout: anchor => disposition?.open(anchor) }));  // barre d'outils du node, à la place des barres SVG de Nodz
+part('writemode', () => createWriteMode());  // premier clic : sélectionner ; second clic ou F2 : écrire
 part('grab', () => createGrab());  // zone de saisie du node allumée au survol
 part('textfit', () => createTextFit());  // le texte d'un node n'est jamais rogné : le node grandit juste assez
 part('corners', () => createCorners());  // le nombre des indicateurs de coin sursaute quand il change

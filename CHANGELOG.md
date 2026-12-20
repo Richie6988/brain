@@ -1,5 +1,19 @@
 # Changelog
 
+## Un seul modèle : sélectionner, puis écrire
+
+- **Premier clic**, n'importe où sur un node de texte (centre compris) : il est sélectionné, sa barre s'ouvre, et
+  on le glisse depuis le centre. Avant, le centre passait tout de suite à l'écriture et seul l'anneau sélectionnait.
+- **Second clic** ou **F2** : écrire, le curseur là où l'on a cliqué (F2 : à la fin du texte). **Échap** rend le
+  texte, le node reste sélectionné.
+- La zone de saisie allumée au survol couvre tout le node tant qu'il n'est ni sélectionné ni en écriture ; le
+  curseur est la main.
+- **Survol fiable** : le node sous le pointeur est reconnu au déplacement, plus seulement au passage du contour.
+- Inchangés : un lien du texte s'ouvre au clic, l'anneau du portail voyage, les nodes image, document, dessin et code
+  gardent leur clic. Guide et univers « Découvrir » disent la même chose.
+
+Technique : writemode.js répond « anneau » à `selectionArea` de Nodz pour le seul clic qui doit sélectionner.
+
 ## Écriture : Échap rend le texte, Espace pose l'enfant à côté
 
 - **Échap** pendant l'écriture d'un node rend le texte et garde le node sélectionné (sa barre avec) : Espace crée
