@@ -1,5 +1,12 @@
 # Changelog
 
+## Titre des documents toujours lisible
+
+- Le nom du fichier reste sous le node document vu de loin (en petit) ; il ne se cache plus que pour un node réduit à
+  un point. Un résultat de recherche dit ainsi d'où il vient.
+- La liste des résultats de recherche donne le nom du fichier à côté de la dimension ; pour un document sans texte,
+  l'extrait est le passage qui contient le mot cherché, plus le nom du fichier seul.
+
 ## Liens coupés sous les nodes
 
 - La part d'un lien qui passe sous un autre node n'est plus dessinée ; les nodes gardent leur fond transparent. Le

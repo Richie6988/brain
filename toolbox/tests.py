@@ -239,6 +239,19 @@ class SearchTests(TestCase):
         self.assertIn('Voyage au Japon', [r['text'] for r in results])
         self.assertEqual(self.client.get('/api/v1/toolbox/search?q=').json()['results'], [])
 
+    def test_document_hit_names_its_file(self):
+        from nodzapp.models import Layer, Node
+
+        user = NodzUser.objects.create_user(email='d@nodz.local', password='pw-123456')
+        home = Layer.objects.create(user=user, layer_name='Home')
+        Node.objects.create(user=user, layer=home, node_id=1, type='file', file_name='rapport.pdf',
+                            file_text_content='Introduction. ' * 20 + 'Le budget du voyage est fixé. ' + 'Suite. ' * 20)
+        self.client.force_login(user)
+        hit, = self.client.get('/api/v1/toolbox/search?q=voyage').json()['results']
+        self.assertEqual(hit['file'], 'rapport.pdf')
+        self.assertIn('budget du voyage', hit['text'])
+        self.assertTrue(hit['text'].startswith('…') and hit['text'].endswith('…'))
+
 class NodeMetaTests(TestCase):
     def test_created_modified_and_author(self):
         from nodzapp.models import Layer, Node

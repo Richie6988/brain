@@ -43,9 +43,25 @@ def search(request, body):
         'node_id', 'layer__layer_id', 'text_content', 'image_content', 'file_name', 'file_text_content', 'created_at', 'modified_at')
     scored = [(calculate_matching_score(n, query), n) for n in nodes]
     results = [{'id': f"N-{n['node_id']}", 'layer': n['layer__layer_id'], 'dimension': names.get(n['layer__layer_id'], ''),
-                'text': ' '.join(re.sub(r'<[^>]+>', ' ', html.unescape(n['text_content'] or n['file_name'] or '')).split())[:80], 'score': score}
+                'file': n['file_name'] or '', 'text': excerpt(n, query), 'score': score}
                for score, n in sorted(scored, key=lambda item: -item[0]) if score > 0][:200]
     return JsonResponse({'results': results})
+
+
+EXCERPT = 80  # caractères d'un extrait de résultat
+
+
+def excerpt(node, query):
+    """Le texte du node ; pour un document sans texte, le passage qui contient le mot cherché (son nom à défaut)."""
+    text = ' '.join(re.sub(r'<[^>]+>', ' ', html.unescape(node['text_content'] or '')).split())
+    if text:
+        return text[:EXCERPT]
+    body = ' '.join((node['file_text_content'] or '').split())
+    at = max((body.lower().find(word) for word in query.lower().split()), default=-1)
+    if at < 0:
+        return node['file_name'] or ''
+    start = max(0, at - EXCERPT // 3)
+    return ('…' if start else '') + body[start:start + EXCERPT].strip() + ('…' if start + EXCERPT < len(body) else '')
 
 
 TRACE_LAG = timedelta(seconds=10)  # l'hôte enregistre le geste d'un invité juste après sa trace

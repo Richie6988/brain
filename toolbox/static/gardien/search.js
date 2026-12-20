@@ -85,7 +85,7 @@ export function createSearch({ bridge, say }) {
         const rows = results.slice(0, LIST).map((hit, i) => {
             const row = Object.assign(document.createElement('button'), { type: 'button', className: i === index ? 'on' : '' });
             row.append(Object.assign(document.createElement('span'), { textContent: hit.text || t('tour.emptyNode') }),
-                Object.assign(document.createElement('small'), { textContent: hit.dimension || '' }));
+                Object.assign(document.createElement('small'), { textContent: [hit.file !== hit.text && hit.file, hit.dimension].filter(Boolean).join(' · ') }));  // d'où vient l'extrait
             row.addEventListener('click', () => { index = i; show(); });
             return row;
         });
@@ -100,7 +100,7 @@ export function createSearch({ bridge, say }) {
     function tell(hit) {
         const away = Number(hit.layer) !== Number(layerNumber);
         count.textContent = `${index + 1}/${results.length}`;
-        count.dataset.label = away && hit.dimension ? `${hit.text} · ${hit.dimension}` : hit.text;
+        count.dataset.label = [hit.text, hit.file !== hit.text && hit.file, away && hit.dimension].filter(Boolean).join(' · ');
         list.querySelectorAll(':scope > button').forEach((row, i) => row.classList.toggle('on', i === index));
     }
 
