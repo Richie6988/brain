@@ -16,6 +16,7 @@ from django.urls import reverse
 from nodzapp.models import Layer, Param
 
 from .models import Room, Visitor
+from .names import english_request, friendly
 
 READ = {'GET', 'HEAD', 'OPTIONS'}
 READ_POST = {'/loading/', '/logout/'}  # lectures de Nodz faites en POST (sa propre dimension vide), et la sortie
@@ -36,12 +37,11 @@ def door(request, token):
         return redirect(target)
     if request.method != 'POST':
         from .rooms import display_name
-        english = not request.headers.get('Accept-Language', 'fr').lower().startswith('fr')
-        return render(request, 'toolbox/door.html', {'room': room, 'host': display_name(room.host), 'english': english, 'reader': reader})
+        return render(request, 'toolbox/door.html', {'room': room, 'host': display_name(room.host), 'english': english_request(request), 'reader': reader})
     if visitor:
         logout(request)
     user = get_user_model().objects.create_user(email=f'visiteur-{secrets.token_hex(8)}@visiteur.nodz',
-                                                username=f'Visiteur {100 + secrets.randbelow(900)}')
+                                                username=friendly('visitor', english_request(request)))
     Param.objects.create(user=user)
     Layer.objects.create(user=user, layer_id=1, layer_name='Home')
     Visitor.objects.create(user=user, room=room)

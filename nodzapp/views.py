@@ -79,7 +79,8 @@ def guest(request):
              # Set the guest username and email
             last_user = NodzUser.objects.latest('id') if NodzUser.objects.exists() else None
             guest_id = last_user.id + 1 if last_user else 1
-            username = f'Guest{guest_id}'
+            from toolbox.names import english_request, friendly
+            username = friendly('guest', english_request(request))  # « Invité Renard », pas « Guest271 »
             email = f'guest{guest_id}@nodz.com'
             
             # Create a new instance of NodzUser with a random username and email

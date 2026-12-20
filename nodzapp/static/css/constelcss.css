@@ -91,7 +91,7 @@ body, html {
 }
 
 .node-text-input[contenteditable]:empty:focus::before {
-    content: 'Start typing';
+    content: var(--nz-typing, 'Start typing');  /* traduit par i18n.js */
     color: #379be7;
     line-height: auto;
 }

@@ -34,12 +34,20 @@ plusIcon.style.fontSize = '20px';
 createLayerButton.appendChild(plusIcon);
 const dropdownButton = document.querySelector('.dropdown-button');
 
+// Nom d'une nouvelle dimension : le texte du node qui y part (portail par Entrée, Changer de dimension), sinon
+// « Dimension N ». La ligne s'ouvre ensuite en champ pour le changer (dimensions.js).
+function newLayerName(id) {
+    const node = quantum ? cancelList[cancelList.length - 1]?.[1]?.[0] : selectedNodes[selectedNodes.length - 1];
+    const text = (node?.querySelector?.('.node-text-input')?.textContent || '').replace(/\s+/g, ' ').trim();
+    return text ? text.slice(0, 40) : nodzT('dim.default', { n: id });
+}
+
 // Create a new layer
 function createNewLayer() {
     rebootUniverse();
     currentNode = null;  // comme load() : le node de l'ancienne dimension ne doit plus être redimensionné au zoom (la sélection reste : le portail la colle)
     layerCounter += 1;
-    const newLayer = {id: layerCounter, name: `Dim-${layerCounter}`};
+    const newLayer = {id: layerCounter, name: newLayerName(layerCounter)};
     layers.push(newLayer);
     selectedLayer = newLayer;
     dropdownContent.style.display = 'none'; 

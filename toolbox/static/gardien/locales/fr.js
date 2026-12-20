@@ -1,4 +1,7 @@
 // Textes de l'interface en français (i18n.js). Généré : les clés sont triées ; un texte se change ici et dans en.js.
+// Lexique (six mots, toujours les mêmes) : node (une idée posée), lien (deux nodes reliés), dimension (un univers à
+// part, avec ses nodes), portail (le passage d'un node vers une dimension), Hyperspace (toutes les dimensions vues
+// ensemble, le cube), salon (une carte ouverte à d'autres en direct). Pas de « couche », « calque » ni « vue de côté ».
 export default {
     "a11y.none": "Aucun node relié dans cette direction",
     "adm.account": "Compte",
@@ -44,6 +47,7 @@ export default {
     "dim.cancel": "Annuler",
     "dim.confirm": "Supprimer « {name} » et ses {n} nodes ? C'est définitif.",
     "dim.current": "Vous êtes ici",
+    "dim.default": "Dimension {n}",
     "dim.delete": "Supprimer",
     "dim.new": "Nouvelle dimension",
     "dim.nodes": "{n} nodes",
@@ -217,6 +221,7 @@ export default {
     "nb.undo": "Annuler le trait",
     "nb.upload": "Importer ou changer le fichier",
     "nb.weblink": "Ajouter un lien (web ou fichier du poste)",
+    "node.typing": "Écris ici",
     "pf.account": "Compte",
     "pf.activity": "Activité",
     "pf.badEmail": "Adresse e-mail invalide",
@@ -227,6 +232,7 @@ export default {
     "pf.delete": "Supprimer le compte",
     "pf.deleteAsk": "Supprimer ton compte ? C'est définitif : tes nodes et tes dimensions seront effacés.",
     "pf.deleteGo": "Supprimer définitivement",
+    "pf.edit": "Modifier",
     "pf.emailUsed": "Cette adresse est déjà utilisée",
     "pf.enterCode": "Saisis le code de validation.",
     "pf.feedback": "Ton avis",
@@ -371,7 +377,7 @@ export default {
     "search.results": "Résultats de la recherche",
     "sfx.off": "Effets coupés",
     "sfx.on": "Effets sonores",
-    "side.error": "Vue de côté : {error}",
+    "side.error": "Hyperspace : {error}",
     "side.moveError": "Changement de dimension : {error}",
     "side.moved": "Node déplacé dans {name}.",
     "side.movedPortals": "Node déplacé dans {name} ; ses liens sont devenus des portails ({n}).",
@@ -398,6 +404,11 @@ export default {
     "tour.quit": "Quitter la visite (Échap)",
     "tour.seen": "Déjà vu",
     "tour.trail": "Chemin parcouru",
+    "type.canvas": "Dessin",
+    "type.code": "Code",
+    "type.file": "Document",
+    "type.image": "Image",
+    "type.text": "Texte",
     "xx.csvTitle": "Tableau : texte, type, couleur, position, rappel, liens",
     "xx.dimension": "Dimension",
     "xx.export": "Exporter",

@@ -29,6 +29,7 @@ export function t(key, vars = {}) {
     return text.replace(/\{(\w+)\}/g, (all, name) => (name in vars ? vars[name] : all));
 }
 window.nodzT = t;  // pour les scripts de Nodz hors modules (interface.js)
+document.documentElement.style.setProperty('--nz-typing', JSON.stringify(t('node.typing')));  // texte d'attente d'un node vide (constelcss.css)
 
 // Recharge pour une nouvelle langue : un témoin d'onglet demande à la page de reprendre la session ouverte, sans le
 // panneau CONNEXION / INVITÉ (un rechargement fait par l'utilisateur, lui, le montre).
@@ -76,6 +77,7 @@ export function translateDom(root = document) {
     root.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
     root.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
     root.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+    root.querySelectorAll('[data-i18n-label]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nLabel)); });
 }
 
 // Bascule FR | EN (guide, profil) : deux boutons, l'actif en surbrillance.

@@ -37,6 +37,14 @@ export function createA11y({ bridge }) {
     voice.setAttribute('aria-live', 'polite');
     document.body.append(voice);
 
+    // Un élément « role=button » qui n'est pas un bouton (crayons du profil…) s'active aussi au clavier.
+    document.addEventListener('keydown', event => {
+        const fake = event.target.closest?.('[role=button]:not(button)');
+        if (!fake || (event.key !== 'Enter' && event.key !== ' ')) return;
+        event.preventDefault();
+        fake.click();
+    });
+
     document.addEventListener('keydown', event => {
         if (!event.altKey || !(event.key in DIRECTIONS) || isTyping || selectedNodes.length !== 1) return;
         const from = selectedNodes[0];

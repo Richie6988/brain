@@ -1,5 +1,17 @@
 # Changelog
 
+## Vocabulaire : des noms qui parlent
+
+- **Nouvelle dimension** nommée d'après le node qui y part (portail par Entrée, Changer de dimension), sinon
+  « Dimension N » ; plus de « Dim-2 ». Le nom s'ouvre en champ dans la liste, Entrée le garde.
+- **Types du node** en français dans la barre : Texte, Image, Document, Dessin, Code. Le texte d'attente d'un node
+  vide est traduit (« Écris ici »).
+- **Pseudos lisibles** : « Invité Panda », « Visiteur Loutre » (« Guest Fox » en anglais) au lieu de « Guest271 »
+  et « Visiteur 412 » (toolbox/names.py, langue du navigateur).
+- **Lexique** de six mots tenu en tête de locales/fr.js (node, lien, dimension, portail, Hyperspace, salon) ; « vue de
+  côté » devient Hyperspace dans le guide et les messages.
+- Profil : les crayons sont des boutons accessibles (nom « Modifier », activables au clavier), sans glyphe ✎.
+
 ## Retours : suppression, recherche, export
 
 - **Suppression** (Suppr, menu) : « 1 node supprimé · Ctrl+Z pour le rendre » (ou « N nodes… »). Pas pour un envoi

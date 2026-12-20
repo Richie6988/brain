@@ -370,6 +370,7 @@ export function createNodebar({ onBranch, onLayout }) {
         if (tool.kind === 'type') {
             const select = element.cloneNode(true);  // mêmes types que la liste de Nodz
             select.removeAttribute('id');
+            select.querySelectorAll('option').forEach(option => { option.textContent = t(`type.${option.value}`); });  // Texte, Image, Document, Dessin, Code
             select.value = element.value;
             select.disabled = element.disabled;
             select.title = tool.title;

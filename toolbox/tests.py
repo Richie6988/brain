@@ -529,6 +529,19 @@ class VisitorTests(TransactionTestCase):
         self.assertEqual(self.client.get('/universe').context['visitor'], True)
         self.assertEqual(self.client.get('/r/inconnu').status_code, 404)
 
+    def test_visitors_and_guests_get_readable_names(self):
+        from .names import ANIMALS
+
+        self.client.post(f'/r/{self.room.token}', HTTP_ACCEPT_LANGUAGE='fr-FR')
+        word, animal = NodzUser.objects.get(visitor__room=self.room).username.split(' ', 1)
+        self.assertEqual(word, 'Visiteur')
+        self.assertIn(animal, [fr for fr, en in ANIMALS])
+        self.client.logout()
+        user_id = self.client.get('/guest/', HTTP_ACCEPT_LANGUAGE='en-GB').json()['userID']
+        word, animal = NodzUser.objects.get(pk=user_id).username.split(' ', 1)  # plus de « Guest271 »
+        self.assertEqual(word, 'Guest')
+        self.assertIn(animal, [en for fr, en in ANIMALS])
+
     def test_the_read_link_enters_too(self):
         page = self.client.get(f'/r/{self.room.view_token}')
         self.assertContains(page, 'lecture seule')
