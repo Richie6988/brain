@@ -113,7 +113,7 @@ const branches = part('branches', () => createBranches({ say }));  // replier, r
 const filters = part('filters', () => createFilters());  // filtres de toutes les dimensions, au-dessus du dock
 const dimensions = part('dimensions', () => createDimensions());  // recherche, épinglées et nombre de nodes dans la liste des dimensions
 part('nodebar', () => createNodebar({ onBranch: (node, anchor) => branches?.open(node, anchor), onLayout: anchor => disposition?.open(anchor) }));  // barre d'outils du node, à la place des barres SVG de Nodz
-part('writemode', () => createWriteMode());  // premier clic : sélectionner ; second clic ou F2 : écrire
+part('writemode', () => createWriteMode());  // un clic : écrire ; glisser : déplacer ; Échap : sélectionné
 part('grab', () => createGrab());  // zone de saisie du node allumée au survol
 part('textfit', () => createTextFit());  // le texte d'un node n'est jamais rogné : le node grandit juste assez
 part('corners', () => createCorners());  // le nombre des indicateurs de coin sursaute quand il change

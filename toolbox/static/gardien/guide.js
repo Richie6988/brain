@@ -55,7 +55,7 @@ const SHORTCUTS_FR = [
         ['[Ctrl]+[F]', 'Recherche dans toutes les dimensions'],
     ]],
     ['Sélectionner et éditer', [
-        ['Clic sur un node', 'Le sélectionner (n\'importe où dessus) ; un second clic ou [F2] pour écrire dedans'],
+        ['Clic sur un node', 'Écrire dedans, le curseur là où l\'on clique ; glisser le déplace ; [Échap] le laisse sélectionné'],
         ['Glisser un node', 'Le déplacer, avec toute la sélection'],
         ['[Ctrl] + glisser le vide', 'Sélection rectangle'],
         ['[Ctrl]+[A]', 'Tout sélectionner'],
@@ -130,7 +130,7 @@ const SHORTCUTS_EN = [
         ['[Ctrl]+[F]', 'Search all dimensions'],
     ]],
     ['Select and edit', [
-        ['Click a node', 'Select it (anywhere on it); a second click or [F2] to write in it'],
+        ['Click a node', 'Write in it, the cursor where you click; drag to move it; [Esc] leaves it selected'],
         ['Drag a node', 'Move it, with the whole selection'],
         ['[Ctrl] + drag empty space', 'Rectangle selection'],
         ['[Ctrl]+[A]', 'Select all'],

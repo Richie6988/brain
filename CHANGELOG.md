@@ -1,5 +1,12 @@
 # Changelog
 
+## Un clic pour écrire
+
+- **Un seul clic sur un node de texte y écrit**, le curseur là où l'on a cliqué (avant : un clic pour sélectionner,
+  un second pour écrire). Appuyer puis glisser déplace toujours le node sans écrire ; Échap rend le texte et laisse le
+  node sélectionné avec sa barre ; Ctrl, Maj ou Cmd + clic sélectionnent en plus, sans écrire ; F2 écrit dans le
+  node sélectionné. Guide et démo Découvrir disent la nouvelle règle.
+
 ## Mouvement sobre, barre du node, icônes
 
 - **Survol du dock et de la barre du node** : la tuile monte d'un pixel et s'allume, sans pivoter en perspective ;
