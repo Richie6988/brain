@@ -1,5 +1,20 @@
 # Changelog
 
+## Dessin réparé
+
+- Survoler un dessin sans tracer remplaçait son contenu par « undefined » : au rechargement, la dimension entière ne se
+  chargeait plus. Un contenu illisible donne désormais un dessin vide, la dimension se charge.
+- Moteur refait (canvas.js), même format de données : un état par node (outil, couleur, épaisseur, historique) au lieu
+  de variables partagées entre tous les dessins ; écouteurs posés une fois au lieu d'à chaque passage en Dessin (les
+  traits se doublaient).
+- Annuler, gommer et tout effacer retirent vraiment les traits : ils ne reviennent plus au rechargement. Tout effacer
+  s'annule. Ctrl+Z redessine le canevas.
+- Au centre d'un node Dessin, on dessine même quand il est sélectionné ; la couronne le sélectionne et le déplace.
+- Ligne et cercle : appuyer, tirer, relâcher, avec l'aperçu en direct. Trait, Cercle et Gomme restent actifs et
+  apparaissent appuyés dans la barre du node. La gomme suit le trait (plus le disque plein d'un cercle).
+- Curseurs crayon et gomme de 24 px, visibles sur les deux thèmes (les SVG de 800 px étaient refusés par le
+  navigateur) ; le passage en Dessin est enregistré même sans trait.
+
 ## Types 3D et Vidéo
 
 - Le menu Type propose 3D et Vidéo à côté de Document : le choix de fichier ne montre que les .stl ou les vidéos

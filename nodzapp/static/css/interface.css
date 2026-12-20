@@ -826,20 +826,6 @@
   }
 }
 
-#customCursor {
-  position: absolute;
-  /* top: -10px; /* Adjust as needed */
-  /* left: -10px; Adjust as needed */
-  width: 20px;
-  height: 20px;
-  background-image: url('../img/pen-cursor.svg');
-  background-size: contain;
-  background-repeat: no-repeat;
-  pointer-events: none; /* Allow clicks to pass through */
-  z-index: 99999; /* Ensure customCursor is above other elements */
-  display: none; /* Initially hide the custom cursor */
-}
-
 /*//////////////////////  4D EFFECTS  //////////////////////*/
 
 .spinner-container {

@@ -246,20 +246,14 @@ async function exportNodz(nodesSelection, linksSelection, templatesSelection) {
             updateProgress();
 
         } else if (clone.getAttribute('type') === 'canvas'){
-            const canvas = clone.children[0].querySelector('canvas');  // le dessin est redessiné à part, puis posé en image
-            const trimmedCanvas = document.createElement("canvas");
+            const trimmedCanvas = document.createElement("canvas");  // le dessin est redessiné à part, puis posé en image
             trimmedCanvas.width = width;
             trimmedCanvas.height = height;
-            document.body.appendChild(trimmedCanvas);  // redrawCanvas le cherche dans la page
-            let drawingData = [];  // dessin jamais tracé : pas de contenu, une page vide
-            try { drawingData = JSON.parse(clone.getAttribute('canvascontent')) || []; } catch { /* contenu illisible : vide */ }
-            trimmedCanvas.setAttribute('id', 'Clone_'+canvas.getAttribute('id'));  
             const wasDark = dark;
-            dark = false;
-            if (drawingData.length) redrawCanvas(trimmedCanvas.id,0, drawingData);
+            dark = false;  // page blanche : le blanc s'imprime en noir
+            redrawCanvas(trimmedCanvas, parseSketch(clone.getAttribute('canvascontent')));
             dark = wasDark;
             const dataURL = trimmedCanvas.toDataURL("image/png");
-            trimmedCanvas.remove();
             const imageElem = document.createElementNS("http://www.w3.org/2000/svg", "image");
             imageElem.setAttribute("x", x);
             imageElem.setAttribute("y", y);

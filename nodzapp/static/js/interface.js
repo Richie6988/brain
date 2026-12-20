@@ -577,16 +577,7 @@ document.getElementById('darkButton').addEventListener('mousedown', function() {
 
     const canvasNodes = document.querySelectorAll('[id^="canvas-"]');
     canvasNodes.forEach(canvas => {
-        
-        var drawingDataString = canvas.parentElement.parentElement.getAttribute('canvascontent');
-     
-        try {
-            drawingData = drawingDataString ? JSON.parse(drawingDataString) : [];
-        } catch (error) {
-            console.error('Error parsing JSON:', error);
-            drawingData = []; // Default to empty object if parsing fails
-        }
-        redrawCanvas(canvas.getAttribute('id'),0, drawingData);
+        redrawCanvas(canvas, parseSketch(canvas.closest('.node-group').getAttribute('canvascontent')));  // noir et blanc suivent le thème
     });
 });
 
@@ -1050,11 +1041,8 @@ const picker = new ColorWheel(function (eventState) {
             setTimeout(save(currentNode),1000);        
 
         }  else if (colorContext === 'sketch') {
-            const canvas = currentNode.children[0].children[3];
-            var ctx = canvas.getContext('2d');
             colorWheelfo.setAttribute('visibility', 'hidden');
-            ctx.strokeStyle = selectedColorCSS;     
-            setTimeout(save(currentNode),1000);                           
+            sketchColor(currentNode.children[0].children[3], selectedColorCSS);  // les prochains traits (canvas.js)
         }      
     } 
 },

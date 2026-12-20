@@ -307,7 +307,6 @@ function cutnodes() {
 
     cut = true;      
 
-    document.getElementById('customCursor').style.display = 'none';
     selectedNodes.length = 0;
     selectedTemplates.length = 0;
 }
@@ -406,11 +405,7 @@ function pastenodes(tunnel) {
             const fileName = element.getAttribute('filename');
             
             // Canvas
-            pasteNode.setAttribute('canvascontent',element.getAttribute('canvascontent'));
-            var drawingDataString = pasteNode.getAttribute('canvascontent');
-            // Parse the string back into an array of objects
-            var drawingData = JSON.parse(drawingDataString);              
-            redrawCanvas(pasteNode.children[0].children[3].id,0, drawingData);
+            pasteNode.setAttribute('canvascontent',element.getAttribute('canvascontent'));  // le canevas se redessine seul (canvas.js)
 
             pasteNode.children[1].setAttribute('r', parseFloat(element.children[1].getAttribute('r')));
             pasteNode.setAttribute('ratio', element.getAttribute('ratio') || 0);

@@ -238,10 +238,7 @@ function displayNode(node) {
     newNode.setAttribute('textcontent', node.text_content);
     newNode.setAttribute('imagecontent', node.image_content);
     newNode.children[0].children[1].src =  newNode.getAttribute('imagecontent');
-    newNode.setAttribute('canvascontent', node.canvas_content);
-    var drawingDataString = newNode.getAttribute('canvascontent');
-    var drawingData = JSON.parse(drawingDataString);              
-    if (drawingData && drawingData.length) redrawCanvas(newNode.children[0].children[3].id,0, drawingData);  // dessin vide : le canevas neuf l'est déjà
+    newNode.setAttribute('canvascontent', node.canvas_content || '[]');  // le canevas se redessine seul (canvas.js)
     newNode.setAttribute('filename', node.file_name);
     newNode.setAttribute('file', node.file);
     if (node.file_name !== '') {

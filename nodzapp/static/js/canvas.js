@@ -1,271 +1,215 @@
-//////////////////// MANUAL DRAW ////////////////////  
+// Dessin des nodes (type « Dessin ») : trait à main levée, ligne, cercle, gomme, annuler, rétablir et tout effacer.
+// Le dessin est une liste d'opérations gardée en JSON dans l'attribut canvascontent du node, au même format qu'avant
+// (tracés {type: 'path', points}, cercles {type: 'circle', center, radius}), et seulement ce qui se voit : un trait
+// annulé ou gommé ne part plus en base.
+// - Un contenu illisible donne un dessin vide : il ne bloque plus le chargement de la dimension.
+// - Chaque node a son propre état (outil, couleur, épaisseur, historique) ; les écouteurs sont posés une fois, à la
+//   création du node, et ne valent que pour un node de type Dessin non verrouillé.
+// - Le canevas se redessine dès que canvascontent change : chargement, collage, Ctrl+Z, salon.
+// - Ligne et cercle : appuyer, tirer, relâcher. Un outil reste actif jusqu'à ce qu'on le choisisse de nouveau.
 
-var isDrawing = false;
-var lastX = 0;
-var lastY = 0;
-var X = 0;
-var Y = 0;
+const SKETCH_HISTORY = 50;  // gestes gardés pour annuler
+const ERASER = 8;           // px du canevas autour de la gomme
+const sketches = new WeakMap();  // canevas → état du dessin
+// Curseurs de 24 px, clairs cerclés de sombre : visibles sur les deux thèmes.
+const cursorOf = (svg, x, y, fallback) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'>${svg}</svg>`)}") ${x} ${y}, ${fallback}`;
+const SKETCH_CURSORS = {
+    pen: cursorOf(['#0f172a', '#f8fafc'].map((c, i) => `<path d='M3 21l1.5-5L16 4.5l3.5 3.5L8 19.5z' stroke='${c}' stroke-width='${3.5 - 2 * i}'/>`).join(''), 3, 21, 'crosshair'),
+    eraser: cursorOf(['#0f172a', '#f8fafc'].map((c, i) => `<circle cx='12' cy='12' r='8' stroke='${c}' stroke-width='${3.5 - 2 * i}'/>`).join(''), 12, 12, 'cell'),
+    line: 'crosshair',
+    circle: 'crosshair',
+};
 
-function startDrawing(e,canvasID, canvasUndoCounter, drawingData,preventDrawing) {
-    if (!preventDrawing){
-        ctx = document.getElementById(canvasID).getContext('2d');
-        isDrawing = true;
-        let rect = document.getElementById(canvasID).getBoundingClientRect();
-        X = (e.clientX - rect.left)/currentZoom;
-        Y = (e.clientY - rect.top)/currentZoom;   
-
-        let newOperation = {
-            type: 'path',
-            color: ctx.strokeStyle, 
-            lineWidth: ctx.lineWidth,   
-            points: [{ x: X, y: Y }] // Start with the initial point
-        };
-        drawingData.length = drawingData.length + canvasUndoCounter;
-        // Store the new drawing operation in the array
-        drawingData.push(newOperation);
-        [lastX, lastY] = [X, Y];
-    }    
-
-    return drawingData
+// Les opérations lisibles d'un contenu enregistré ; le reste est ignoré.
+function parseSketch(text) {
+    let ops;
+    try {
+        ops = JSON.parse(text || '[]');
+    } catch {
+        return [];
+    }
+    if (!Array.isArray(ops)) return [];
+    const point = p => !!p && Number.isFinite(+p.x) && Number.isFinite(+p.y);
+    return ops.filter(op => op && ((op.type === 'path' && Array.isArray(op.points) && op.points.length && op.points.every(point))
+        || (op.type === 'circle' && Array.isArray(op.center) && point(op.center[0]) && Number.isFinite(+op.radius))));
 }
 
-function draw(e,canvasID, drawingData) {
-    if (!isDrawing) return;
-  
-    ctx = document.getElementById(canvasID).getContext('2d');
+// Le noir et le blanc s'inversent avec le thème : un trait reste visible sur le fond.
+function shownColor(color) {
+    if (dark && color === '#000000') return '#ffffff';
+    if (!dark && color === '#ffffff') return '#000000';
+    return color;
+}
+
+function strokeOp(ctx, op) {
     ctx.beginPath();
-    ctx.moveTo(lastX, lastY);
-    let rect = document.getElementById(canvasID).getBoundingClientRect();
-    X = (e.clientX - rect.left)/currentZoom;
-    Y = (e.clientY - rect.top)/currentZoom;
-    drawingData[drawingData.length - 1].points.push({ x: X, y: Y });
-    ctx.lineTo(X, Y);
+    ctx.strokeStyle = shownColor(op.color);
+    ctx.lineWidth = +op.lineWidth || 3;
+    if (op.type === 'circle') {
+        ctx.arc(+op.center[0].x, +op.center[0].y, Math.abs(+op.radius), 0, 2 * Math.PI);
+    } else {
+        ctx.moveTo(+op.points[0].x, +op.points[0].y);
+        if (op.points.length === 1) ctx.lineTo(+op.points[0].x + 0.01, +op.points[0].y);  // un clic : un point
+        op.points.slice(1).forEach(p => ctx.lineTo(+p.x, +p.y));
+    }
     ctx.stroke();
-    [lastX, lastY] = [X, Y];
-    return drawingData
 }
 
-function redrawCanvas(canvasID,delta,drawingData) {
-    // Clear the canvas
-    var canvas = document.getElementById(canvasID);
-    ctx = document.getElementById(canvasID).getContext('2d');  
+// Le canevas (ou son id) redessiné avec ces opérations.
+function redrawCanvas(canvas, ops) {
+    if (typeof canvas === 'string') canvas = document.getElementById(canvas);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    (ops || []).forEach(op => strokeOp(ctx, op));
+}
 
-    if(drawingData){
-        // Iterate over the drawing data and redraw each operation
-        for (let i = 0; i < drawingData.length + delta; i++) {
-            const operation = drawingData[i];   
-            ctx.beginPath();
-            if (dark && operation.color === '#000000') {
-                ctx.strokeStyle = '#ffffff';
-            } else if (!dark && operation.color === '#ffffff') {
-                ctx.strokeStyle = '#000000';
-            } else {
-                ctx.strokeStyle = operation.color;
-            }            
-            ctx.lineWidth = operation.lineWidth;
-            
-            if(operation.type === 'path'){
-                ctx.moveTo(parseFloat(operation.points[0].x), parseFloat(operation.points[0].y));        
-                for (let i = 1; i < operation.points.length; i++) {
-                    ctx.lineTo(operation.points[i].x, operation.points[i].y);
-                    ctx.moveTo(operation.points[i].x, operation.points[i].y);                        
-                }
-            } else if(operation.type === 'circle'){
-                ctx.arc(operation.center[0].x, operation.center[0].y, operation.radius, 0, 2 * Math.PI);
-            }            
-            ctx.stroke();
+// L'outil du dessin de ce canevas (pen, line, circle, eraser), pour la barre du node.
+function sketchTool(canvas) {
+    return sketches.get(canvas)?.tool || 'pen';
+}
+
+// Couleur des prochains traits (roue des couleurs, interface.js).
+function sketchColor(canvas, color) {
+    const state = sketches.get(canvas);
+    if (state) state.color = color;
+}
+
+// Distance d'un point au segment [a, b].
+function segmentDistance(p, a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, length = dx * dx + dy * dy;
+    const t = length ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / length)) : 0;
+    return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+}
+
+function touches(op, p) {
+    const reach = ERASER + (+op.lineWidth || 3) / 2;
+    if (op.type === 'circle') return Math.abs(Math.hypot(p.x - op.center[0].x, p.y - op.center[0].y) - Math.abs(op.radius)) <= reach;
+    const points = op.points.map(q => ({ x: +q.x, y: +q.y }));
+    if (points.length === 1) return Math.hypot(p.x - points[0].x, p.y - points[0].y) <= reach;
+    return points.slice(1).some((q, i) => segmentDistance(p, points[i], q) <= reach);
+}
+
+// Branche le dessin d'un node : son canevas et les boutons de sa barre Dessin (déclenchés par la barre du node).
+function sketch(node, canvas, buttons) {
+    const state = { tool: 'pen', color: dark ? '#ffffff' : '#000000', width: +buttons.size.value || 3,
+        ops: parseSketch(node.getAttribute('canvascontent')), past: [], future: [], written: node.getAttribute('canvascontent') };
+    sketches.set(canvas, state);
+    const usable = () => node.getAttribute('type') === 'canvas' && node.getAttribute('lock') !== '1';
+
+    const write = () => {
+        state.written = JSON.stringify(state.ops);
+        node.setAttribute('canvascontent', state.written);
+        redrawCanvas(canvas, state.ops);
+        save(node);
+    };
+    const commit = before => {
+        state.past.push(before);
+        if (state.past.length > SKETCH_HISTORY) state.past.shift();
+        state.future = [];
+        write();
+    };
+    // Contenu changé ailleurs (chargement, collage, Ctrl+Z, salon) : on le relit, l'historique local repart de là.
+    new MutationObserver(() => {
+        const text = node.getAttribute('canvascontent');
+        if (text === state.written) return;
+        state.written = text;
+        state.ops = parseSketch(text);
+        state.past = [];
+        state.future = [];
+        redrawCanvas(canvas, state.ops);
+    }).observe(node, { attributes: true, attributeFilter: ['canvascontent'] });
+
+    const cursor = () => { canvas.style.cursor = usable() ? SKETCH_CURSORS[state.tool] : ''; };
+    canvas.addEventListener('mouseover', cursor);
+
+    const at = event => {
+        const r = canvas.getBoundingClientRect();
+        const round = v => Math.round(v * 10) / 10;
+        return { x: round((event.clientX - r.left) * canvas.width / r.width), y: round((event.clientY - r.top) * canvas.height / r.height) };
+    };
+
+    let gesture = null;
+    const move = event => {
+        const p = at(event), { op } = gesture;
+        if (!op) {
+            const kept = state.ops.filter(item => !touches(item, p));
+            if (kept.length === state.ops.length) return;
+            state.ops = kept;
+        } else if (op.type === 'circle') {
+            op.radius = Math.round(Math.hypot(p.x - op.center[0].x, p.y - op.center[0].y) * 10) / 10;
+        } else if (state.tool === 'line') {
+            op.points[1] = p;
+        } else {
+            const last = op.points[op.points.length - 1];
+            if (Math.hypot(p.x - last.x, p.y - last.y) < 1) return;
+            op.points.push(p);
+            strokeOp(canvas.getContext('2d'), { ...op, points: [last, p] });  // main levée : seul le nouveau bout
+            return;
         }
-    }
-}
+        redrawCanvas(canvas, state.ops);
+    };
+    const end = () => {
+        document.removeEventListener('mousemove', move);
+        const { op, before } = gesture;
+        gesture = null;
+        const empty = op && (op.type === 'circle' ? op.radius < 1
+            : state.tool === 'line' && op.points[0].x === op.points[1].x && op.points[0].y === op.points[1].y);
+        if (empty) state.ops.pop();
+        if (state.ops.length !== before.length) commit(before);  // un trait ajouté ou gommé
+        else redrawCanvas(canvas, state.ops);
+    };
+    // Appui au centre d'un dessin : on dessine, même quand le disque du node sélectionné couvre le canevas ; la couronne
+    // sélectionne et déplace le node, comme pour tous les nodes.
+    node.addEventListener('mousedown', event => {
+        if (event.button !== 0 || !usable() || gesture || event.ctrlKey || event.shiftKey || event.metaKey) return;
+        if (![canvas, node.children[1], node.children[2]].includes(event.target)) return;
+        // la couronne, comptée comme si le pointeur touchait le canevas (le disque, lui, compte tout entier pour Nodz)
+        if (selectionArea({ clientX: event.clientX, clientY: event.clientY, target: canvas }, node, 'up')) return;
+        const box = node.children[0].getBoundingClientRect();
+        if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) return;
+        event.preventDefault();
+        event.stopPropagation();  // ni glisser du node, ni sélection rectangle
+        hideParams(node);
+        const p = at(event), before = state.ops.slice();
+        let op = null;
+        if (state.tool === 'circle') op = { type: 'circle', color: state.color, lineWidth: state.width, center: [p], radius: 0 };
+        else if (state.tool !== 'eraser') op = { type: 'path', color: state.color, lineWidth: state.width, points: state.tool === 'line' ? [p, p] : [p] };
+        if (op) state.ops.push(op);
+        gesture = { op, before };
+        document.addEventListener('mousemove', move);
+        document.addEventListener('mouseup', end, { once: true });
+        move(event);
+    }, true);
 
-function stopDrawing(nodeGroup, drawingData) {
-    isDrawing = false;
-    const drawingDataString = JSON.stringify(drawingData);
-    nodeGroup.setAttribute('canvascontent',drawingDataString);
-  
-}
-
-// Flag to indicate if the first click has been made
-let isFirstClick = true;
-let isSecondClick = false;
-
-//////////////////// DRAW LINE ////////////////////  
-
-let isLining = false;
-
-function drawLine(event,canvasID,canvasButton6img,drawingData,nodeGroup) {
-    isLining = true;
-    isCircling = false;
-
-    const canvas = document.getElementById(canvasID);
-    var ctx = canvas.getContext('2d');
-    // Get mouse coordinates relative to the canvas
-    const rect = canvas.getBoundingClientRect();
-
-    const mouseX = (event.clientX - rect.left)/currentZoom;
-    const mouseY = (event.clientY - rect.top)/currentZoom;
-    
-    // If it's the first click, store the start coordinates
-    if (isFirstClick) {
-        lastX = mouseX;
-        lastY = mouseY;
-
-        let newOperation = {
-            type: 'path',
-            color: ctx.strokeStyle, 
-            lineWidth: ctx.lineWidth,   
-            points: [{ x: lastX, y: lastY }] // Start with the initial point
-        };
-    
-        // Store the new drawing operation in the array
-        drawingData.push(newOperation);
-        drawingData[drawingData.length - 1].points.push({ x: lastX, y: lastY });
-
-        canvas.addEventListener('mousemove', function(event) {
-            if(isLining){
-                drawLine(event,canvasID, canvasButton6img, drawingData, nodeGroup);
-            }           
-        }, { once: false });
-
-        isFirstClick = false;
-    } else {
-        ctx.beginPath();
-        ctx.moveTo(lastX, lastY);
-        let rect = document.getElementById(canvasID).getBoundingClientRect();
-        X = (event.clientX - rect.left)/currentZoom;
-        Y = (event.clientY - rect.top)/currentZoom;
-        drawingData[drawingData.length - 1].points[0].x = X;
-        drawingData[drawingData.length - 1].points[0].y = Y;
-        ctx.lineTo(X, Y);
-        ctx.stroke();
-
-        redrawCanvas(canvasID,0,drawingData);        
-        
-        canvas.addEventListener('mouseup', function(event) {
-            // Reset for the next line         
-            isFirstClick = true;
-            isLining = false;
-            canvasButton6img.setAttribute('src', NODZ_BASE + '/static/img/line.svg'); 
-
-            const drawingDataString = JSON.stringify(drawingData);
-            nodeGroup.setAttribute('canvascontent',drawingDataString);
-            }, { once: true });
-    }
-}
-
-//////////////////// DRAW CIRCLE ////////////////////  
-
-// Variables to store click coordinates
-let circleX = 0;
-let circleY = 0;
-let isCircling = false;
-
-// Event listener for mouse clicks on the canvas
-function drawCircle(event,canvasID,canvasButton7img,drawingData,nodeGroup) {
-    isLining = false;
-    isCircling = true;
-
-    const canvas = document.getElementById(canvasID);
-    var ctx = canvas.getContext('2d');
-  
-    // Get mouse coordinates relative to the canvas
-    const rect = canvas.getBoundingClientRect();
-
-    const mouseX = (event.clientX - rect.left)/currentZoom;
-    const mouseY = (event.clientY - rect.top)/currentZoom;
-    
-    // If it's the first click, store the center coordinates
-    if (isFirstClick) {
-        circleX = mouseX;
-        circleY = mouseY;
-        const radius = Math.sqrt(Math.pow(mouseX - circleX, 2) + Math.pow(mouseY - circleY, 2));
-        // Draw the circle using the stored center coordinates and calculated radius
-        ctx.beginPath();
-        ctx.arc(circleX, circleY, radius, 0, 2 * Math.PI);
-        ctx.stroke();
-        let color = ctx.strokeStyle;
-        let newOperation = {
-            type: 'circle',
-            color: ctx.strokeStyle, 
-            lineWidth: ctx.lineWidth,   
-            center: [{ x: circleX, y: circleY }],
-            radius: radius,
-        };
-        drawingData.push(newOperation);
-
-        canvas.addEventListener('mousemove', function(event) {
-            if(isCircling){
-                drawCircle(event,canvasID, canvasButton7img, drawingData, nodeGroup);
-            }           
-        }, { once: false });
-
-        isFirstClick = false;
-    } else {
-        // Calculate the distance between the two points to determine the radius
-        const radius = Math.sqrt(Math.pow(mouseX - circleX, 2) + Math.pow(mouseY - circleY, 2));
-
-        let newOperation = {
-            type: 'circle',
-            color: ctx.strokeStyle, 
-            lineWidth: ctx.lineWidth,   
-            center: [{ x: circleX, y: circleY }],
-            radius: radius,
-        };
-        drawingData[drawingData.length-1] = newOperation;
-        redrawCanvas(canvasID,0,drawingData);
-
-        canvas.addEventListener('mouseup', function(event) {
-            // Reset for the next circle          
-            isFirstClick = true;
-            isCircling = false;
-            canvasButton7img.setAttribute('src', NODZ_BASE + '/static/img/circle.svg'); 
-
-            const drawingDataString = JSON.stringify(drawingData);
-            nodeGroup.setAttribute('canvascontent',drawingDataString);
-
-            }, { once: true });
-    }
-}
-
-
-//////////////////// REMOVE CANVAS OBJECTS ////////////////////
-
-function removeIntersectingObjects(drawingData, mouseX, mouseY, canvasUndoCounter) {
-    // Iterate over the drawing data and remove objects that intersect with the given point
-    for (let i = 0; i < drawingData.length + canvasUndoCounter; i++) {
-        const operation = drawingData[i];
-        switch (operation.type) {
-            case 'path':
-                // Check if the point intersects with any points in the path
-                for (let j = 0; j < operation.points.length; j++) {
-                    const point = operation.points[j];
-                    const distance = Math.sqrt(Math.pow(point.x - mouseX, 2) + Math.pow(point.y - mouseY, 2));
-                    if (distance <= 5) {
-                        // Remove the path if it intersects with the point
-                        const removedElement = drawingData.splice(i, 1)[0];
-                        // Add the removed element to the end of the array
-                        drawingData.push(removedElement);
-                        canvasUndoCounter--; 
-                        i--;
-                        return drawingData, canvasUndoCounter;
-                    }
-                }
-                break;
-            case 'circle':
-                // Check if the point intersects with the circle
-                const distanceToCenter = Math.sqrt(Math.pow(operation.center[0].x - mouseX, 2) + Math.pow(operation.center[0].y - mouseY, 2));
-                if (distanceToCenter <= operation.radius) {
-                    // Remove the circle if it intersects with the point
-                    const removedElement = drawingData.splice(i, 1)[0];
-                    // Add the removed element to the end of the array
-                    drawingData.push(removedElement);
-                    canvasUndoCounter--; 
-                    i--;
-                    return drawingData, canvasUndoCounter;
-                }
-                break;
+    const choose = tool => () => {
+        state.tool = state.tool === tool ? 'pen' : tool;
+        cursor();
+    };
+    buttons.eraser.addEventListener('mousedown', choose('eraser'));
+    buttons.line.addEventListener('mousedown', choose('line'));
+    buttons.circle.addEventListener('mousedown', choose('circle'));
+    buttons.size.addEventListener('input', () => { state.width = +buttons.size.value; });
+    buttons.undo.addEventListener('mousedown', () => {
+        if (!state.past.length) return;
+        state.future.push(state.ops);
+        state.ops = state.past.pop();
+        write();
+    });
+    buttons.redo.addEventListener('mousedown', () => {
+        if (!state.future.length) return;
+        state.past.push(state.ops);
+        state.ops = state.future.pop();
+        write();
+    });
+    buttons.clear.addEventListener('mousedown', () => {
+        if (state.ops.length) {
+            const before = state.ops;
+            state.ops = [];
+            commit(before);
         }
-    } return drawingData, canvasUndoCounter;
+    });
+    redrawCanvas(canvas, state.ops);
 }
-

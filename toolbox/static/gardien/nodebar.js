@@ -75,6 +75,8 @@ const typeIcon = type => `<svg viewBox="0 0 24 24" aria-hidden="true">${TYPE_ICO
 const CHEVRON = '<svg class="gn-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>';
 const TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
 
+const drawTool = node => sketchTool(node.querySelector('canvas'));  // outil du dessin du node (canvas.js)
+
 // Image : le choix de fichier de Nodz (le même que son double-clic sur l'image).
 function pickImage(node) {
     loadimage = true;
@@ -129,10 +131,10 @@ const TOOLS = {
         // lien web ou chemin local (hyperlinks.js), ajouté à la fin du texte
         { kind: 'do', svg: WEBLINK, title: t('nb.weblink'), run: node => document.dispatchEvent(new CustomEvent('gardien-weblink', { detail: { node } })) },
     ],
-    canvas: [
-        { icon: 'line', title: t('nb.line'), group: CANVAS, index: 4, on: 'mousedown' },
-        { icon: 'circle', title: t('nb.circle'), group: CANVAS, index: 5, on: 'mousedown' },
-        { icon: 'eraser', title: t('nb.eraser'), group: CANVAS, index: 0, on: 'mousedown' },
+    canvas: [  // ligne, cercle et gomme restent actifs (appuyés) jusqu'au prochain appui (canvas.js)
+        { icon: 'line', title: t('nb.line'), group: CANVAS, index: 4, on: 'mousedown', pressed: node => drawTool(node) === 'line' },
+        { icon: 'circle', title: t('nb.circle'), group: CANVAS, index: 5, on: 'mousedown', pressed: node => drawTool(node) === 'circle' },
+        { icon: 'eraser', title: t('nb.eraser'), group: CANVAS, index: 0, on: 'mousedown', pressed: node => drawTool(node) === 'eraser' },
         { icon: 'undo', title: t('nb.undo'), group: CANVAS, index: 2, on: 'mousedown' },
         { icon: 'redo', title: t('nb.redo'), group: CANVAS, index: 1, on: 'mousedown' },
         { icon: 'eraseall', title: t('nb.clear'), group: CANVAS, index: 3, on: 'mousedown' },
@@ -341,6 +343,7 @@ export function createNodebar({ onBranch, onLayout }) {
         b.title = tool.title;
         if (tool.label) b.textContent = tool.label;
         else b.style.backgroundImage = `url("${img(typeof tool.icon === 'function' ? tool.icon(node) : tool.icon)}")`;
+        if (tool.pressed) b.setAttribute('aria-pressed', String(tool.pressed(node)));
         b.addEventListener('click', () => {
             const element = source(node, tool);
             if (tool.kind === 'font') {  // la liste de tailles de Nodz : sélection gardée, puis nouvelle taille
@@ -352,7 +355,7 @@ export function createNodebar({ onBranch, onLayout }) {
                 return;
             }
             fire(element, tool.on);
-            if (tool.on === 'click' || tool.kind) key = '';  // forme, verrou : l'icône change
+            if (tool.on === 'click' || tool.kind || tool.pressed) key = '';  // forme, verrou, outil de dessin : l'icône change
         });
         return b;
     }
@@ -490,7 +493,7 @@ export function createNodebar({ onBranch, onLayout }) {
     }
 
     function render(node, modes) {
-        const next = `${node.id}|${modes}|${node.getAttribute('shape')}|${node.getAttribute('lock')}|${node.getAttribute('type')}|${node.getAttribute('filename')}|${node.getAttribute('links')}|${typeof dark !== 'undefined' && dark}|${selectedNodes.length > 1}|${documents.page(node)}/${documents.pages(node)}|${documents.video(node)?.paused}`;
+        const next = `${node.id}|${modes}|${node.getAttribute('shape')}|${node.getAttribute('lock')}|${node.getAttribute('type')}|${node.getAttribute('type') === 'canvas' && drawTool(node)}|${node.getAttribute('filename')}|${node.getAttribute('links')}|${typeof dark !== 'undefined' && dark}|${selectedNodes.length > 1}|${documents.page(node)}/${documents.pages(node)}|${documents.video(node)?.paused}`;
         if (next === key) return;
         key = next;
         bar.replaceChildren(...modes.flatMap((mode, i) => [

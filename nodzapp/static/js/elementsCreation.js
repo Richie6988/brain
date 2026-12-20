@@ -320,75 +320,12 @@ function createNode(x,y,id) {
 
             break;
         case 'canvas':
-            // console.log('Canvas option selected');
+            // Dessin : le canevas et ses outils sont branchés une fois, à la création du node (canvas.js)
             nodeGroup.setAttribute('type', 'canvas');
             canvasStyleGroup.setAttribute('visibility','visible');
             canvas.style.display = 'block'; 
-            var canvasID = canvas.getAttribute('id');
-            const customCursor = document.getElementById('customCursor');
-            let drawingData = [];
-            var ctx = canvas.getContext('2d');
             nodeSizing(nodeGroup,150,150);
-    
-            if (dark) {           
-                ctx.strokeStyle = 'white';
-            } else {
-                ctx.strokeStyle = 'black';
-            }
-
-            canvas.addEventListener('mousedown', function(event) {
-                event.preventDefault();
-                hideParams(nodeGroup);    
-                if(nodeGroup.getAttribute('lock') === '1') { 
-                    return;
-                }         
-                canvasStyleGroup.style.display = 'block';
-        
-                var drawingDataString = nodeGroup.getAttribute('canvascontent');
-                // Parse the string back into an array of objects           
-                try {
-                    drawingData = drawingDataString ? JSON.parse(drawingDataString) : [];
-                } catch (error) {
-                    // console.error('Error parsing JSON:', error);
-                    drawingData = []; // Default to empty object if parsing fails
-                }
-
-                if (!isErasing){
-                    drawingData = startDrawing(event, canvasID, canvasUndoCounter,drawingData,preventDrawing);
-                    canvasUndoCounter = 0;                 
-                    nodeGroup.children[1].classList = 'hitbox';
-                }
-            });
-            
-            canvas.addEventListener('mousemove', function(event) {
-                if(nodeGroup.getAttribute('lock') === '1') { 
-                    canvas.style.cursor = 'pointer';
-                    return;
-                }
-                drawingData = draw(event, canvasID, drawingData);                   
-                customCursor.style.display = 'block';
-                canvas.style.cursor = 'none';
-                if(isErasing){
-                    customCursor.style.backgroundImage = 'url(NODZ_BASE + "/static/img/eraser-cursor.svg")';
-                    customCursor.style.left = `${event.clientX - (customCursor.offsetWidth / 2)}px`;
-                    customCursor.style.top = `${event.clientY - (customCursor.offsetHeight / 2)}px`;
-
-                } else {
-                    customCursor.style.backgroundImage = 'url(NODZ_BASE + "/static/img/pen-cursor.svg")';
-                    customCursor.style.left = `${event.clientX - 0*(customCursor.offsetWidth / 2)}px`;
-                    customCursor.style.top = `${event.clientY - (customCursor.offsetHeight)}px`;
-                }
-                
-            });
-            canvas.addEventListener('mouseup', function(event) {
-                stopDrawing(nodeGroup, drawingData);
-                preventDrawing = false;
-            });
-            canvas.addEventListener('mouseout', function() {
-                event.preventDefault;
-                customCursor.style.display = 'none';
-            });
-        
+            save(nodeGroup);  // un dessin encore vide reste un dessin au rechargement
             break;
         
         default:
@@ -866,8 +803,6 @@ function createNode(x,y,id) {
         const tempSliderValue = event.target.value;         
         const progress = (tempSliderValue / slider.max) * 100;        
         slider.style.background = `linear-gradient(to right, #b89af2 ${progress}%,  #6848A6 ${progress}%)`;
-        var ctx = canvas.getContext('2d');                 
-        ctx.lineWidth = tempSliderValue;    
     });
 
 
@@ -889,8 +824,6 @@ function createNode(x,y,id) {
     canvasColorButtonfo.appendChild(canvasColorButtonimg);
     canvasStyleGroup.appendChild(canvasColorButtonfo);
 
-    // Color panel 
-    let isErasing = false;
 
     foreignObject.appendChild(canvas);  
 
@@ -1301,226 +1234,9 @@ function createNode(x,y,id) {
     });
 
     //////////////////// CANVAS MODE ////////////////////
-    let canvasUndoCounter = 0;
-    let preventDrawing = false;
-
-    // BASIC SHAPES
-    // Circle
-    canvasCircleButtonimg.addEventListener('mousedown', function() { 
-        var drawingDataString = nodeGroup.getAttribute('canvascontent');
- 
-        // Parse the string back into an array of objects    
-        try {
-            drawingData = drawingDataString ? JSON.parse(drawingDataString) : [];
-            console.log(canvasUndoCounter,drawingData)
-            if(canvasUndoCounter !== 0) {
-                drawingData.splice(canvasUndoCounter);
-                canvasUndoCounter = 0;
-            }
-            
-        } catch (error) {
-            console.error('Error parsing JSON:', error);
-            drawingData = []; // Default to empty object if parsing fails
-        }
-
-        if(!isErasing && !preventDrawing){
-            canvasCircleButtonimg.setAttribute('src', NODZ_BASE + '/static/img/circle-selected.svg');          
-            preventDrawing = true;  
-            var canvasID = canvas.getAttribute('id');
-            canvas.addEventListener('mousedown', function(event) {
-                drawCircle(event,canvasID, canvasCircleButtonimg, drawingData, nodeGroup)
-            }, { once: true });
-        }        
-    });
-   
-    canvasCircleButtonimg.addEventListener('mouseover', function() {
-        createTooltip (this.id,'Draw circle');  
-    });
-
-    ['mouseup', 'mouseout'].forEach(event => {
-        canvasCircleButtonimg.addEventListener(event, function () {
-            if (dark) {
-                canvasCircleButtonimg.setAttribute('src', NODZ_BASE + '/static/img/circle.svg');
-            } else {
-                canvasCircleButtonimg.setAttribute('src', NODZ_BASE + '/static/img/circle-light.svg');
-            }
-        });
-    });
-
-
-    // Line
-    canvasLineButtonimg.addEventListener('mousedown', function() { 
-        var drawingDataString = nodeGroup.getAttribute('canvascontent');
-     
-        // Parse the string back into an array of objects    
-        try {
-            drawingData = drawingDataString ? JSON.parse(drawingDataString) : [];
-            if(canvasUndoCounter !== 0) {
-                drawingData.splice(canvasUndoCounter);
-                canvasUndoCounter = 0;
-            }
-        } catch (error) {
-            console.error('Error parsing JSON:', error);
-            drawingData = []; // Default to empty object if parsing fails
-        }
-
-        if(!isErasing && !preventDrawing){
-            canvasLineButtonimg.setAttribute('src', NODZ_BASE + '/static/img/line-selected.svg');            
-            preventDrawing = true;
-            var canvasID = canvas.getAttribute('id');
-            canvas.addEventListener('click', function(event) {
-                drawLine(event, canvasID, canvasLineButtonimg, drawingData, nodeGroup);
-            }, { once: true });
-        }        
-    });
-   
-    canvasLineButtonimg.addEventListener('mouseover', function() {
-        createTooltip (this.id,'Draw line');  
-    });
-
-    ['mouseup', 'mouseout'].forEach(event => {
-        canvasLineButtonimg.addEventListener(event, function () {
-            if (dark) {
-                canvasLineButtonimg.setAttribute('src', NODZ_BASE + '/static/img/line.svg');
-            } else {
-                canvasLineButtonimg.setAttribute('src', NODZ_BASE + '/static/img/line-light.svg');
-            }
-        });
-    });
-
-    // Remove Objects
-
-    canvas.addEventListener('mousedown', function(event) {
-        if (isErasing) {
-            var drawingDataString = nodeGroup.getAttribute('canvascontent');
-            try {
-                drawingData = drawingDataString ? JSON.parse(drawingDataString) : [];
-            } catch (error) {
-                console.error('Error parsing JSON:', error);
-                drawingData = []; 
-            }
-            var canvasID = canvas.getAttribute('id');
-            const rect = canvas.getBoundingClientRect();
-            const mouseX = (event.clientX - rect.left) / currentZoom;
-            const mouseY = (event.clientY - rect.top) / currentZoom;
-            // Call the function to remove intersecting objects
-            drawingData, canvasUndoCounter = removeIntersectingObjects(drawingData, mouseX, mouseY, canvasUndoCounter);
-            drawingDataString = JSON.stringify(drawingData);
-            nodeGroup.setAttribute('canvascontent',drawingDataString);
-            // Redraw the canvas to reflect the changes
-            redrawCanvas(canvasID, canvasUndoCounter, drawingData);
-        }
-    });
-    
-    canvasEraserButtonimg.addEventListener('mousedown', function() {        
-        isErasing = !isErasing;
-        if (isErasing) {    
-            customCursor.style.backgroundImage = NODZ_BASE + '/static/img/eraser-cursor.svg'; 
-            canvasEraserButtonimg.setAttribute('src', NODZ_BASE + '/static/img/eraser-selected.svg');       
-        } else {
-            customCursor.style.backgroundImage = NODZ_BASE + '/static/img/pen-cursor.svg';
-            if (dark) {
-                canvasEraserButtonimg.setAttribute('src', NODZ_BASE + '/static/img/eraser.svg');
-            } else {
-                canvasEraserButtonimg.setAttribute('src', NODZ_BASE + '/static/img/eraser-light.svg');
-            }
-        }
-    });
-
-    canvasEraserButtonimg.addEventListener('mouseover', function() {
-        createTooltip (this.id,'Erase');  
-    });
-
-    // Clear canvas
-   
-    canvasClearButtonimg.addEventListener('mousedown', function() { 
-        canvasClearButtonimg.setAttribute('src', NODZ_BASE + '/static/img/eraseall-selected.svg');        
-
-        // Parse the string back into an array of objects
-        var drawingDataString = nodeGroup.getAttribute('canvascontent');
-        try {
-            drawingData = drawingDataString ? JSON.parse(drawingDataString) : [];
-        } catch (error) {
-            console.error('Error parsing JSON:', error);
-            drawingData = []; 
-        }       
-      
-        drawingData.length = 0;
-        drawingDataString = JSON.stringify(drawingData);
-        nodeGroup.setAttribute('canvascontent',drawingDataString);             
-        canvasUndoCounter = 0
-        redrawCanvas(canvasID, canvasUndoCounter, drawingData);
-    });
-
-    ['mouseup', 'mouseout'].forEach(event => {
-        canvasClearButtonimg.addEventListener(event, function () {
-            if (dark) {
-                canvasClearButtonimg.setAttribute('src', NODZ_BASE + '/static/img/eraseall.svg');
-            } else {
-                canvasClearButtonimg.setAttribute('src', NODZ_BASE + '/static/img/eraseall-light.svg');
-            }
-        });
-    }); 
-
-    canvasClearButtonimg.addEventListener('mouseover', function() {
-        createTooltip (this.id,'Clear canvas');  
-    });
-
-    // Undo
-
-    canvasUndoButtonimg.addEventListener('mousedown', function() {
-        canvasUndoButtonimg.setAttribute('src', NODZ_BASE + '/static/img/undo-selected.svg');        
-        var canvasID = canvas.getAttribute('id');
-        var drawingDataString = nodeGroup.getAttribute('canvascontent');
-        // Parse the string back into an array of objects
-        var drawingData = JSON.parse(drawingDataString);
-        if (drawingData.length > 0 && canvasUndoCounter > -drawingData.length){
-            canvasUndoCounter -= 1;
-        }     
-        redrawCanvas(canvasID,canvasUndoCounter, drawingData);
-    });
-
-    ['mouseup', 'mouseout'].forEach(event => {
-        canvasUndoButtonimg.addEventListener(event, function () {
-            if (dark) {
-                canvasUndoButtonimg.setAttribute('src', NODZ_BASE + '/static/img/undo.svg');
-            } else {
-                canvasUndoButtonimg.setAttribute('src', NODZ_BASE + '/static/img/undo-light.svg');
-            }
-        });
-    }); 
-
-    canvasUndoButtonimg.addEventListener('mouseover', function() {
-        createTooltip (this.id,'Undo');  
-    });
-
-    // Redo
-
-    canvasRedoButtonimg.addEventListener('mousedown', function() {
-        canvasRedoButtonimg.setAttribute('src', NODZ_BASE + '/static/img/redo-selected.svg');
-        var canvasID = canvas.getAttribute('id');  
-        var drawingDataString = nodeGroup.getAttribute('canvascontent');
-        // Parse the string back into an array of objects
-        var drawingData = JSON.parse(drawingDataString);
-        if (drawingData.length > 0 && canvasUndoCounter < 0){
-            canvasUndoCounter += 1;
-        }  
-        redrawCanvas(canvasID,canvasUndoCounter, drawingData);    
-    });
-
-    ['mouseup', 'mouseout'].forEach(event => {
-        canvasRedoButtonimg.addEventListener(event, function () {
-            if (dark) {
-                canvasRedoButtonimg.setAttribute('src', NODZ_BASE + '/static/img/redo.svg');
-            } else {
-                canvasRedoButtonimg.setAttribute('src', NODZ_BASE + '/static/img/redo-light.svg');
-            }
-        });
-    }); 
-
-    canvasRedoButtonimg.addEventListener('mouseover', function() {
-        createTooltip (this.id,'Redo');  
-    });
+    // Trait, ligne, cercle, gomme, annuler, rétablir, tout effacer et épaisseur : canvas.js
+    sketch(nodeGroup, canvas, { eraser: canvasEraserButtonimg, undo: canvasUndoButtonimg, redo: canvasRedoButtonimg,
+        clear: canvasClearButtonimg, line: canvasLineButtonimg, circle: canvasCircleButtonimg, size: slider });
 
     // Color
 
