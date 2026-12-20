@@ -799,7 +799,7 @@ class DemoTests(TestCase):
 
     def test_catalogue_and_empty_flag(self):
         data = self.client.get('/api/v1/toolbox/demos?lang=en').json()
-        self.assertEqual([d['key'] for d in data['demos']], ['discover', 'novel', 'project', 'course', 'game'])
+        self.assertEqual([d['key'] for d in data['demos']], ['discover', 'novel', 'project', 'course', 'game', 'meeting', 'thesis', 'watch'])
         self.assertEqual(data['demos'][0]['name'], 'Discover Nodz')
         self.assertTrue(data['demos'][0]['preview']['nodes'])
         self.assertFalse(data['empty'])

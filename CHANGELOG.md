@@ -1,5 +1,12 @@
 # Changelog
 
+## Modèles réunion, thèse et veille
+
+- Trois univers de plus dans l'accueil et la galerie de modèles : « Réunion et rétrospective » (ordre du jour,
+  décisions, actions ; rétro à classer par le vote du salon), « Écrire une thèse ou un mémoire » (problématique, plan,
+  sources, calendrier) et « Faire de la veille » (sujets, signaux, sources, synthèse du mois), en français et en
+  anglais, reliés par des portails comme les autres.
+
 ## Métriques anonymes et erreurs JavaScript
 
 - La console administrateur s'appelle Administration et gagne un onglet Usage : par jour, combien de sessions, comptes

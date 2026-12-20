@@ -195,6 +195,82 @@ DEMOS = [
               B(T('<b>Quête secondaire</b>', '<b>Side quest</b>'), [T('Récompense', 'Reward')]),
           ]},
      ]},
+
+    {'key': 'meeting', 'name': T('Réunion et rétrospective', 'Meeting and retrospective'),
+     'hint': T('ordre du jour, décisions, actions', 'agenda, decisions, actions'),
+     'dimensions': [
+         {'name': T('Réunion · Ordre du jour', 'Meeting · Agenda'),
+          'hub': T('<b>Réunion du …</b><br>Objectif en une phrase', '<b>Meeting of …</b><br>Goal in one sentence'),
+          'branches': [
+              B(T('<b>Point 1</b>', '<b>Item 1</b>'), [T('Qui présente', 'Who presents'), T('Durée', 'Time')]),
+              B(T('<b>Point 2</b>', '<b>Item 2</b>'), [T('Qui présente', 'Who presents')]),
+              B(T('<b>Point 3</b>', '<b>Item 3</b>')),
+              B(T('<b>Décisions</b>', '<b>Decisions</b>'), [T('Décision', 'Decision'), T('Décision', 'Decision')]),
+              B(T('<b>Actions</b><br>Qui fait quoi, pour quand', '<b>Actions</b><br>Who does what, by when'), [T('Action · nom · date', 'Action · name · date')]),
+              B(T('<b>Rétrospective</b>', '<b>Retrospective</b>'), to=1),
+          ]},
+         {'name': T('Réunion · Rétrospective', 'Meeting · Retrospective'),
+          'hub': T('<b>Rétrospective</b><br>Un node par idée, le vote du salon les classe', '<b>Retrospective</b><br>One node per idea, the room vote ranks them'),
+          'branches': [
+              B(T('<b>Ce qui a marché</b>', '<b>What went well</b>'), [T('Idée', 'Idea'), T('Idée', 'Idea')]),
+              B(T('<b>Ce qui a coincé</b>', '<b>What got stuck</b>'), [T('Idée', 'Idea'), T('Idée', 'Idea')]),
+              B(T('<b>À essayer</b>', '<b>To try</b>'), [T('Idée', 'Idea')]),
+              B(T('<b>Merci à…</b>', '<b>Thanks to…</b>')),
+          ]},
+     ]},
+
+    {'key': 'thesis', 'name': T('Écrire une thèse ou un mémoire', 'Write a thesis'),
+     'hint': T('question, plan, sources, calendrier', 'question, outline, sources, schedule'),
+     'dimensions': [
+         {'name': T('Thèse · Problématique', 'Thesis · Question'),
+          'hub': T('<b>Ma problématique</b><br>La question, en une phrase', '<b>My research question</b><br>In one sentence'),
+          'branches': [
+              B(T('<b>Hypothèses</b>', '<b>Hypotheses</b>'), [T('Hypothèse 1', 'Hypothesis 1'), T('Hypothèse 2', 'Hypothesis 2')]),
+              B(T('<b>État de l\'art</b>', '<b>State of the art</b>'), [T('Courant', 'School of thought'), T('Courant', 'School of thought')]),
+              B(T('<b>Méthode</b>', '<b>Method</b>'), [T('Terrain ou corpus', 'Field or corpus')]),
+              B(T('<b>Plan</b>', '<b>Outline</b>'), to=1),
+              B(T('<b>Sources</b>', '<b>Sources</b>'), to=2),
+              B(T('<b>Calendrier</b>', '<b>Schedule</b>'), [T('Rendu du plan', 'Outline due'), T('Premier jet', 'First draft'), T('Soutenance', 'Defense')]),
+          ]},
+         {'name': T('Thèse · Plan', 'Thesis · Outline'),
+          'hub': T('<b>Plan</b>', '<b>Outline</b>'),
+          'branches': [
+              B(T('<b>Introduction</b>', '<b>Introduction</b>')),
+              B(T('<b>Partie I</b>', '<b>Part I</b>'), [T('Chapitre', 'Chapter'), T('Chapitre', 'Chapter')]),
+              B(T('<b>Partie II</b>', '<b>Part II</b>'), [T('Chapitre', 'Chapter'), T('Chapitre', 'Chapter')]),
+              B(T('<b>Conclusion</b>', '<b>Conclusion</b>')),
+          ]},
+         {'name': T('Thèse · Sources', 'Thesis · Sources'),
+          'hub': T('<b>Sources</b><br>Dépose ici articles et PDF : la recherche lit leur texte', '<b>Sources</b><br>Drop papers and PDFs here: search reads their text'),
+          'branches': [
+              B(T('<b>Articles</b>', '<b>Papers</b>'), [T('Auteur, année', 'Author, year')]),
+              B(T('<b>Livres</b>', '<b>Books</b>'), [T('Auteur, année', 'Author, year')]),
+              B(T('<b>Données</b>', '<b>Data</b>')),
+              B(T('<b>Citations à garder</b>', '<b>Quotes to keep</b>')),
+          ]},
+     ]},
+
+    {'key': 'watch', 'name': T('Faire de la veille', 'Keep a watch'),
+     'hint': T('sujets, sources, signaux, synthèse', 'topics, sources, signals, summary'),
+     'dimensions': [
+         {'name': T('Veille · Sujets', 'Watch · Topics'),
+          'hub': T('<b>Ma veille</b><br>Ce que je surveille, et pourquoi', '<b>My watch</b><br>What I follow, and why'),
+          'branches': [
+              B(T('<b>Sujet 1</b>', '<b>Topic 1</b>'), [T('Signal', 'Signal'), T('Signal', 'Signal')]),
+              B(T('<b>Sujet 2</b>', '<b>Topic 2</b>'), [T('Signal', 'Signal')]),
+              B(T('<b>Sujet 3</b>', '<b>Topic 3</b>'), [T('Signal', 'Signal')]),
+              B(T('<b>Sources</b>', '<b>Sources</b>'), to=1),
+              B(T('<b>Synthèse du mois</b>', '<b>Monthly summary</b>'), [T('Ce qui change', 'What is changing'), T('Ce que j\'en fais', 'What I do about it')]),
+          ]},
+         {'name': T('Veille · Sources', 'Watch · Sources'),
+          'hub': T('<b>Sources</b><br>Colle une adresse sur la toile : elle devient un node', '<b>Sources</b><br>Paste an address on the canvas: it becomes a node'),
+          'branches': [
+              B(T('<b>Sites et blogs</b>', '<b>Sites and blogs</b>')),
+              B(T('<b>Lettres d\'information</b>', '<b>Newsletters</b>')),
+              B(T('<b>Personnes à suivre</b>', '<b>People to follow</b>')),
+              B(T('<b>Rapports</b>', '<b>Reports</b>')),
+          ]},
+     ]},
 ]
 
 BY_KEY = {demo['key']: demo for demo in DEMOS}
