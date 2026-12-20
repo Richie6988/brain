@@ -114,7 +114,7 @@ const signedIn = setInterval(() => {
     if (!new URLSearchParams(location.search).has('room')) demos?.welcome(guide?.welcome);
     room?.start();  // salon du lien (?room=) ou le sien resté ouvert
     missions?.start();
-    metrics?.start();
+    if (!document.getElementById('log')?.dataset.visitor) metrics?.start();  // un visiteur n'écrit rien sur le serveur (VisitorGate)
 }, 400);
 
 const metrics = part('metrics', () => createMetrics());  // compteurs anonymes et erreurs JavaScript (onglet Usage de l'administrateur)

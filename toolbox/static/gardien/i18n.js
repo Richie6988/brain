@@ -48,7 +48,7 @@ export async function setLang(next) {
     try {
         localStorage.setItem(KEY, next);
     } catch { /* stockage indisponible */ }
-    if (typeof isLoggedIn !== 'undefined' && isLoggedIn) await post('/save-profile/', { language: next }).catch(() => {});
+    if (typeof isLoggedIn !== 'undefined' && isLoggedIn && !document.getElementById('log')?.dataset.visitor) await post('/save-profile/', { language: next }).catch(() => {});
     reload();
 }
 
@@ -66,7 +66,7 @@ export async function syncAccount() {
             localStorage.setItem(KEY, saved);
         } catch { /* stockage indisponible */ }
         reload();
-    } else if (!DICTS[saved]) {
+    } else if (!DICTS[saved] && !document.getElementById('log')?.dataset.visitor) {  // un visiteur n'écrit rien (VisitorGate)
         await post('/save-profile/', { language: current }).catch(() => {});
     }
 }

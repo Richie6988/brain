@@ -8,6 +8,8 @@
   l'accueil, où l'on entre en invité sans inscription. Quand l'hôte ferme le salon ou que la connexion est perdue, le
   panneau du salon s'ouvre de lui-même pour que la sortie soit visible. Pas par le tunnel d'un Nodz local ni sur un
   Nodz privé : il n'y a pas d'univers à y créer, le bouton reste « Quitter ».
+- Un visiteur n'essaie plus d'envoyer de métriques ni d'enregistrer sa langue sur le serveur, ce qu'il n'a pas le droit
+  de faire : plus d'erreurs 403 dans sa console.
 
 ## Modèles réunion, thèse et veille
 
