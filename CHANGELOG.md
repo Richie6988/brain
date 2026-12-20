@@ -1,5 +1,14 @@
 # Changelog
 
+## Likes : un par personne, retirable
+
+- Le like se comporte comme un vote : un clic droit sur le node le donne (le node tourne, les cœurs éclatent), un
+  second clic droit le retire. La pastille aussi est un bouton : un clic retire le like.
+- La pastille n'affiche plus de nombre pour un seul like ; elle ne le montre que pour les anciens univers qui en
+  comptent plusieurs.
+- Le Profil passe au niveau des fenêtres (`--z-modal`) : les pastilles ne le recouvrent plus. Elles restent sous la
+  barre du node et les panneaux, et suivent le node à chaque image, poignée de taille comprise.
+
 ## Deux erreurs de la console
 
 - « quantumData[0] is undefined » (4D.js) : Suppr ou Retour arrière, après qu'une dimension s'est rechargée sous un

@@ -204,7 +204,7 @@ export default {
     "ide.run": "Run",
     "ide.runTitle": "Run (Ctrl+Enter)",
     "ide.saveTitle": "Save to the node and close (Esc)",
-    "lk.count": "{n} like(s): right-click the node to add one",
+    "lk.remove": "Remove the like (or right-click the node)",
     "lnk.add": "Add",
     "lnk.copied": "Path copied, paste it in your file manager: {path}",
     "lnk.hint": "A web address, or the path of a file or folder on this computer. Typed in a node, they become links by themselves.",

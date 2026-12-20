@@ -958,9 +958,10 @@ function createNode(x,y,id) {
     });
 
     nodeGroup.addEventListener('mousedown', function(event) {
-        if (event.button === 2) {  // un like : le node tourne, l'éclat de cœurs et la pastille sont dans gardien/likes.js
-            flipCoin(this);
-            nodeGroup.setAttribute('likes', (parseInt(nodeGroup.getAttribute('likes')) || 0) + 1);
+        if (event.button === 2) {  // un like par personne, retiré au second clic droit ; l'éclat et la pastille sont dans gardien/likes.js
+            const liked = (parseInt(nodeGroup.getAttribute('likes')) || 0) > 0;
+            if (!liked) flipCoin(this);
+            nodeGroup.setAttribute('likes', liked ? 0 : 1);
             save(nodeGroup);
         }
     });

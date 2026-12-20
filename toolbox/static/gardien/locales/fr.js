@@ -207,7 +207,7 @@ export default {
     "ide.run": "Exécuter",
     "ide.runTitle": "Exécuter (Ctrl+Entrée)",
     "ide.saveTitle": "Enregistrer dans le node et fermer (Échap)",
-    "lk.count": "{n} like(s) : clic droit sur le node pour en ajouter un",
+    "lk.remove": "Retirer le like (ou clic droit sur le node)",
     "lnk.add": "Ajouter",
     "lnk.copied": "Chemin copié, à coller dans l'explorateur : {path}",
     "lnk.hint": "Une adresse web, ou le chemin d'un fichier ou d'un dossier de ce poste. Écrits dans un node, ils deviennent des liens d'eux-mêmes.",

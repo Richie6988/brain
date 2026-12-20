@@ -900,9 +900,11 @@ body.gardien-reader #gardien-nodebar { visibility: hidden; }
 #gardien-room .gsal-activity small { color: var(--nz-subtle); }
 /* Likes (likes.js) : pastille rose au coin haut droit du node (cœur et nombre), éclat de cœurs à chaque like. */
 #gardien-likes { position: fixed; inset: 0; z-index: calc(var(--z-overlay) + 1); pointer-events: none; overflow: hidden; }
-#gardien-likes .glk-badge { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 3px; height: 20px; padding: 0 7px 0 5px;
-    box-sizing: border-box; font: 700 11px var(--font-mono); color: #fff; background: #ff4d8d; border: 2px solid var(--nz-bg);
-    border-radius: 10px; box-shadow: 0 0 10px rgba(255, 77, 141, 0.55); }
+#gardien-likes .glk-badge { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 3px; height: 20px; min-width: 20px; margin: 0;
+    padding: 0 7px 0 5px; box-sizing: border-box; font: 700 11px var(--font-mono); color: #fff; background: #ff4d8d; border: 2px solid var(--nz-bg);
+    border-radius: 10px; box-shadow: 0 0 10px rgba(255, 77, 141, 0.55); pointer-events: auto; cursor: pointer; }
+#gardien-likes .glk-badge:has(b:empty) { justify-content: center; padding: 0; }
+#gardien-likes .glk-badge b:empty { display: none; }
 #gardien-likes .glk-badge[hidden] { display: none; }
 #gardien-likes .glk-badge.bump { animation: glk-bump 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
 #gardien-likes .glk-icon { width: 11px; height: 11px; fill: currentColor; }

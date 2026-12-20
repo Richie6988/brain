@@ -1,7 +1,9 @@
-// Likes des nodes. Clic droit sur un node : il tourne sur lui-même (Nodz) et gagne un like, enregistré aussitôt.
+// Likes des nodes, comme un vote : un par personne. Clic droit sur un node : il tourne sur lui-même (Nodz) et gagne
+// le like ; un second clic droit, ou un clic sur la pastille, le retire. Enregistré aussitôt.
 // Ici, l'animation et la pastille : un cœur éclate au centre du node et des petits cœurs s'en échappent ; une
-// pastille au coin haut droit porte le nombre de likes. Elle suit la règle d'attrape : cachée quand le node est trop
-// petit à l'écran (KNOB_ROOM). Le like se lit sur l'attribut « likes » du node : un like venu d'un salon s'anime aussi.
+// pastille au coin haut droit, sous les panneaux, suit le node à chaque image (déplacement, taille). Elle ne porte un
+// nombre qu'au-delà d'un like (anciens univers). Elle suit la règle d'attrape : cachée quand le node est trop petit à
+// l'écran (KNOB_ROOM). Le like se lit sur l'attribut « likes » du node : un like venu d'un salon s'anime aussi.
 
 import { show, setStyle } from './frames.js';
 import { t } from './i18n.js';
@@ -31,8 +33,17 @@ export function createLikes() {
 
     function badge(id) {
         if (!badges.has(id)) {
-            const b = Object.assign(document.createElement('span'), { className: 'glk-badge' });
+            const b = Object.assign(document.createElement('button'), { type: 'button', className: 'glk-badge', title: t('lk.remove') });
+            b.setAttribute('aria-label', t('lk.remove'));
             b.append(heart('glk-icon'), document.createElement('b'));
+            b.addEventListener('mousedown', event => event.stopPropagation());
+            b.addEventListener('click', event => {
+                event.stopPropagation();
+                const node = document.getElementById(id);
+                if (!node) return;
+                node.setAttribute('likes', 0);
+                save(node);
+            });
             layer.append(b);
             badges.set(id, b);
         }
@@ -57,12 +68,8 @@ export function createLikes() {
             const square = node.getAttribute('shape') === 'square';
             const x = square ? at.r.right : at.x + at.half * Math.SQRT1_2;
             const y = square ? at.r.top : at.y - at.half * Math.SQRT1_2;
-            const n = String(likesOf(node));
-            const count = b.lastChild;
-            if (count.textContent !== n) {
-                count.textContent = n;
-                b.title = t('lk.count', { n });
-            }
+            const n = likesOf(node) > 1 ? String(likesOf(node)) : '';
+            if (b.lastChild.textContent !== n) b.lastChild.textContent = n;
             setStyle(b, 'transform', `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`);
             show(b, true);
         });

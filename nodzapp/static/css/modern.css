@@ -151,7 +151,7 @@
 /* --- Profil : une fenêtre sur les jetons, comme le Guide et les panneaux (sombre en Nuit et Ardoise, claire en Clair),
    en-tête (avatar à l'initiale, nom, e-mail, offre), onglets en segmenté (Compte, Activité, Premium, Ton avis),
    fermeture par la croix commune (.nz-x). Les styles en ligne de l'ancien profil sont neutralisés ici. */
-#profile { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); background: rgba(5, 8, 18, 0.45); }
+#profile { z-index: var(--z-modal); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); background: rgba(5, 8, 18, 0.45); }
 #profile .profile-content {
     position: relative; width: min(860px, 92vw); max-width: none; height: auto; min-height: min(460px, 80vh); max-height: 86vh; padding: 18px 22px 22px; box-sizing: border-box;
     background: var(--nz-card); color: var(--nz-text); border: 1px solid var(--nz-card-line); border-radius: 22px; box-shadow: var(--nz-card-shadow);
