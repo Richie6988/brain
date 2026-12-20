@@ -1,5 +1,12 @@
 # Changelog
 
+## Palette de commandes
+
+- **Ctrl+K** (Cmd+K) ouvre une palette : tous les boutons du dock et du menu Plus, la recherche, Nouveau node,
+  Disposition des nodes sélectionnés, aller dans une autre dimension, et dès deux lettres les nodes de toutes les
+  dimensions (un choix y voyage). Flèches, Entrée, Échap ; accents et casse ignorés. Inactive pendant l'écriture dans
+  un node ou un IDE. Ligne ajoutée au guide.
+
 ## Portail vers une dimension supprimée
 
 - **Supprimer une dimension ferme les portails qui y menaient**, en base et sur la page (l'ancien nettoyage cherchait

@@ -30,6 +30,7 @@ import { createCaptions } from './captions.js';
 import { createSelection } from './selection.js';
 import { createNodebar } from './nodebar.js';
 import { createPhysics } from './physics.js';
+import { createPalette } from './palette.js';
 import './portal.js';  // window.portalRing : l'anneau vivant des portails, que Nodz pose en créant un node
 import { createReminders } from './reminders.js';
 import { createRoom } from './room.js';
@@ -177,6 +178,7 @@ const disposition = part('disposition', () => createDisposition({ bridge, say, o
 } }));
 part('cutter', () => createCutter({ timeline }));  // X maintenu ou Ciseaux : un trait tranche les liens qu'il traverse
 part('dock', () => createDock());  // après tous les boutons ajoutés au dock : ses groupes et son menu « Plus »
+part('palette', () => createPalette({ bridge, disposition }));  // Ctrl+K : commandes, dimensions et nodes au clavier
 
 // Maj, Espace, Suppr, Tab, Ctrl+Z… sont des raccourcis de Nodz tant qu'on n'écrit pas. Écrire, c'est avoir le focus
 // dans un champ, où qu'il soit (recherche, panneaux, IDE), pas seulement dans le texte d'un node.
