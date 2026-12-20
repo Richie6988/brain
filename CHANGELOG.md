@@ -1,5 +1,15 @@
 # Changelog
 
+## Hyperspace : portail entre deux nodes
+
+- Ctrl + clic (Cmd sur Mac) choisit un node de l'hyperspace, en pointillés ; un second en fait une paire. Une barre
+  au-dessus du dock propose « Relier par un portail » quand les deux sont dans des dimensions différentes, et dit
+  pourquoi sinon (même dimension, déjà reliés). Échap ou × annule le choix.
+- Route `toolbox/portal` : chaque node gagne une entrée de portail vers l'autre, sans doublon ; même dimension, node
+  inconnu ou deux fois le même sont refusés. La dimension ouverte est relue en sortant, son portail s'y voit.
+- Rappel : glisser un node vers une autre colonne le change déjà de dimension, ses liens devenant des portails.
+- Guide : une ligne Hyperspace.
+
 ## Forme des nouveaux nodes, dans le dock
 
 - Un bouton Forme, à côté du style des liens, choisit la forme des prochains nodes : cercle, carré ou sans contour.

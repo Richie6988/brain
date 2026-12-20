@@ -9,6 +9,7 @@ urlpatterns = [
     path('search', api.search),
     path('side', api.side),
     path('move', api.move),
+    path('portal', api.portal),
     path('reminders', api.reminders),
     path('nodes', api.node_index),
     path('nodes/meta', api.node_meta),

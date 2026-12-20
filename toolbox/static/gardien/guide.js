@@ -94,6 +94,9 @@ const CARDS_FR = [
     ['Liens', 'Une adresse web ou un chemin de ce poste (C:\\…, /home/…) écrit dans un node devient un lien ; le bouton Lien de la barre '
         + 'de texte en ajoute un. Un clic l\'ouvre (pendant la saisie : [Ctrl] + clic) : le web dans un onglet, un fichier ou un dossier '
         + 'avec son application quand Nodz tourne sur ce poste ; en ligne, le chemin est copié.'],
+    ['Hyperspace', 'Le cube en haut à droite : chaque dimension devient une colonne. Un clic sur un node y voyage ; glisser un node '
+        + 'vers une autre colonne le change de dimension, ses liens deviennent des portails. [Ctrl] + clic sur deux nodes de '
+        + 'dimensions différentes, puis Relier par un portail. Échap ou le cube : retour.'],
     ['Importer / Exporter', 'Bouton du dock : une carte (Markdown, OPML, FreeMind, XMind) se pose en arbre, un tableau (CSV, Excel, JSON) '
         + 'en nodes, un CSV exporté par Nodz redonne ses nodes et ses liens ; la sélection, la dimension ou les filtres repartent en CSV, '
         + 'Markdown, OPML, FreeMind ou PDF. Plus court : dépose (ou colle) sur la toile un fichier, une image ou une adresse web, '
@@ -182,6 +185,9 @@ const CARDS_EN = [
     ['Links', 'A web address or a path on this computer (C:\\…, /home/…) typed in a node becomes a link; the Link button of the text '
         + 'toolbar adds one. A click opens it (while typing: [Ctrl] + click): the web in a tab, a file or folder with its application '
         + 'when Nodz runs on this computer; online, the path is copied.'],
+    ['Hyperspace', 'The cube at the top right: each dimension becomes a column. A click on a node travels there; dragging a node '
+        + 'to another column moves it to that dimension, its links become portals. [Ctrl] + click two nodes of different '
+        + 'dimensions, then Link with a portal. Esc or the cube: back.'],
     ['Import / Export', 'Dock button: a map (Markdown, OPML, FreeMind, XMind) lands as a tree, a table (CSV, Excel, JSON) '
         + 'as nodes, a CSV exported by Nodz restores its nodes and links; the selection, the dimension or the filters go out as CSV, '
         + 'Markdown, OPML, FreeMind or PDF. Quicker: drop (or paste) a file, an image or a web address on the canvas, '

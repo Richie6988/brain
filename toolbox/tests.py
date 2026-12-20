@@ -893,6 +893,23 @@ class MoveTests(TestCase):
         self.assertEqual(json.loads(d.quantum), [{'node': 'N-1', 'layer': '2'}])
         self.assertEqual(dict(Link.objects.filter(user=self.user).values_list('link_id', 'archive')), {1: True, 2: False})
 
+    def portal(self, **body):
+        return self.client.post('/api/v1/toolbox/portal', json.dumps(body), content_type='application/json')
+
+    def test_portal_between_two_dimensions(self):
+        from nodzapp.models import Node
+
+        get = lambda i: json.loads(Node.objects.get(user=self.user, node_id=i).quantum)
+        self.assertEqual(self.portal(a='N-2', b='N-4').json(), {'made': True})
+        self.assertEqual(get(2), [{'node': 'N-4', 'layer': '3'}])
+        self.assertEqual(get(4), [{'node': 'N-1', 'layer': '1'}, {'node': 'N-2', 'layer': '1'}])
+        self.assertEqual(self.portal(a='N-4', b='N-2').json(), {'made': False})  # déjà là : pas doublé
+        self.assertEqual(get(2), [{'node': 'N-4', 'layer': '3'}])
+        # Même dimension, node inconnu ou deux fois le même : refusé, rien n'est écrit.
+        for body in ({'a': 'N-1', 'b': 'N-2'}, {'a': 'N-1', 'b': 'N-99'}, {'a': 'N-1', 'b': 'N-1'}, {'a': 'x', 'b': 'N-4'}):
+            self.assertEqual(self.portal(**body).status_code, 400)
+        self.assertEqual(get(1), [{'node': 'N-4', 'layer': '3'}])
+
     def test_refusals(self):
         self.assertEqual(self.move(ref='N-1', layer=1, y=0).status_code, 400)   # déjà là
         self.assertEqual(self.move(ref='N-1', layer=9, y=0).status_code, 400)   # dimension inconnue

@@ -234,6 +234,31 @@ def move(request, body):
     return JsonResponse({'portals': cut})
 
 
+@api('POST')
+@transaction.atomic
+def portal(request, body):
+    """Hyperspace : un portail entre deux nodes de dimensions différentes, comme ceux qu'ouvre un déplacement. Chacun
+    gagne une entrée `quantum` vers l'autre ; un portail déjà là n'est pas doublé."""
+    refs = [body.get('a'), body.get('b')]
+    if not all(isinstance(ref, str) and re.fullmatch(r'N-\d+', ref) for ref in refs) or refs[0] == refs[1]:
+        raise ChangeError('a, b : deux identifiants de node (N-12)')
+    found = {f'N-{n.node_id}': n for n in Node.objects.select_for_update().filter(
+        user=request.user, archive=False, node_id__in=[int(ref[2:]) for ref in refs]).select_related('layer')}
+    if len(found) != 2:
+        raise ChangeError('node introuvable')
+    a, b = found[refs[0]], found[refs[1]]
+    if a.layer_id == b.layer_id:
+        raise ChangeError('les deux nodes sont dans la même dimension : un lien les relie')
+    made = False
+    for one, other in ((a, b), (b, a)):
+        entries = _listed(one.quantum)
+        if not any(isinstance(e, dict) and e.get('node') == f'N-{other.node_id}' for e in entries):
+            one.quantum = json.dumps(entries + [{'node': f'N-{other.node_id}', 'layer': str(other.layer.layer_id)}])
+            one.save(update_fields=['quantum'])
+            made = True
+    return JsonResponse({'made': made})
+
+
 @api('GET', 'PATCH')
 def dimensions(request, body):
     """Liste des dimensions : épinglées (gardées sur le serveur) et nombre de nodes de chacune."""

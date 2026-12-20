@@ -12,6 +12,8 @@
 // les plus proches, en étiquette les autres, construits au premier passage. Un clic sur l'un y voyage.
 // Glisser un node vers une autre colonne le fait changer de dimension (route toolbox/move) : ses liens y deviennent des
 // portails vers ses anciens voisins, dessinés en arcs ; la dimension ouverte est relue en sortant.
+// Ctrl + clic (Cmd sur Mac) choisit un node, puis un second : deux nodes de dimensions différentes se relient par un
+// portail (route toolbox/portal), depuis la petite barre qui apparaît au-dessus du dock.
 
 import { api } from './api.js';
 import { documents } from './documents.js';
@@ -63,11 +65,64 @@ export function createSide({ bridge, say, filters }) {
     let scene = null, busy = false;
     cube.addEventListener('click', () => (scene ? close() : open()));
 
+    // Deux nodes choisis au Ctrl + clic, et la barre qui les relie par un portail.
+    let picked = [];
+    const bar = Object.assign(document.createElement('div'), { id: 'gardien-side-pick', className: 'nz-panel', hidden: true });
+    const note = document.createElement('span');
+    const join = Object.assign(document.createElement('button'), { type: 'button', className: 'gg-primary', textContent: t('side.portal') });
+    const unpick = Object.assign(document.createElement('button'), { type: 'button', className: 'nz-x', title: t('side.pickClear') });
+    unpick.setAttribute('aria-label', t('side.pickClear'));
+    bar.append(note, join, unpick);
+    document.body.append(bar);
+    const live = () => document.getElementById('shareButton')?.classList.contains('gardien-room-live');
+    // Nom court d'un node : sa première ligne (texte du serveur pour les autres dimensions), sinon son fichier.
+    const named = n => {
+        const words = ((n.text ?? n.plain ?? '').trim().split('\n')[0].trim() || n.file || n.id).replace(/\s+/g, ' ');
+        return words.length > 28 ? `${words.slice(0, 27)}…` : words;
+    };
+    const linked = (a, b) => scene.portals.some(p => (p.a === a && p.b === b) || (p.a === b && p.b === a));
+    function showPicks() {
+        scene?.nodes.forEach(n => n.el?.classList.toggle('gs-picked', picked.includes(n)));
+        bar.hidden = !picked.length;
+        const [a, b] = picked;
+        join.hidden = !b;
+        join.disabled = !b || a.layer === b.layer || linked(a, b);
+        note.textContent = !b ? t('side.pickOne', { name: named(a ?? { id: '' }) })
+            : a.layer === b.layer ? t('side.pickSame') : linked(a, b) ? t('side.pickDone') : t('side.pickTwo', { a: named(a), b: named(b) });
+    }
+    function pick(n) {
+        if (live()) return;  // les autres ne verraient pas le portail
+        picked = picked.includes(n) ? picked.filter(m => m !== n) : [...picked, n].slice(-2);
+        showPicks();
+    }
+    const clearPicks = () => { picked = []; showPicks(); };
+    unpick.addEventListener('click', clearPicks);
+    join.addEventListener('click', async () => {
+        const [a, b] = picked;
+        join.disabled = true;
+        try {
+            await api.request('POST', 'toolbox/portal', { a: a.id, b: b.id });
+        } catch (error) {
+            say(t('side.portalError', { error: error.message }), 'error');
+            showPicks();
+            return;
+        }
+        if (!scene) return;
+        scene.portals.push({ a, b, el: scene.portalLayer.appendChild(make('path')) });
+        [a, b].forEach(n => { n.gate = true; });  // bout de portail : toujours montré
+        scene.far = scene.far.filter(m => m !== a && m !== b);
+        if (a.here || b.here) scene.moved = true;  // la dimension ouverte est relue en sortant : son portail s'y voit
+        frame(1);
+        sift();
+        say(t('side.portalMade', { a: named(a), b: named(b) }));
+        clearPicks();
+    });
+
     // En vue de côté, Nodz ne crée ni n'écrit rien : seules ses touches de déplacement passent.
     document.addEventListener('keydown', event => {
         if (!scene) return;
         if (event.target.closest?.('input, textarea')) return;  // la recherche des filtres reste utilisable
-        if (event.key === 'Escape') close();
+        if (event.key === 'Escape') { if (picked.length) clearPicks(); else close(); }
         if (KEYS.has(event.key)) return;
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -156,6 +211,7 @@ export function createSide({ bridge, say, filters }) {
                 }
             }
         }
+        if (picked.includes(n)) g.classList.add('gs-picked');
         g.addEventListener('pointerdown', event => grab(event, n));
         g.addEventListener('mousedown', event => event.stopPropagation());  // le glissé tient le node, pas la vue
         return g;
@@ -166,6 +222,7 @@ export function createSide({ bridge, say, filters }) {
     function grab(event, n) {
         if (event.button !== 0 || busy) return;
         event.stopPropagation();
+        if (event.ctrlKey || event.metaKey) return pick(n);
         const start = [event.clientX, event.clientY], home = { fx: n.fx, y: n.y };
         let target = null, slid = false;
         const place = e => {
@@ -446,6 +503,7 @@ export function createSide({ bridge, say, filters }) {
     }
 
     function teardown() {
+        clearPicks();
         scene?.group.remove();
         scene = null;
         document.body.classList.remove('gardien-side-on');

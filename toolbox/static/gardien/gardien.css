@@ -530,6 +530,14 @@ body.nz-light .gardien-side-layer .gs-file { color: var(--nz-plum); }
 .gardien-side-layer .gs-guides line.here { stroke: rgba(30, 144, 255, 0.6); stroke-dasharray: none; }
 .gardien-side-layer .gs-guides line.gs-target { stroke: var(--nz-positive); stroke-width: 6px; stroke-dasharray: none; }  /* colonne d'arrivée d'un node glissé */
 .gardien-side-layer .gs-node.gs-held { cursor: grabbing; }
+.gardien-side-layer .gs-node.gs-picked .gs-shape { stroke-width: 7px; stroke-dasharray: 10 6; filter: drop-shadow(0 0 14px var(--c)); }  /* choisi au Ctrl + clic */
+#gardien-side-pick { position: fixed; left: 50%; bottom: calc(var(--nz-dock-space, 72px) + 12px); transform: translateX(-50%); z-index: var(--z-panel);
+    display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px); padding: 8px 14px 8px 16px; border-radius: 999px; }
+#gardien-side-pick[hidden], #gardien-side-pick .gg-primary[hidden] { display: none; }
+#gardien-side-pick > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gardien-side-pick .gg-primary { flex: none; padding: 6px 14px; }
+#gardien-side-pick .gg-primary:disabled { opacity: var(--nz-disabled); cursor: default; }
+#gardien-side-pick .nz-x { margin: -4px -6px -4px 0; }
 .gardien-side-layer .gs-node.gs-held .gs-shape { stroke-width: 6px; filter: drop-shadow(0 0 16px var(--c)); }
 .gardien-side-layer .gs-guides text { fill: var(--nz-muted); font: 600 34px var(--font-mono); text-anchor: middle; }
 .gardien-side-layer .gs-guides text.here { fill: var(--nz-blue); }
