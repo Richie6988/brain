@@ -1,0 +1,43 @@
+/* Jetons de Nodz : couleurs, polices du chrome. Chargé avant toutes les feuilles ; toute valeur du chrome passe
+   par un jeton (une nouvelle couleur entre ici d'abord). Le canevas, les nodes et le zoom ne sont pas concernés. */
+
+:root {
+    --nz-glass: rgba(10, 16, 30, 0.72);
+    --nz-glass-strong: rgba(10, 16, 30, 0.92);
+    --nz-line: rgba(148, 163, 184, 0.22);
+    --nz-text: #e2e8f0;
+    --nz-muted: #94a3b8;
+    --nz-violet: #6848A6;
+    --nz-plum: #440852;
+    --nz-blue: #1E90FF;
+    --nz-glow: 0 0 0 1px rgba(104, 72, 166, 0.7), 0 6px 18px rgba(104, 72, 166, 0.4);
+    --nz-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    /* Fenêtres : même langage que la pastille, le chat et le lecteur du Gardien (verre sombre, liseré violet) */
+    --nz-card: rgba(5, 12, 23, 0.92);
+    --nz-card-line: rgba(104, 72, 166, 0.6);
+    --nz-card-text: #e2e8f0;
+    --nz-card-title: #b89af2;
+    --nz-inner: rgba(148, 163, 184, 0.08);
+    --nz-field: rgba(148, 163, 184, 0.12);
+    --nz-field-line: rgba(148, 163, 184, 0.3);
+    --nz-gradient: linear-gradient(135deg, #6848A6, #1E90FF);
+    --nz-card-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 24px rgba(104, 72, 166, 0.25);
+    --nz-bg: #050c17;           /* Nuit */
+    --nz-lilac: #b89af2;        /* texte et liseré d'accent sur sombre */
+    --nz-text-strong: #f8fafc;
+    --nz-positive: #33FF99;     /* créer, succès, en direct */
+    --nz-select: #f3ee58;       /* sélection de node */
+    --nz-danger: #FF6B6B;
+    --font-ui: Inter, system-ui, sans-serif;
+    --font-mono: 'Cascadia Code', monospace;
+}
+body.nz-light {
+    --nz-card: rgba(255, 255, 255, 0.96);
+    --nz-card-line: rgba(104, 72, 166, 0.35);
+    --nz-card-text: #440852;
+    --nz-card-title: #6848A6;
+    --nz-inner: #fff;
+    --nz-field: rgba(68, 8, 82, 0.05);
+    --nz-field-line: rgba(68, 8, 82, 0.2);
+    --nz-card-shadow: 0 16px 40px rgba(68, 8, 82, 0.18);
+}
