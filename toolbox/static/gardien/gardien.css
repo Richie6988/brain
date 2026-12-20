@@ -282,6 +282,33 @@ body.nz-light .gx-span, body.nz-light .gx-count { color: var(--nz-violet); }
 #gardien-outline [aria-selected=true] > span { background: rgba(30, 144, 255, 0.18); box-shadow: inset 3px 0 0 var(--nz-blue); }
 #gardien-outline [role=treeitem]:focus-visible > span { outline: 2px solid var(--nz-focus); outline-offset: -2px; }
 #gardien-outline > p { margin: 4px 8px; color: var(--nz-muted); }
+
+/* Premiers pas : une pastille en bas à gauche, sa barre de progression, la carte des étapes au-dessus. */
+#gardien-missions { position: fixed; left: 16px; bottom: 20px; z-index: var(--z-hud); display: grid; justify-items: start; gap: 8px; }
+#gardien-missions[hidden], #gardien-missions-card[hidden] { display: none; }
+#gardien-missions .gmi-pill { position: relative; overflow: hidden; padding: 8px 14px 10px; border: 1px solid var(--nz-card-line); border-radius: 999px;
+    background: var(--nz-card); color: var(--nz-text); font: 600 12px var(--font-ui); cursor: pointer; box-shadow: var(--nz-card-shadow);
+    transition: transform var(--dur-1) var(--ease-out); }
+#gardien-missions .gmi-pill::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--done, 0) * 100%);
+    background: var(--nz-gradient); transition: width var(--dur-3) var(--ease-out); }
+#gardien-missions .gmi-pill:hover { transform: translateY(-1px); }
+#gardien-missions .gmi-pill.gmi-ding { animation: gmi-ding var(--dur-3) var(--ease-spring); }
+@keyframes gmi-ding { 50% { transform: scale(1.08); } }
+#gardien-missions-card { width: min(300px, calc(100vw - 32px)); padding: 12px 14px; }
+#gardien-missions-card .gmi-hide { border: 0; background: none; color: var(--nz-muted); font: 12px var(--font-ui); cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+#gardien-missions-card .gmi-hide:hover { color: var(--nz-text); background: var(--nz-inner); }
+#gardien-missions-card ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+#gardien-missions-card li { display: grid; grid-template-columns: 18px 1fr; column-gap: 8px; }
+#gardien-missions-card li::before { content: ''; grid-row: span 2; width: 14px; height: 14px; margin-top: 2px; border: 1.5px solid var(--nz-subtle); border-radius: 50%; box-sizing: border-box; }
+#gardien-missions-card li.done::before { border-color: var(--nz-positive); background: var(--nz-positive)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23052016' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.5l2.6 2.5L12 5.5'/%3E%3C/svg%3E") center / 12px no-repeat; }
+body.nz-light #gardien-missions-card li.done::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.5l2.6 2.5L12 5.5'/%3E%3C/svg%3E"); }
+#gardien-missions-card li b { font-weight: 600; }
+#gardien-missions-card li.done b { color: var(--nz-muted); text-decoration: line-through; }
+#gardien-missions-card li small { color: var(--nz-text-soft); font-size: 12px; }
+#gardien-missions-card li.done small { display: none; }
+@media (prefers-reduced-motion: reduce) { #gardien-missions .gmi-pill.gmi-ding { animation: none; } }
+@media (max-width: 600px) { #gardien-missions { left: 8px; bottom: calc(var(--nz-dock-space, 130px) + 8px); } }
 #gardien-search-results p { margin: 4px 10px; color: var(--nz-subtle); font-size: 11px; }
 body.nz-light #gardien-toast p { box-shadow: var(--nz-shadow); }
 

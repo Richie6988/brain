@@ -557,6 +557,7 @@ export function createRoom({ bridge, say }) {
             role = 'host';
             connect(room.token);
             render();
+            document.dispatchEvent(new CustomEvent('gardien-room-opened'));  // missions de prise en main
         } catch (error) {
             say(`${t('room.title')} : ${error.message}`, 'error');
         }

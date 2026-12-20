@@ -1,5 +1,12 @@
 # Changelog
 
+## Premiers pas
+
+- **Pastille « Premiers pas »** en bas à gauche (au-dessus du dock sur téléphone) : cinq gestes à découvrir, créer
+  un node, relier, ouvrir une dimension, déposer un fichier, inviter. Chacun se coche de lui-même quand il a lieu, avec
+  un message ; ce que l'univers montre déjà est coché à l'arrivée. Barre de progression, « Masquer » pour de bon,
+  état gardé par navigateur, absente dans un salon.
+
 ## Plan de la dimension
 
 - **Alt+P** (ou « Plan de la dimension » dans la palette) ouvre à gauche le plan des nodes en arborescence : racines

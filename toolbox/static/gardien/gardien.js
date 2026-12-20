@@ -30,6 +30,7 @@ import { createCaptions } from './captions.js';
 import { createSelection } from './selection.js';
 import { createNodebar } from './nodebar.js';
 import { createPhysics } from './physics.js';
+import { createMissions } from './missions.js';
 import { createOutline } from './outline.js';
 import { createPalette } from './palette.js';
 import './portal.js';  // window.portalRing : l'anneau vivant des portails, que Nodz pose en créant un node
@@ -111,6 +112,7 @@ const signedIn = setInterval(() => {
     // pour la carte de l'hôte, room.js dit chez qui l'on est.
     if (!new URLSearchParams(location.search).has('room')) demos?.welcome(guide?.welcome);
     room?.start();  // salon du lien (?room=) ou le sien resté ouvert
+    missions?.start();
 }, 400);
 
 const branches = part('branches', () => createBranches({ say }));  // replier, ranger en arbre (menu Branche de la barre d'outils du node)
@@ -164,6 +166,7 @@ const timeline = part('history', () => createHistory({ onGesture: (kind, n, movi
     // Un geste d'ici (touche, clic) : pas une suppression reçue d'un salon (message du socket).
     const here = window.event instanceof KeyboardEvent || window.event instanceof MouseEvent;
     if (kind === 'delete' && !moving && here) say(t(n > 1 ? 'g.deletedMany' : 'g.deleted', { n }));
+    if (here && (kind === 'create' || kind === 'link')) missions?.done(kind === 'create' ? 'node' : 'link');
 } }));
 // Ouvrir une dimension (portail, Entrée sur un node) : l'arpège du passage.
 const nodzNewLayer = window.createNewLayer;
@@ -178,6 +181,7 @@ const disposition = part('disposition', () => createDisposition({ bridge, say, o
     physics?.arrange(nodes)?.then(() => bridge.perform({ op: 'frame', refs: nodes.map(node => node.id) }));  // gros ensemble : cadré une fois posé
 } }));
 part('cutter', () => createCutter({ timeline }));  // X maintenu ou Ciseaux : un trait tranche les liens qu'il traverse
+const missions = part('missions', () => createMissions({ say }));  // cinq premiers gestes, pastille en bas à gauche
 part('dock', () => createDock());  // après tous les boutons ajoutés au dock : ses groupes et son menu « Plus »
 const outline = part('outline', () => createOutline({ bridge }));  // Alt+P : plan de la dimension, en arborescence accessible
 part('palette', () => createPalette({ bridge, disposition, extra: () => (outline ? [[t('ol.name'), outline.toggle, 'Alt+P']] : []) }));  // Ctrl+K : commandes, dimensions et nodes au clavier

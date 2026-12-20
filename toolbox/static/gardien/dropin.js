@@ -52,6 +52,7 @@ export function createDropIn({ bridge, dataset, say }) {
                 if (files.length > MAX) say(t('drop.many', { n: MAX }));
                 for (const [i, item] of files.slice(0, MAX).entries()) await file(item, { x: at.x + (i % 4) * STEP * 2, y: at.y - Math.floor(i / 4) * STEP * 2 });
             } else if (url) await link(url, at);
+            document.dispatchEvent(new CustomEvent('gardien-dropped'));  // missions de prise en main
         } catch (error) {
             say(t('drop.failed', { error: error.message }), 'error');
         }
