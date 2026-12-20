@@ -1,5 +1,23 @@
 # Changelog
 
+## Liens web et chemins locaux dans les nodes
+
+Une adresse web (`https://…`, `www.…`) ou un chemin de ce poste (`C:\…`, `\\serveur\partage`, `/home/…`, `~/…`,
+`file:///…`) écrit ou collé dans un node devient un lien en quittant le texte (pas dans les nodes de code). Le bouton
+Lien de la barre de texte en ajoute un, espaces et guillemets compris ; il s'affiche par son nom de fichier ou son
+domaine. Les liens web sont bleus avec un globe, les liens locaux ambrés avec un dossier.
+
+Un clic ouvre le lien (pendant la saisie : Ctrl+clic) :
+
+- web : un onglet ;
+- local, quand Nodz tourne sur ce poste : le fichier ou le dossier s'ouvre avec son application
+  (`POST /api/v1/toolbox/open-local`) ;
+- en ligne : le chemin est copié pour l'explorateur.
+
+`open-local` ne répond qu'en DEBUG, à une requête locale sans en-tête de proxy (`X-Forwarded-For`,
+`Cf-Connecting-Ip`) : jamais sur le VPS ni par un tunnel. Il refuse les programmes et scripts (`.exe`, `.bat`, `.sh`,
+`.py`…, ou un fichier exécutable) et les chemins absents.
+
 ## Panneau des dimensions
 
 Refait pour se lire d'un coup d'oeil : un en-tête (titre, nombre de dimensions), la recherche, puis trois sections,

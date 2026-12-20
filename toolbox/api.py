@@ -6,10 +6,14 @@ salons. Tout est limité au compte connecté ; en lecture, à l'univers de l'hô
 import html
 import json
 import math
+import os
 import re
+import subprocess
+import sys
 import uuid
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Q
 from django.http import JsonResponse
@@ -383,3 +387,43 @@ def room(request, body, token):
     mine = found.host_id == request.user.pk
     return JsonResponse({'name': found.name, 'host': display_name(found.host), 'mine': mine,
                          'visitor': visitor_of(request.user) is not None, 'reader': reader})
+
+
+# Liens locaux des nodes (gardien/hyperlinks.js) : Nodz sur le poste ouvre un fichier ou un dossier avec l'application
+# du système. Jamais en ligne : DEBUG (le mode local), une requête du poste lui-même, sans proxy ni tunnel devant.
+LOOPBACK = ('127.0.0.1', '::1')
+PROGRAMS = re.compile(r'\.(exe|com|bat|cmd|msi|msc|ps1|psm1|vbs|vbe|js|jse|wsf|wsh|scr|pif|cpl|hta|jar|lnk|url|reg|'
+                      r'sh|bash|zsh|fish|command|tool|app|run|bin|appimage|desktop|deb|rpm|py|pyw|pl|rb)$', re.I)
+
+
+def on_this_machine(request):
+    return (settings.DEBUG and request.META.get('REMOTE_ADDR') in LOOPBACK
+            and 'HTTP_X_FORWARDED_FOR' not in request.META and 'HTTP_CF_CONNECTING_IP' not in request.META)
+
+
+def system_open(path):
+    if sys.platform.startswith('win'):
+        os.startfile(path)  # noqa: S606 (chemin vérifié : existe, pas un programme)
+    else:
+        subprocess.Popen(['open' if sys.platform == 'darwin' else 'xdg-open', path],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+@api('POST')
+def open_local(request, body):
+    """Ouvre le fichier ou le dossier d'un lien local, sur le poste où Nodz tourne. Les programmes et scripts ne
+    s'ouvrent pas d'un clic (un texte collé pourrait en désigner un) : 'program'."""
+    if not on_this_machine(request):
+        return JsonResponse({'error': 'local'}, status=403)
+    raw = str(body.get('path') or '') if isinstance(body, dict) else ''
+    path = os.path.realpath(os.path.expanduser(raw.strip())) if raw.strip() else ''
+    if not path or not os.path.exists(path):
+        return JsonResponse({'error': 'absent'}, status=404)
+    executable = os.name == 'posix' and os.access(path, os.X_OK)  # un script sans extension (Linux, macOS)
+    if PROGRAMS.search(path) or (os.path.isfile(path) and executable):  # .app (macOS) est un dossier qui se lance
+        return JsonResponse({'error': 'program'}, status=403)
+    try:
+        system_open(path)
+    except OSError:  # pas d'application d'ouverture sur ce système (xdg-open absent…)
+        return JsonResponse({'error': 'opener'}, status=500)
+    return JsonResponse({'opened': path})

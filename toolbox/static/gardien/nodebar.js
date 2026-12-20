@@ -49,6 +49,7 @@ function kin(node, way) {
 const ARROWS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>';
 const PAGE_BACK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>';
 const PAGE_NEXT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>';
+const WEBLINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
 const TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
 
 // Image : le choix de fichier de Nodz (le même que son double-clic sur l'image).
@@ -96,6 +97,8 @@ const TOOLS = {
         { kind: 'family', label: 'Aa', title: t('nb.font') },
         { icon: 'colorpicking', title: t('nb.textColor'), group: TEXT, index: 4, on: 'mousedown' },
         { icon: 'smiley', title: t('nb.emoji'), group: TEXT, index: 5, on: 'mousedown' },
+        // lien web ou chemin local (hyperlinks.js), ajouté à la fin du texte
+        { kind: 'do', svg: WEBLINK, title: t('nb.weblink'), run: node => document.dispatchEvent(new CustomEvent('gardien-weblink', { detail: { node } })) },
     ],
     canvas: [
         { icon: 'line', title: t('nb.line'), group: CANVAS, index: 4, on: 'mousedown' },

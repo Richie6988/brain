@@ -967,3 +967,25 @@ body.nz-light #gardien-viewer .gv-panel { background: #fff; }
 body.nz-light #gardien-viewer header { color: #440852; }
 body.nz-light #gardien-viewer :is(.gv-tabs button:not(.on), .gv-btn) { color: #440852; }
 @media (prefers-reduced-motion: reduce) { #gardien-viewer { animation: none; } }
+
+/* Liens des nodes (hyperlinks.js) : soulignés, une petite icône devant (globe pour le web, dossier pour un chemin local). */
+.node-text-input a.nz-link { color: #7cc4ff; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; cursor: pointer; overflow-wrap: anywhere; }
+.node-text-input a.nz-link::before { content: ''; display: inline-block; width: 0.85em; height: 0.85em; margin-right: 0.25em; vertical-align: -0.08em; background: currentColor;
+    -webkit-mask: no-repeat center / contain; mask: no-repeat center / contain; }
+.node-text-input a.nz-web::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.4'%3E%3Ccircle cx='8' cy='8' r='6.3'/%3E%3Cpath d='M1.7 8h12.6M8 1.7c2 2 2 10.6 0 12.6M8 1.7c-2 2-2 10.6 0 12.6'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.4'%3E%3Ccircle cx='8' cy='8' r='6.3'/%3E%3Cpath d='M1.7 8h12.6M8 1.7c2 2 2 10.6 0 12.6M8 1.7c-2 2-2 10.6 0 12.6'/%3E%3C/svg%3E"); }
+.node-text-input a.nz-local { color: #f5c26b; }
+.node-text-input a.nz-local::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 3.5h4.5l1.5 1.5h7v8.5h-13z' fill='%23000'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 3.5h4.5l1.5 1.5h7v8.5h-13z' fill='%23000'/%3E%3C/svg%3E"); }
+body.nz-light .node-text-input a.nz-link { color: #1d6fd6; }
+body.nz-light .node-text-input a.nz-local { color: #a3620a; }
+/* Ajouter un lien (bouton Lien de la barre du node) : sous la barre, une adresse ou un chemin. */
+#gardien-weblink { position: fixed; z-index: 46; transform: translateX(-50%); display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; width: min(440px, calc(100vw - 32px));
+    padding: 10px; box-sizing: border-box; color: #e2e8f0; background: rgba(8, 13, 28, 0.96); border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 14px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5); font: 13px Inter, system-ui, sans-serif; animation: gardien-appear 0.16s ease-out; }
+#gardien-weblink[hidden] { display: none; }
+#gardien-weblink input { min-width: 0; padding: 8px 11px; font: 13px 'Cascadia Code', monospace; color: inherit; background: rgba(148, 163, 184, 0.1);
+    border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 9px; outline: none; }
+#gardien-weblink input:focus { border-color: rgba(184, 154, 242, 0.8); }
+#gardien-weblink button { padding: 0 14px; font: 600 13px Inter, system-ui, sans-serif; color: #fff; background: linear-gradient(135deg, #6848A6, #1E90FF); border: 0; border-radius: 9px; cursor: pointer; }
+#gardien-weblink small { grid-column: 1 / -1; color: #94a3b8; font-size: 11px; }

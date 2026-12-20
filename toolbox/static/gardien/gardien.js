@@ -12,6 +12,7 @@ import { createExchange } from './exchange.js';
 import { createIde } from './ide.js';
 import { createDimensions } from './dimensions.js';
 import { createDisposition } from './disposition.js';
+import { createHyperlinks } from './hyperlinks.js';
 import { createFilters } from './filters.js';
 import { createGrab } from './grab.js';
 import { createGuide } from './guide.js';
@@ -121,6 +122,7 @@ createExchange({ dataset, filters, say });  // bouton Export du dock : tout l'im
 createSearch({ bridge });  // recherche du dock : toutes les dimensions, compteur x / y, résultat allumé
 createSchemas({ bridge });  // galerie de modèles : schémas faits de nodes et de liens
 const demos = createDemos({ bridge, guide, say });  // univers de démonstration : galerie et accueil
+createHyperlinks({ say });  // liens web et chemins locaux dans le texte des nodes
 const ide = createIde({ say, bridge });  // IDE des nodes de code, exécution dans le navigateur
 createSide({ bridge, say, filters });  // vue de côté : X = numéro de dimension, Y = Y
 const timeline = createHistory({ onGesture: kind => sfx.play(kind) });  // Ctrl+Z / Ctrl+Y sur tout geste, du clavier ou de la souris

@@ -79,6 +79,9 @@ const CARDS_FR = [
         + 'Le rangement est enregistré, chaque node compte pour sa vraie taille (image, document), un seul Ctrl+Z revient.'],
     ['Documents', 'Un node Fichier montre son PDF, Word, Excel ou PowerPoint dans le node, à la forme de sa page ; ‹ › de sa barre tournent '
         + 'les pages. Double-clic ou Agrandir : la vue en grand (Échap la ferme). La recherche ouvre la page qui contient le mot.'],
+    ['Liens', 'Une adresse web ou un chemin de ce poste (C:\\…, /home/…) écrit dans un node devient un lien ; le bouton Lien de la barre '
+        + 'de texte en ajoute un. Un clic l\'ouvre (pendant la saisie : [Ctrl] + clic) : le web dans un onglet, un fichier ou un dossier '
+        + 'avec son application quand Nodz tourne sur ce poste ; en ligne, le chemin est copié.'],
     ['Importer / Exporter', 'Bouton du dock : une carte (Markdown, OPML, FreeMind, XMind) se pose en arbre, un tableau (CSV, Excel, JSON) '
         + 'en nodes, un CSV exporté par Nodz redonne ses nodes et ses liens ; la sélection, la dimension ou les filtres repartent en CSV, '
         + 'Markdown, OPML, FreeMind ou PDF.'],
@@ -148,6 +151,9 @@ const CARDS_EN = [
         + 'The arrangement is saved, each node counts at its real size (image, document), a single Ctrl+Z goes back.'],
     ['Documents', 'A File node shows its PDF, Word, Excel or PowerPoint inside the node, shaped like its page; ‹ › in its toolbar turn '
         + 'the pages. Double-click or Enlarge: the large view (Esc closes it). Search opens the page that holds the word.'],
+    ['Links', 'A web address or a path on this computer (C:\\…, /home/…) typed in a node becomes a link; the Link button of the text '
+        + 'toolbar adds one. A click opens it (while typing: [Ctrl] + click): the web in a tab, a file or folder with its application '
+        + 'when Nodz runs on this computer; online, the path is copied.'],
     ['Import / Export', 'Dock button: a map (Markdown, OPML, FreeMind, XMind) lands as a tree, a table (CSV, Excel, JSON) '
         + 'as nodes, a CSV exported by Nodz restores its nodes and links; the selection, the dimension or the filters go out as CSV, '
         + 'Markdown, OPML, FreeMind or PDF.'],

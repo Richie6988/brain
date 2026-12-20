@@ -1,7 +1,10 @@
 import json
+import os
+import tempfile
 from datetime import timedelta
+from unittest import mock
 
-from django.test import TestCase, TransactionTestCase
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 
 from nodzapp.models import NodzUser
@@ -109,6 +112,52 @@ class DimensionsTests(TestCase):
         self.assertEqual(self.client.get('/api/v1/toolbox/dimensions').json()['pinned'], [budget.layer_id])
         self.assertEqual(self.client.patch('/api/v1/toolbox/dimensions', {'pinned': 'x'}, content_type='application/json').status_code, 400)
         self.assertEqual(home.layer_id, 1)
+
+class OpenLocalTests(TestCase):
+    # Liens locaux des nodes : ouverts par le système seulement quand Nodz tourne sur le poste (DEBUG, sans proxy).
+    def setUp(self):
+        self.client.force_login(NodzUser.objects.create_user(email='l@nodz.local', password='x'))
+        self.dir = tempfile.mkdtemp()
+        self.doc = os.path.join(self.dir, 'rapport final.pdf')
+        open(self.doc, 'wb').close()
+
+    def open(self, path, **extra):
+        with mock.patch('toolbox.api.system_open') as opener:
+            response = self.client.post('/api/v1/toolbox/open-local', json.dumps({'path': path}), content_type='application/json', **extra)
+        return response, opener
+
+    def test_opens_a_file_or_folder_on_this_machine(self):
+        with override_settings(DEBUG=True):
+            for path in (self.doc, self.dir):
+                response, opener = self.open(path)
+                self.assertEqual(response.status_code, 200)
+                opener.assert_called_once_with(os.path.realpath(path))
+
+    def test_never_online(self):
+        response, opener = self.open(self.doc)  # DEBUG=False : un serveur en ligne
+        self.assertEqual((response.status_code, response.json()['error']), (403, 'local'))
+        with override_settings(DEBUG=True):
+            for header in ('HTTP_X_FORWARDED_FOR', 'HTTP_CF_CONNECTING_IP'):  # derrière un proxy ou un tunnel
+                response, opener = self.open(self.doc, **{header: '203.0.113.9'})
+                self.assertEqual(response.status_code, 403)
+                opener.assert_not_called()
+
+    def test_programs_and_missing_paths_are_refused(self):
+        script = os.path.join(self.dir, 'install.sh')
+        open(script, 'w').close()
+        with override_settings(DEBUG=True):
+            response, opener = self.open(script)
+            self.assertEqual((response.status_code, response.json()['error']), (403, 'program'))
+            if os.name == 'posix':  # un exécutable sans extension
+                tool = os.path.join(self.dir, 'outil')
+                open(tool, 'w').close()
+                os.chmod(tool, 0o755)
+                response, _ = self.open(tool)
+                self.assertEqual((response.status_code, response.json()['error']), (403, 'program'))
+            response, _ = self.open(os.path.join(self.dir, 'absent.pdf'))
+            self.assertEqual((response.status_code, response.json()['error']), (404, 'absent'))
+        opener.assert_not_called()
+
 
 class SearchTests(TestCase):
     def test_search_all_dimensions(self):
