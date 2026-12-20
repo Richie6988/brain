@@ -181,6 +181,10 @@ function load(layer,nodeID){
         }
     })
     .catch(error => {
+        // Dimension introuvable (supprimée) ou réseau coupé : l'univers affiché reste, le chargement est levé.
+        loadingSpinner.style.display = 'none';
+        isLoading = false;
+        document.dispatchEvent(new CustomEvent('nodz-load-failed', { detail: { layer } }));
         console.error('There was a problem with the fetch operation:', error);
     });
 }

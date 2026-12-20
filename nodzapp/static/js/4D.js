@@ -171,6 +171,14 @@ function deleteLayer(layer) {
         if (!response.ok) {
             throw new Error('Network response was not ok');
         } else {
+            // Portails affichés qui menaient à cette dimension : le serveur les a fermés, la page aussi.
+            document.querySelectorAll('[quantum]').forEach(node => {
+                const door = JSON.parse(node.getAttribute('quantum') || '[]')[0];
+                if (door && String(door.layer) === String(layer.id)) {
+                    node.setAttribute('quantum', JSON.stringify([]));
+                    node.children[3].style.display = 'none';
+                }
+            });
             layers = layers.filter(l => l.id !== layer.id);
             if (layer.id === layerNumber) {  // on était dedans : retour à Home (id 1, quel que soit son nom)
                 selectedLayer = layers.find(l => l.id === 1);

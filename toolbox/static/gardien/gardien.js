@@ -56,6 +56,8 @@ function say(text, kind = '') {
     return line;
 }
 
+document.addEventListener('nodz-load-failed', () => say(t('load.failed')));
+
 // Chaque ajout est monté à part : une panne (navigateur mobile, bibliothèque absente) éteint ce module seul, pas le
 // dock ni la barre du node. L'erreur reste visible dans la console.
 function part(name, make) {

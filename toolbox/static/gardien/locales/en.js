@@ -185,6 +185,7 @@ export default {
     "lnk.placeholder": "https://… or C:\\Documents\\report.pdf",
     "lnk.program": "Programs and scripts do not open on a click: run them yourself.",
     "lnk.remote": "This Nodz is online: open this path in your file manager: {path}",
+    "load.failed": "This dimension couldn't open: it may have been deleted.",
     "login.birthdate": "Birth date",
     "login.confirm": "Confirm password",
     "login.email": "Email address",

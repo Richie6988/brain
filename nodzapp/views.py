@@ -352,6 +352,28 @@ def delete_account(request):
 
         return JsonResponse({'message': 'Account successfully deleted.'})
 
+def portal_target(quantum):
+    """Dimension visée par un portail (quantum = [{"node": "N-x", "layer": "n"}]), ou None."""
+    try:
+        data = json.loads(quantum) if quantum else []
+    except (TypeError, ValueError):
+        return None
+    if isinstance(data, list) and data and isinstance(data[0], dict) and data[0].get('layer') not in (None, ''):
+        return str(data[0]['layer'])
+    return None
+
+
+def without_dead_portals(nodes, user):
+    """Les nodes à envoyer, sans les portails vers une dimension qui n'existe plus (rien n'est écrit en base)."""
+    existing = {str(n) for n in Layer.objects.filter(user=user).values_list('layer_id', flat=True)}
+    nodes = list(nodes)
+    for node in nodes:
+        target = portal_target(node.get('quantum'))
+        if target is not None and target not in existing:
+            node['quantum'] = '[]'
+    return nodes
+
+
 @login_required
 def delete_layer(request):
     if request.method == 'POST':
@@ -379,19 +401,12 @@ def delete_layer(request):
                 else:
                     print("Folder does not exist.")
 
-                # CHECK FOR QUANTUM LINKS TO REMOVE
-                nodes = Node.objects.filter(user=user, layer_id=layer_instance).values('quantum')
-                for node in nodes:
-                    quantum_data = json.loads(node['quantum'])
-                    if quantum_data:
-                        for item in quantum_data:
-                            if "id" in item:
-                                try:
-                                    tunnel = Node.objects.get(user=user, node_id=item["id"])           
-                                    tunnel.quantum = json.dumps([])  
-                                    tunnel.save()
-                                except Node.DoesNotExist:
-                                    print(f"Node with id {item['id']} does not exist") 
+                # Portails qui menaient à cette dimension : ils redeviennent des nodes simples (un portail stocke
+                # [{"node": "N-x", "layer": "n"}] ; l'ancien nettoyage cherchait une clé "id" qui n'existe pas).
+                for tunnel in Node.objects.filter(user=user, quantum__contains='"layer"').exclude(layer=layer_instance):
+                    if portal_target(tunnel.quantum) == str(layer_id):
+                        tunnel.quantum = json.dumps([])
+                        tunnel.save(update_fields=['quantum'])
 
                 deleted, _ = Layer.objects.filter(user=user, layer_id=layer_id).delete()                
                 Param.objects.filter(user=user, layer=layer_id).update(layer=1)  # la dernière dimension ouverte n'existe plus : Home
@@ -698,12 +713,14 @@ def loading(request):
         formatted_profile.append({'name':'file_nodes', 'value': Node.objects.filter(user=user,type='file',archive=False).count()})
         formatted_profile.append({'name':'sketch_nodes', 'value': Node.objects.filter(user=user,type='canvas',archive=False).count()})
 
-        layer_instance = Layer.objects.get(user=user, layer_id=layer)                          
+        layer_instance = Layer.objects.filter(user=user, layer_id=layer).first()
+        if layer_instance is None:  # dimension supprimée (portail ou onglet resté ouvert)
+            return JsonResponse({'error': 'missing layer'}, status=404)
         # Retrieve all groups and link data from the database
-        nodes = Node.objects.filter(user=user,archive=False, layer=layer_instance).values('node_id', 'x_coordinate', 'y_coordinate', 'layer__layer_id',
+        nodes = without_dead_portals(Node.objects.filter(user=user,archive=False, layer=layer_instance).values('node_id', 'x_coordinate', 'y_coordinate', 'layer__layer_id',
                                           'type', 'color','shape','likes', 'radius', 'ratio', 'rank', 'quantum',
                                           'text_content','image_content','canvas_content',
-                                          'file','file_name', 'notification', 'lock')
+                                          'file','file_name', 'notification', 'lock'), user)
         links = Link.objects.filter(user=user,archive=False,layer=layer_instance).values('link_id', 'linkA', 'linkB')
         templates = Template.objects.filter(user=user,archive=False,layer=layer_instance).values('template_id', 'x_coordinate', 'y_coordinate','type','lock','size')
         params = Param.objects.filter(user=user).values('originX', 'originY', 'originLayer', 'layer', 'dark', 'sound', 'nodecounter', 'linkcounter','layercounter')
@@ -1294,12 +1311,14 @@ def admin_loading(request):
         formatted_profile.append({'name':'file_nodes', 'value': Node.objects.filter(user=user,type='file',archive=False).count()})
         formatted_profile.append({'name':'sketch_nodes', 'value': Node.objects.filter(user=user,type='canvas',archive=False).count()})
 
-        layer_instance = Layer.objects.get(user=user, layer_id=layer)                          
+        layer_instance = Layer.objects.filter(user=user, layer_id=layer).first()
+        if layer_instance is None:  # dimension supprimée (portail ou onglet resté ouvert)
+            return JsonResponse({'error': 'missing layer'}, status=404)
         # Retrieve all groups and link data from the database
-        nodes = Node.objects.filter(user=user,archive=False, layer=layer_instance).values('node_id', 'x_coordinate', 'y_coordinate', 'layer__layer_id',
+        nodes = without_dead_portals(Node.objects.filter(user=user,archive=False, layer=layer_instance).values('node_id', 'x_coordinate', 'y_coordinate', 'layer__layer_id',
                                           'type', 'color','shape','likes', 'radius', 'ratio', 'rank', 'quantum',
                                           'text_content','image_content','canvas_content',
-                                          'file','file_name', 'notification', 'lock')
+                                          'file','file_name', 'notification', 'lock'), user)
         links = Link.objects.filter(user=user,archive=False,layer=layer_instance).values('link_id', 'linkA', 'linkB')
         templates = Template.objects.filter(user=user,archive=False,layer=layer_instance).values('template_id', 'x_coordinate', 'y_coordinate','type','lock','size')
         params = Param.objects.filter(user=user).values('originX', 'originY', 'originLayer', 'layer', 'dark', 'sound', 'nodecounter', 'linkcounter','layercounter')

@@ -223,3 +223,26 @@ class LayerDeleteTests(TestCase):
         Layer.objects.filter(user=self.user, layer_id=2).delete()  # compte déjà dans cet état
         response = self.client.post('/loading/', json.dumps({'layer': 0}), content_type='application/json')
         self.assertEqual(response.status_code, 200)
+
+    def portal(self, layer_id):
+        from nodzapp.models import Node
+        home = Layer.objects.get(user=self.user, layer_id=1)
+        return Node.objects.create(user=self.user, node_id=7, layer=home, quantum=json.dumps([{'node': 'N-7', 'layer': str(layer_id)}]))
+
+    def test_deleting_a_dimension_closes_the_portals_to_it(self):
+        tunnel = self.portal(2)
+        self.client.post('/delete-layer/', json.dumps([{'layerid': 2, 'layername': 'Projet'}]), content_type='application/json')
+        tunnel.refresh_from_db()
+        self.assertEqual(json.loads(tunnel.quantum), [])  # avant : le portail restait et son clic faisait un 500
+
+    def test_opening_a_missing_dimension_is_a_404(self):
+        response = self.client.post('/loading/', json.dumps({'layer': 99}), content_type='application/json')
+        self.assertEqual(response.status_code, 404)
+
+    def test_dead_portals_are_not_sent(self):
+        tunnel = self.portal(42)  # dimension qui n'existe pas (base déjà abîmée)
+        response = self.client.post('/loading/', json.dumps({'layer': 1}), content_type='application/json')
+        sent = [n for n in response.json()['nodes'] if n['node_id'] == 7]
+        self.assertEqual(sent[0]['quantum'], '[]')
+        tunnel.refresh_from_db()
+        self.assertIn('42', tunnel.quantum)  # rien n'est écrit en base à la lecture

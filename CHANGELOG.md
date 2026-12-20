@@ -1,5 +1,13 @@
 # Changelog
 
+## Portail vers une dimension supprimée
+
+- **Supprimer une dimension ferme les portails qui y menaient**, en base et sur la page (l'ancien nettoyage cherchait
+  une clé qui n'existe pas : le portail restait, et son clic laissait le chargement tourner sans fin).
+- Ouvrir une dimension absente répond 404 au lieu d'une erreur serveur ; la page lève le chargement, garde l'univers
+  affiché et le dit dans un message. Les portails déjà orphelins ne sont plus envoyés (rien n'est réécrit en base).
+- Musique : un refus de lecture du navigateur remet le bouton à l'arrêt au lieu d'une erreur dans la console.
+
 ## Ciseaux
 
 - **Sortie des Ciseaux** par un clic droit (sans liker le node visé) ou un double-clic (sans créer de node ni écrire),

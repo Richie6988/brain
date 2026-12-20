@@ -609,7 +609,11 @@ document.getElementById('soundButton').addEventListener('mousedown', function(ev
     } else {
         document.getElementById('soundButton').className = 'soundon';
         sound = true;
-        audio.play();
+        // Le navigateur peut refuser la lecture (pas de geste reconnu, fichier absent) : le bouton revient à l'arrêt.
+        audio.play().catch(() => {
+            document.getElementById('soundButton').className = 'soundoff';
+            sound = false;
+        });
     }
 });
 
