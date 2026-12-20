@@ -15,6 +15,8 @@ urlpatterns = [
     path('activity', api.activity),
     path('rooms', api.rooms),
     path('public', api.public),
+    path('metrics', api.metrics),
+    path('jserror', api.jserror),
     path('dataset', api.dataset),
     path('outline', api.outline),
     path('headings', api.headings),
@@ -22,5 +24,6 @@ urlpatterns = [
     path('claim', api.claim),
     path('rooms/<str:token>', api.room),
     path('admin/users', admin.users),
+    path('admin/usage', admin.usage),
     path('admin/users/<int:user_id>', admin.user_detail),
 ]

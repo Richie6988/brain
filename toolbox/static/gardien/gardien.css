@@ -1055,9 +1055,11 @@ body.nz-light .selectionBox { stroke: var(--nz-violet); }
    tombait dans la colonne de 220 px), tableaux sombres lisibles (texte clair sur fond blanc avant). */
 .gl-window.ga-window.ga-console { display: flex; flex-direction: column; padding: 18px 22px; gap: 10px; }
 .ga-console > header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.ga-console > header .gl-sizes { flex: 1; margin: 0; }
+.ga-table td.ga-error { font: 12px var(--font-mono); overflow-wrap: anywhere; }
 .ga-console > header h2 { margin: 0; font-size: 16px; color: var(--ga-accent); letter-spacing: 0.04em; }
 .ga-console > header .gl-close { margin-left: auto; }
-.ga-console .ga-body { flex: 1; min-height: 0; overflow: auto; }
+.ga-console .ga-body { flex: 1; min-height: 0; overflow: auto; align-content: start; }
 .ga-window .ga-table-wrap { background: var(--ga-card); border-color: var(--ga-line); }
 .ga-window .ga-table { font-size: 12px; color: var(--ga-text); }
 .ga-window .ga-table th { background: #160f2a; color: var(--ga-accent); border-bottom: 1px solid var(--ga-line); }

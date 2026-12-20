@@ -1,5 +1,17 @@
 # Changelog
 
+## Métriques anonymes et erreurs JavaScript
+
+- La console administrateur s'appelle Administration et gagne un onglet Usage : par jour, combien de sessions, comptes
+  invités, nodes et liens créés, dimensions, recherches, imports, exports, salons, visites, publications, Remix et
+  missions accomplies, sur 7 colonnes et un total de 14 jours ; puis les erreurs JavaScript les plus fréquentes.
+- Rien qui désigne quelqu'un : un compteur par jour et par geste (DailyCount), sans compte, adresse ni contenu ; une
+  erreur (JsError) se résume à « fichier:ligne message », message débarrassé de ce qu'il cite (texte entre guillemets,
+  adresses mail et web, longs nombres). Seules les erreurs des fichiers de Nodz comptent (pas celles des extensions),
+  cinq par page au plus, 200 erreurs distinctes par jour au plus.
+- Le navigateur (metrics.js) envoie ses compteurs par lots, une fois par minute et quand la page se cache ou se ferme ;
+  recherche, publication, Remix et compte invité sont comptés par le serveur.
+
 ## Lien public et Remixer
 
 - Panneau Inviter, section Lien public : la dimension ouverte se publie par un lien /p/<jeton> (32 octets aléatoires).

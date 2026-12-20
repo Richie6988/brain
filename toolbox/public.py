@@ -16,6 +16,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from nodzapp.models import Layer, Link, Node, Param
 
+from . import metrics
 from .demos import free_numbers
 from .models import PublicLink
 from .names import english_request
@@ -95,6 +96,7 @@ def remix(request, token):
 
         create_guest(request)
     copy(request.user, layer)
+    metrics.count('remix')
     return redirect(reverse('universe'))
 
 

@@ -72,6 +72,7 @@ def closed():
 def create_guest(request):
     """Un compte invité neuf, connecté dans ce navigateur, avec sa dimension Home (INVITÉ, et Remixer un lien public
     sans compte : toolbox/public.py)."""
+    from toolbox import metrics
     from toolbox.names import english_request, friendly
 
     last_user = NodzUser.objects.order_by('-id').first()
@@ -81,6 +82,7 @@ def create_guest(request):
     login(request, user, backend='django.contrib.auth.backends.ModelBackend')
     Param.objects.create(user=user)
     Layer.objects.create(user=user, layer_id=1, layer_name="Home")
+    metrics.count('guest')
     return user
 
 

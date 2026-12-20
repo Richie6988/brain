@@ -23,6 +23,7 @@ from graph.services import ChangeError
 from nodzapp.models import Layer, Link, Node
 
 from . import demos as demo_store
+from . import metrics as metric_store
 from . import reminders as reminder_store
 from .models import NodeTrace, Preference, PublicLink, Room
 from .rooms import admit, display_name
@@ -38,6 +39,7 @@ def search(request, body):
     query = request.GET.get('q', '').strip()[:200]
     if not query:
         return JsonResponse({'results': []})
+    metric_store.count('search')
     names = dict(Layer.objects.filter(user=request.user).values_list('layer_id', 'layer_name'))
     nodes = Node.objects.filter(user=request.user, archive=False).values(
         'node_id', 'layer__layer_id', 'text_content', 'image_content', 'file_name', 'file_text_content', 'created_at', 'modified_at')
@@ -410,6 +412,24 @@ def rooms(request, body):
     return JsonResponse({'room': room and {'token': room.token, 'view_token': room.view_token, 'name': room.name}})
 
 
+@api('POST')
+def metrics(request, body):
+    """Compteurs anonymes des gestes du navigateur (metrics.js), {counts: {geste: nombre}} : seulement les gestes connus."""
+    counts = body.get('counts') if isinstance(body, dict) else None
+    for event, n in (counts.items() if isinstance(counts, dict) else []):
+        if isinstance(n, int):
+            metric_store.count(event, n)
+    return JsonResponse({})
+
+
+@api('POST')
+def jserror(request, body):
+    """Une erreur JavaScript du navigateur (metrics.js) : comptée par jour, message nettoyé (metrics.error_key)."""
+    body = body if isinstance(body, dict) else {}
+    metric_store.error(body.get('message'), body.get('source'), body.get('line'))
+    return JsonResponse({})
+
+
 @api('GET', 'POST', 'DELETE')
 def public(request, body):
     """Lien public d'une de ses dimensions (public.py) : GET ?layer=N le rend s'il existe, POST {layer} le crée (ou rend
@@ -426,6 +446,7 @@ def public(request, body):
         links.update(revoked=True)
     elif request.method == 'POST' and not links.exists():
         PublicLink.objects.create(owner=request.user, layer_id=number)
+        metric_store.count('publish')
     link = links.first()
     return JsonResponse({'token': link.token if link else None})
 

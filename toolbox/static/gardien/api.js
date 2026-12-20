@@ -10,9 +10,10 @@ function csrfToken() {
     return match ? decodeURIComponent(match[1]) : '';
 }
 
-function send(method, path, body) {
+function send(method, path, body, keepalive) {
     return fetch(endpoint(path), {
         method,
+        keepalive,  // part même si la page se ferme (metrics.js)
         credentials: 'same-origin',
         headers: method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() },
         body: body ? JSON.stringify(body) : undefined,
@@ -29,8 +30,8 @@ async function failure(response) {
     return Object.assign(new Error(message), { status: response.status, data });
 }
 
-async function request(method, path, body) {
-    const response = await send(method, path, body);
+async function request(method, path, body, { keepalive = false } = {}) {
+    const response = await send(method, path, body, keepalive);
     if (!response.ok) throw await failure(response);
     return response.json();
 }

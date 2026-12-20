@@ -30,6 +30,7 @@ import { createLikes } from './likes.js';
 import { createCaptions } from './captions.js';
 import { createNodebar } from './nodebar.js';
 import { createPhysics } from './physics.js';
+import { createMetrics } from './metrics.js';
 import { createMissions } from './missions.js';
 import { createOutline } from './outline.js';
 import { createPalette } from './palette.js';
@@ -113,8 +114,10 @@ const signedIn = setInterval(() => {
     if (!new URLSearchParams(location.search).has('room')) demos?.welcome(guide?.welcome);
     room?.start();  // salon du lien (?room=) ou le sien resté ouvert
     missions?.start();
+    metrics?.start();
 }, 400);
 
+const metrics = part('metrics', () => createMetrics());  // compteurs anonymes et erreurs JavaScript (onglet Usage de l'administrateur)
 const branches = part('branches', () => createBranches({ say }));  // replier, ranger en arbre (menu Branche de la barre d'outils du node)
 const filters = part('filters', () => createFilters());  // filtres de toutes les dimensions, au-dessus du dock
 const dimensions = part('dimensions', () => createDimensions());  // recherche, épinglées et nombre de nodes dans la liste des dimensions
@@ -142,8 +145,11 @@ document.addEventListener('gardien-visit', event => tour?.start(event.detail.nod
 const room = part('room', () => createRoom({ bridge, say }));  // salons multijoueur : bouton Inviter, curseurs, gestes en direct
 part('likes', () => createLikes());  // clic droit sur un node : un like, son éclat de cœurs et sa pastille
 part('captions', () => createCaptions());  // le nom du fichier sous l'aperçu des nodes document
-const dataset = part('dataset', () => createDataset({ bridge, say, onDone: refs => bridge.perform({ op: 'frame', refs }) }));  // import de cartes et de tableaux
-part('exchange', () => createExchange({ dataset, filters, say }));
+const dataset = part('dataset', () => createDataset({ bridge, say, onDone: refs => {
+    metrics?.count('import');
+    bridge.perform({ op: 'frame', refs });
+} }));  // import de cartes et de tableaux
+part('exchange', () => createExchange({ dataset, filters, say, onExport: () => metrics?.count('export') }));
 part('dropin', () => createDropIn({ bridge, dataset, say }));  // déposer ou coller fichiers, images, adresses sur la toile  // bouton Export du dock : tout l'import et l'export
 part('search', () => createSearch({ bridge, say }));  // recherche du dock : toutes les dimensions, compteur x / y, résultat allumé
 part('schemas', () => createSchemas({ bridge }));  // galerie de modèles : schémas faits de nodes et de liens
@@ -160,7 +166,10 @@ const timeline = part('history', () => createHistory({ onGesture: (kind, n, movi
     // Un geste d'ici (touche, clic) : pas une suppression reçue d'un salon (message du socket).
     const here = window.event instanceof KeyboardEvent || window.event instanceof MouseEvent;
     if (kind === 'delete' && !moving && here) say(t(n > 1 ? 'g.deletedMany' : 'g.deleted', { n }));
-    if (here && (kind === 'create' || kind === 'link')) missions?.done(kind === 'create' ? 'node' : 'link');
+    if (here && (kind === 'create' || kind === 'link')) {
+        missions?.done(kind === 'create' ? 'node' : 'link');
+        metrics?.count(kind === 'create' ? 'node' : 'link');
+    }
 } }));
 // Ouvrir une dimension (portail, Entrée sur un node) : l'arpège du passage.
 const nodzNewLayer = window.createNewLayer;
@@ -175,7 +184,10 @@ const disposition = part('disposition', () => createDisposition({ bridge, say, o
     physics?.arrange(nodes)?.then(() => bridge.perform({ op: 'frame', refs: nodes.map(node => node.id) }));  // gros ensemble : cadré une fois posé
 } }));
 part('cutter', () => createCutter({ timeline }));  // X maintenu ou Ciseaux : un trait tranche les liens qu'il traverse
-const missions = part('missions', () => createMissions({ say }));  // cinq premiers gestes, pastille en bas à gauche
+const missions = part('missions', () => createMissions({ say, onDone: (step, all) => {
+    metrics?.count(`mission.${step}`);
+    if (all) metrics?.count('mission.all');
+} }));  // cinq premiers gestes, pastille en bas à gauche
 part('dock', () => createDock());  // après tous les boutons ajoutés au dock : ses groupes et son menu « Plus »
 const outline = part('outline', () => createOutline({ bridge }));  // Alt+P : plan de la dimension, en arborescence accessible
 part('palette', () => createPalette({ bridge, disposition, extra: () => (outline ? [[t('ol.name'), outline.toggle, 'Alt+P']] : []) }));  // Ctrl+K : commandes, dimensions et nodes au clavier

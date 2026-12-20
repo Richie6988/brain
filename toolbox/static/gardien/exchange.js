@@ -12,7 +12,7 @@ import { t } from './i18n.js';
 
 const SCOPES = [['selection', t('xx.selection')], ['dimension', t('xx.dimension')], ['filters', t('fx.filters')]];
 
-export function createExchange({ dataset, filters, say }) {
+export function createExchange({ dataset, filters, say, onExport }) {
     let scope = 'dimension', printing = false;
     const make = (tag, props = {}, ...kids) => {
         const el = Object.assign(document.createElement(tag), props);
@@ -41,6 +41,7 @@ export function createExchange({ dataset, filters, say }) {
     const available = key => key === 'selection' ? selection().length > 0 : key === 'filters' ? filters.refined() : true;
 
     function save(format) {
+        onExport?.();
         const name = `${nameOf()}-${scope === 'selection' ? 'selection' : scope === 'filters' ? 'filtres' : 'carte'}`;
         if (format === 'csv') {
             const rows = scope === 'filters' ? filters.exportRows() : (scope === 'selection' ? selection() : [...universe.querySelectorAll('.node-group')]).map(describe);
@@ -58,6 +59,7 @@ export function createExchange({ dataset, filters, say }) {
         const templates = whole ? [...universe.querySelectorAll('.template')] : selectedTemplates.filter(t => t.isConnected);
         if (printing || !nodes.length && !templates.length) return;
         printing = true;
+        onExport?.();
         toggle(false);
         const line = make('p', { className: 'notice', textContent: t('xx.pdfProgress', { pct: 0 }) });
         document.getElementById('gardien-toast').append(line);

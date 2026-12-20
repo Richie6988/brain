@@ -1,5 +1,5 @@
 """Console Utilisateurs du compte administrateur (bouton « Users » du compte staff) : comptes, nodes, droit
-administrateur.
+administrateur ; onglet Usage : métriques anonymes et erreurs JavaScript (metrics.py).
 """
 
 from django.contrib.auth import get_user_model
@@ -9,6 +9,8 @@ from django.http import JsonResponse
 from graph.api import api
 from graph.services import ChangeError
 from nodzapp.models import Node
+
+from . import metrics
 
 
 class Forbidden(ChangeError):
@@ -42,6 +44,12 @@ def user_rows(ids=None):
 def users(request, body):
     staff(request)
     return JsonResponse({'users': user_rows(), 'me': request.user.pk})
+
+
+@api('GET')
+def usage(request, body):
+    staff(request)
+    return JsonResponse(metrics.usage())
 
 
 @api('PATCH')

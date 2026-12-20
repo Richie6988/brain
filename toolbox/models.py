@@ -86,3 +86,25 @@ class PublicLink(models.Model):
     @classmethod
     def opened(cls, token):
         return cls.objects.filter(token=token, revoked=False).select_related('owner').first()
+
+
+class DailyCount(models.Model):
+    """Compteur anonyme d'un geste, par jour (metrics.py) : ni compte, ni adresse, ni contenu."""
+
+    day = models.DateField()
+    event = models.CharField(max_length=40)
+    count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['day', 'event'], name='daily_count_once')]
+
+
+class JsError(models.Model):
+    """Erreur JavaScript du navigateur, par jour (metrics.py) : « fichier:ligne message », message sans ce qu'il cite."""
+
+    day = models.DateField()
+    key = models.CharField(max_length=200)
+    count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['day', 'key'], name='js_error_once')]

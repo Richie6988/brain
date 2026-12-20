@@ -1036,3 +1036,62 @@ class SanitizeTests(TestCase):
         self.assertEqual(clean('<svg><script>a</script><b>no</b></svg>yes<p>open <i>it'), 'yes<p>open <i>it</i></p>')
         self.assertEqual(clean('&lt;code&gt; &amp; <img src=x onerror=alert(1)>'), '&lt;code&gt; &amp; ')
         self.assertEqual(clean(None), '')
+
+
+class MetricsTests(TestCase):
+    """Métriques anonymes (metrics.py) : gestes connus seulement, additionnés par jour, rien qui désigne quelqu'un."""
+
+    def setUp(self):
+        self.user = NodzUser.objects.create_user(email='m@nodz.local', password='pw-123456')
+        self.client.force_login(self.user)
+
+    def send(self, path, body):
+        return self.client.post(f'/api/v1/toolbox/{path}', json.dumps(body), content_type='application/json')
+
+    def test_known_gestures_add_up_per_day(self):
+        from .models import DailyCount
+
+        self.send('metrics', {'counts': {'node': 3, 'link': 1, 'pirate': 9, 'search': 'x', 'export': -2}})
+        self.send('metrics', {'counts': {'node': 2, 'link': 10 ** 6}})
+        self.assertEqual(dict(DailyCount.objects.values_list('event', 'count')), {'node': 5, 'link': 501})  # 500 au plus par envoi
+        self.assertEqual({f.name for f in DailyCount._meta.get_fields()}, {'id', 'day', 'event', 'count'})  # ni compte, ni adresse
+        self.client.logout()
+        self.assertEqual(self.send('metrics', {'counts': {'node': 1}}).status_code, 401)
+
+    def test_an_error_loses_what_it_quotes(self):
+        from . import metrics
+        from .models import JsError
+
+        message = 'SyntaxError: Unexpected token \'h\', "hello marie@exemple.fr" is not valid JSON at https://nodz.app/x?u=1 id 123456'
+        self.send('jserror', {'message': message, 'source': 'http://localhost:8001/static/js/LSD.js?v=3', 'line': '425'})
+        self.send('jserror', {'message': message, 'source': 'http://localhost:8001/static/js/LSD.js?v=3', 'line': 425})
+        error = JsError.objects.get()
+        self.assertEqual((error.key, error.count), ('LSD.js:425 SyntaxError: Unexpected token …, … is not valid JSON at … id …', 2))
+        with mock.patch.object(metrics, 'ERRORS_PER_DAY', 1):
+            self.send('jserror', {'message': 'autre', 'source': 'a.js', 'line': 1})
+        self.assertEqual(JsError.objects.count(), 1)  # plafond du jour atteint
+
+    def test_server_side_gestures_count_too(self):
+        from nodzapp.models import Layer
+
+        from .models import DailyCount
+
+        Layer.objects.create(user=self.user, layer_id=1, layer_name='Home')
+        self.client.get('/api/v1/toolbox/search?q=kyoto')
+        self.client.get('/api/v1/toolbox/search?q=')
+        token = self.send('public', {'layer': 1}).json()['token']
+        self.send('public', {'layer': 1})  # le même lien : pas une publication de plus
+        self.client.logout()
+        self.client.post(f'/p/{token}/remix')  # un invité créé, puis la copie
+        self.assertEqual(dict(DailyCount.objects.values_list('event', 'count')), {'search': 1, 'publish': 1, 'guest': 1, 'remix': 1})
+
+    def test_only_staff_reads_the_usage(self):
+        self.send('metrics', {'counts': {'session': 2}})
+        self.send('jserror', {'message': 'boom', 'source': 'http://x/static/gardien/nodebar.js', 'line': 7})
+        self.assertEqual(self.client.get('/api/v1/toolbox/admin/usage').status_code, 403)
+        self.user.is_staff = True
+        self.user.save()
+        data = self.client.get('/api/v1/toolbox/admin/usage').json()
+        self.assertEqual(len(data['days']), 14)
+        self.assertEqual(data['events']['session'], {data['days'][0]: 2})
+        self.assertEqual(data['errors'][0]['key'], 'nodebar.js:7 boom')

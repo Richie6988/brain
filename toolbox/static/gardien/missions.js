@@ -16,7 +16,7 @@ function read() {
     }
 }
 
-export function createMissions({ say }) {
+export function createMissions({ say, onDone }) {
     const state = read();
     const write = () => {
         try {
@@ -73,6 +73,7 @@ export function createMissions({ say }) {
     function done(step) {
         if (!STEPS.includes(step) || state.done.includes(step)) return;
         state.done.push(step);
+        onDone?.(step, state.done.length === STEPS.length);
         write();
         draw();
         if (box.hidden || state.hidden) return;
