@@ -73,8 +73,8 @@ const shownType = (node, type) => (type === 'file' && Object.keys(MEDIA).find(me
 const SPIN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/><path d="M12 8l3 2v4l-3 2-3-2v-4z"/></svg>';
 const RENDER_ICONS = {
     solid: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" fill="currentColor" fill-opacity=".35"/></svg>',
+    mesh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" fill="currentColor" fill-opacity=".35"/><path d="M4 7.5L20 16.5M20 7.5L4 16.5M12 3v18"/></svg>',
     wire: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5L20 16.5M20 7.5L4 16.5M12 3v18"/></svg>',
-    edges: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>',
 };
 const RECENTER = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>';
@@ -159,10 +159,10 @@ const TOOLS = {
     file: [  // document : ses pages (ou sa lecture), sa vue en grand (documents.js), puis le fichier lui-même
         { kind: 'do', svg: node => (documents.video(node)?.paused === false ? PAUSE : PLAY), title: t('nb.play'), when: node => documents.video(node),
             run: node => documents.toggle(documents.video(node)) },
-        // modèle 3D (model3d.js) : rotation automatique, rendu (plein, fil de fer, arêtes), vue d'origine
+        // modèle 3D (model3d.js) : rotation automatique, rendu (plein, maillage, fil de fer), vue d'origine
         { kind: 'do', svg: SPIN_ICON, title: t('nb.spin'), when: node => documents.model(node), pressed: node => documents.model(node)?.spin,
             run: node => documents.model(node).spinToggle() },
-        { kind: 'do', svg: node => RENDER_ICONS[documents.model(node)?.mode] || RENDER_ICONS.solid, title: t('nb.render'),
+        { kind: 'do', svg: node => RENDER_ICONS[documents.model(node)?.mode] || RENDER_ICONS.solid, title: node => t('nb.render', { mode: t(`m3.${documents.model(node)?.mode || 'solid'}`) }),
             when: node => documents.model(node), run: node => documents.model(node).cycle() },
         { kind: 'do', svg: RECENTER, title: t('nb.recenter'), when: node => documents.model(node), run: node => documents.model(node).reset() },
         { kind: 'do', svg: PAGE_BACK, title: t('doc.prev'), when: node => documents.pages(node) > 1, run: node => documents.turn(node, -1) },
@@ -467,7 +467,7 @@ export function createNodebar({ onBranch, onLayout }) {
     function control(node, tool) {
         if (tool.kind === 'family') return family();
         if (tool.kind === 'do') {
-            const b = Object.assign(document.createElement('button'), { type: 'button', title: tool.title });
+            const b = Object.assign(document.createElement('button'), { type: 'button', title: typeof tool.title === 'function' ? tool.title(node) : tool.title });
             if (tool.svg) b.innerHTML = typeof tool.svg === 'function' ? tool.svg(node) : tool.svg;
             else b.style.backgroundImage = `url("${img(tool.icon)}")`;
             if (tool.pressed) b.setAttribute('aria-pressed', String(!!tool.pressed(node)));

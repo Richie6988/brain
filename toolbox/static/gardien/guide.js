@@ -86,7 +86,7 @@ const CARDS_FR = [
     ['Dessin', 'Au centre d\'un node Dessin, on dessine ; sa couronne le sélectionne et le déplace. Trait, Cercle et Gomme restent '
         + 'actifs (appuyés) jusqu\'au prochain appui ; Annuler, Rétablir et Tout effacer valent pour ce dessin, Ctrl+Z aussi.'],
     ['3D', 'Le menu Type propose 3D (STL, OBJ, PLY, GLB). Au centre du node : glisser tourne le modèle, Maj+glisser le déplace, '
-        + 'la molette zoome quand le node est sélectionné. Sa barre : rotation automatique, rendu plein, fil de fer ou arêtes, vue '
+        + 'la molette zoome quand le node est sélectionné. Sa barre : rotation automatique, rendu plein, maillage ou fil de fer, vue '
         + "d'origine. Double-clic : grande vue avec vues 3/4, face, dessus, côté, couleur et capture PNG."],
     ['Vidéo', 'Le menu Type propose Vidéo (mp4, webm, mov) : un clic au centre du node lance ou arrête la lecture, sa barre '
         + 'aussi ; plein écran par double-clic ou Agrandir.'],
@@ -173,7 +173,7 @@ const CARDS_EN = [
     ['Drawing', 'In the centre of a Drawing node you draw; its ring selects and moves it. Line, Circle and Eraser stay active '
         + '(pressed) until pressed again; Undo, Redo and Clear apply to that drawing, and so does Ctrl+Z.'],
     ['3D', 'The Type menu offers 3D (STL, OBJ, PLY, GLB). In the middle of the node: drag rotates the model, Shift+drag pans it, '
-        + 'the wheel zooms while the node is selected. Its toolbar: auto rotation, solid, wireframe or edges rendering, home '
+        + 'the wheel zooms while the node is selected. Its toolbar: auto rotation, solid, mesh or wireframe rendering, home '
         + 'view. Double-click: large view with 3/4, front, top and side views, color and PNG capture.'],
     ['Video', 'The Type menu offers Video (mp4, webm, mov): a click in the middle of the node plays or pauses it, so does its '
         + 'toolbar; full screen by double-click or Enlarge.'],

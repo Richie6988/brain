@@ -1,5 +1,14 @@
 # Changelog
 
+## 3D : rendus Maillage et Fil de fer lisibles
+
+- Le rendu Arêtes ne montrait que les arêtes vives (plus de 25°) : rien sur un STL lisse. Il devient Maillage :
+  facettes à plat et chaque triangle tracé par-dessus.
+- Fil de fer : les triangles seuls, à la couleur du modèle.
+- Sur un modèle dense, les traits suivent la place de chaque triangle à l'écran : nets en zoomant, effacés de loin
+  (200 000 triangles faisaient une tache noire ou pleine). Le fil de fer prend alors un air de radiographie.
+- Le bouton Rendu de la barre du node dit le rendu en cours (« Rendu : Maillage (clic : le suivant) »).
+
 ## Correctif : légendes des documents au chargement
 
 - Au chargement, un node document caché (filtré, ou pas encore affiché) faisait planter la boucle des légendes

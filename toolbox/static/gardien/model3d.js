@@ -4,7 +4,7 @@
 // rotation automatique d'un node visible) puis copie l'image dans le canevas du node ; rien ne tourne sinon.
 // Au centre du node : glisser tourne le modèle, Maj+glisser le déplace, la molette zoome quand le node est sélectionné
 // (sinon elle reste à l'univers) ; la couronne sélectionne et déplace le node. Double-clic ou Agrandir : la vue en grand,
-// avec ses rendus (plein, fil de fer, arêtes), ses vues, sa couleur, une capture et les mesures du maillage.
+// avec ses rendus (plein, maillage, fil de fer), ses vues, sa couleur, une capture et les mesures du maillage.
 
 import { t } from './i18n.js';
 
@@ -15,7 +15,7 @@ const SHARPEN = 250;      // ms après le dernier cran de molette : les nodes tr
 const SPIN = 0.6;         // radians par seconde en rotation automatique
 const FOV = 35;
 const COLOR = '#b89af2';
-export const MODES = ['solid', 'wire', 'edges'];
+export const MODES = ['solid', 'mesh', 'wire'];
 
 let lib = null;
 const library = () => (lib ??= Promise.all([
@@ -40,8 +40,9 @@ function renderer(L) {
 
 function material(L, geometry, color) {
     const colored = !!geometry.attributes.color;
+    // Décalage de profondeur : les traits du maillage, posés à la même profondeur, passent devant les faces.
     return new L.THREE.MeshStandardMaterial({ color: colored ? '#ffffff' : color, vertexColors: colored, metalness: 0.1, roughness: 0.6,
-        side: L.THREE.DoubleSide });
+        side: L.THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
 }
 
 // Le fichier lu en objet three.js ; les STL et PLY (CAO, Z vers le haut) sont redressés.
@@ -69,7 +70,7 @@ async function parse(L, blob, name) {
 
 const meshes = root => {
     const list = [];
-    root.traverse(o => { if (o.isMesh) list.push(o); });
+    root.traverse(o => { if (o.isMesh && !o.userData.lines) list.push(o); });  // pas les traits du maillage (setMode)
     return list;
 };
 const materials = root => meshes(root).flatMap(mesh => [].concat(mesh.material));
@@ -115,20 +116,49 @@ function read(view, camera, target) {
     view.target.copy(target);
 }
 
+// Rendus : plein (lissé) ; maillage (facettes à plat, chaque triangle tracé en sombre par-dessus) ; fil de fer (les
+// triangles seuls, en traits clairs, sans faces). Les traits sont une copie de chaque maillage en fil de fer, qui
+// partage sa géométrie : posés au premier besoin. Leur opacité suit la place qu'a chaque triangle à l'écran : nets
+// quand on zoome, ils s'effacent sur un modèle dense vu de loin (sinon des milliers de traits noircissent le maillage
+// et le fil de fer n'est plus qu'une tache) ; le fil de fer prend alors un air de radiographie.
+const LINES = { mesh: ['#0b1220', 0.55, 0.04], wire: [null, 0.9, 0.08] };
+const ROOM = 60;  // px² par triangle à l'écran à partir desquels les traits sont à pleine opacité
 function setMode(L, model, mode) {
     model.mode = mode;
-    materials(model.object).forEach(m => { m.wireframe = mode === 'wire'; });
-    if (mode === 'edges' && !model.edged) {  // les arêtes vives ne se calculent qu'au premier besoin
-        model.edged = true;
-        meshes(model.object).forEach(mesh => mesh.add(new L.THREE.LineSegments(new L.THREE.EdgesGeometry(mesh.geometry, 25),
-            new L.THREE.LineBasicMaterial({ color: '#0f172a' }))));
+    if (mode !== 'solid' && !model.lined) {
+        model.lined = true;
+        meshes(model.object).forEach(mesh => {
+            const lines = new L.THREE.Mesh(mesh.geometry, new L.THREE.MeshBasicMaterial({ wireframe: true, transparent: true, depthWrite: false }));
+            lines.userData.lines = true;
+            mesh.add(lines);
+        });
     }
-    meshes(model.object).forEach(mesh => mesh.children.forEach(child => { if (child.isLineSegments) child.visible = mode === 'edges'; }));
+    materials(model.object).forEach(m => {
+        m.visible = mode !== 'wire';
+        if (m.flatShading !== (mode === 'mesh')) {
+            m.flatShading = mode === 'mesh';
+            m.needsUpdate = true;
+        }
+    });
+    paintLines(model);
+}
+// pixels : hauteur de l'image ; distance : de la caméra au point visé.
+function paintLines(model, pixels = model.pixels || 256, distance = model.view.distance) {
+    const [color, full, least] = LINES[model.mode] || [];
+    const seen = (pixels / 2) * model.radius / (distance * Math.tan((FOV / 2) * Math.PI / 180));  // rayon à l'écran, px
+    const room = (Math.PI * seen * seen) / Math.max(1, model.triangles / 2);  // la moitié des triangles fait face
+    const opacity = full && Math.max(least, full * Math.min(1, room / ROOM));
+    meshes(model.object).forEach(mesh => mesh.children.forEach(child => {
+        if (!child.userData.lines) return;
+        child.visible = !!opacity;
+        if (opacity) Object.assign(child.material, { opacity }).color.set(color || model.color);
+    }));
 }
 
 function setColor(model, color) {
     model.color = color;
     if (model.owned) materials(model.object).forEach(m => { if (!m.vertexColors) m.color.set(color); });
+    paintLines(model);  // le fil de fer prend la couleur choisie
 }
 
 const models = new Set();  // modèles affichés
@@ -150,6 +180,7 @@ function paint(model) {
     model.camera.aspect = 1;
     model.camera.updateProjectionMatrix();
     aim(model.camera, model.view);
+    paintLines(model, side);
     gl.render(model.scene, model.camera);
     const ctx = model.canvas.getContext('2d');
     ctx.clearRect(0, 0, side, side);
@@ -269,7 +300,10 @@ function openBig(model) {
     const controls = new L.OrbitControls(camera, canvas);
     controls.target.copy(model.view.target);
     controls.update();
-    const draw = () => gl.render(model.scene, camera);
+    const draw = () => {
+        paintLines(model, gl.domElement.height, camera.position.distanceTo(controls.target));
+        gl.render(model.scene, camera);
+    };
     controls.addEventListener('change', draw);
     const size = () => {
         const r = body.getBoundingClientRect();
