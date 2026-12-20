@@ -1,5 +1,10 @@
 # Changelog
 
+## Charte graphique
+
+- docs/charte.md : une page pour le chrome de Nodz (rôles de couleur, typographie, échelle, empilement, mouvement,
+  composants, à faire et à éviter), qui renvoie aux jetons de tokens.css.
+
 ## Hyperspace proposé à la 2e dimension et en fin de démo
 
 - Quand l'univers compte sa deuxième dimension, un message propose « Voir mes dimensions en 3D », qui ouvre
