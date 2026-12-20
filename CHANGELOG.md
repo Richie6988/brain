@@ -1,5 +1,16 @@
 # Changelog
 
+## Invité : l'univers ne se perd plus
+
+- **Rechargement** : un invité retrouve son univers sans repasser par CONNEXION / INVITÉ ; et INVITÉ, dans un
+  navigateur où un invité est déjà ouvert, le reprend au lieu de créer un compte neuf et vide.
+- **Garder mon univers** : au premier node posé, un bandeau en haut dit « Ton univers n'est gardé que dans ce
+  navigateur » ; trois champs (adresse, mot de passe, pseudo facultatif) font du compte invité un vrai compte, sur
+  place : mêmes nodes, mêmes dimensions, la session continue. Route `POST toolbox/claim` : compte invité seulement
+  (jamais un visiteur de salon ni un vrai compte), adresse libre, mot de passe validé par Django. La croix cache le
+  bandeau pour l'onglet.
+- L'accueil et le guide s'ouvrent à la première visite dans le navigateur, plus à chaque entrée d'invité.
+
 ## Vocabulaire : des noms qui parlent
 
 - **Nouvelle dimension** nommée d'après le node qui y part (portail par Entrée, Changer de dimension), sinon

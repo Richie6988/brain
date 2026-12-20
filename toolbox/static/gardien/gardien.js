@@ -17,6 +17,7 @@ import { createEmptyHint } from './emptyhint.js';
 import { createHyperlinks } from './hyperlinks.js';
 import { createFilters } from './filters.js';
 import { createGrab } from './grab.js';
+import { createGuestBanner } from './guestbanner.js';
 import { createGuide } from './guide.js';
 import { createHistory } from './history.js';
 import { createLabels } from './labels.js';
@@ -141,6 +142,7 @@ part('search', () => createSearch({ bridge, say }));  // recherche du dock : tou
 part('schemas', () => createSchemas({ bridge }));  // galerie de modèles : schémas faits de nodes et de liens
 const demos = part('demos', () => createDemos({ bridge, guide, say, onImport: () => dataset?.pick() }));  // univers de démonstration : galerie et accueil
 part('emptyhint', () => createEmptyHint());  // toile vide : le premier geste au centre
+part('guestbanner', () => createGuestBanner({ say }));  // invité : garder son univers en compte, sur place
 part('hyperlinks', () => createHyperlinks({ say }));  // liens web et chemins locaux dans le texte des nodes
 const ide = part('ide', () => createIde({ say, bridge }));  // IDE des nodes de code, exécution dans le navigateur
 part('side', () => createSide({ bridge, say, filters }));  // vue de côté : X = numéro de dimension, Y = Y

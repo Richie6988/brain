@@ -810,3 +810,43 @@ class MoveTests(TestCase):
         other = NodzUser.objects.create_user(email='o@nodz.local', password='pw-123456')
         self.client.force_login(other)
         self.assertEqual(self.move(ref='N-1', layer=2, y=0).status_code, 400)  # pas le sien
+
+
+class GuestClaimTests(TestCase):
+    """L'invité garde son univers : un rechargement le reprend, une adresse et un mot de passe en font son compte."""
+
+    def guest(self):
+        return NodzUser.objects.get(pk=self.client.get('/guest/').json()['userID'])
+
+    def claim(self, **body):
+        return self.client.post('/api/v1/toolbox/claim', json.dumps(body), content_type='application/json')
+
+    def test_guest_again_reuses_the_open_guest(self):
+        first = self.guest()
+        self.assertEqual(self.guest().pk, first.pk)  # avant : un nouveau compte à chaque clic INVITÉ
+        self.assertEqual(NodzUser.objects.count(), 1)
+
+    def test_a_guest_becomes_an_account_keeping_its_nodes(self):
+        from nodzapp.models import Layer, Node
+
+        user = self.guest()
+        Node.objects.create(user=user, node_id=1, layer=Layer.objects.get(user=user, layer_id=1), text_content='idée')
+        response = self.claim(email='Moi@Exemple.fr', password='cerf-volant-42', name='Camille')
+        self.assertEqual(response.status_code, 200)
+        user.refresh_from_db()
+        self.assertEqual((user.email, user.username), ('moi@exemple.fr', 'Camille'))
+        self.assertEqual(Node.objects.filter(user=user).count(), 1)
+        self.assertEqual(self.client.get('/api/v1/toolbox/dimensions').status_code, 200)  # la session continue
+        self.client.logout()
+        self.assertTrue(self.client.login(email='moi@exemple.fr', password='cerf-volant-42'))
+        self.assertEqual(self.claim(email='autre@exemple.fr', password='cerf-volant-42').status_code, 403)  # plus invité
+
+    def test_claim_refuses_taken_addresses_weak_passwords_and_real_accounts(self):
+        NodzUser.objects.create_user(email='pris@exemple.fr', password='pw-123456', username='Pris')
+        self.guest()
+        self.assertEqual(self.claim(email='PRIS@exemple.fr', password='cerf-volant-42').status_code, 400)
+        self.assertEqual(self.claim(email='libre@exemple.fr', password='1234').status_code, 400)
+        self.assertEqual(self.claim(email='pas-une-adresse', password='cerf-volant-42').status_code, 400)
+        self.client.logout()
+        self.client.force_login(NodzUser.objects.get(email='pris@exemple.fr'))
+        self.assertEqual(self.claim(email='x@exemple.fr', password='cerf-volant-42').status_code, 403)

@@ -389,6 +389,42 @@ def room(request, body, token):
                          'visitor': visitor_of(request.user) is not None, 'reader': reader})
 
 
+# Compte invité gardé : l'invité donne une adresse et un mot de passe, le même compte (ses nodes, ses dimensions)
+# devient le sien. Seulement un compte invité (guestN@nodz.com), jamais un visiteur de salon ni un vrai compte.
+GUEST_EMAIL = re.compile(r'^guest\d+@nodz\.com$')
+
+
+@api('POST')
+def claim(request, body):
+    from django.contrib.auth import get_user_model, password_validation, update_session_auth_hash
+    from django.core.exceptions import ValidationError
+    from django.core.validators import validate_email
+
+    from .rooms import pseudo
+
+    user = request.user
+    if settings.NODZ_PRIVATE or not GUEST_EMAIL.match(user.email or '') or visitor_of(user) is not None:
+        return JsonResponse({'error': 'réservé à un compte invité'}, status=403)
+    email = str(body.get('email') or '').strip().lower()
+    password = str(body.get('password') or '')
+    try:
+        validate_email(email)
+    except ValidationError:
+        raise ChangeError('adresse e-mail invalide')
+    if GUEST_EMAIL.match(email) or get_user_model().objects.filter(email__iexact=email).exclude(pk=user.pk).exists():
+        raise ChangeError('adresse déjà utilisée')
+    try:
+        password_validation.validate_password(password, user)
+    except ValidationError as error:
+        raise ChangeError(' '.join(error.messages))
+    user.email = email
+    user.username = pseudo(body.get('name'), user.username)
+    user.set_password(password)
+    user.save(update_fields=['email', 'username', 'password'])
+    update_session_auth_hash(request, user)  # la session continue avec le nouveau mot de passe
+    return JsonResponse({'ok': True, 'name': user.username})
+
+
 # Liens locaux des nodes (gardien/hyperlinks.js) : Nodz sur le poste ouvre un fichier ou un dossier avec l'application
 # du système. Jamais en ligne : DEBUG (le mode local), une requête du poste lui-même, sans proxy ni tunnel devant.
 LOOPBACK = ('127.0.0.1', '::1')

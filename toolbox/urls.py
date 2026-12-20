@@ -17,6 +17,7 @@ urlpatterns = [
     path('dataset', api.dataset),
     path('outline', api.outline),
     path('open-local', api.open_local),
+    path('claim', api.claim),
     path('rooms/<str:token>', api.room),
     path('admin/users', admin.users),
     path('admin/users/<int:user_id>', admin.user_detail),

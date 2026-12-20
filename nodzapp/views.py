@@ -73,6 +73,10 @@ def guest(request):
     if settings.NODZ_PRIVATE:
         return closed()
     if request.method == 'GET':  
+        # Un invité déjà ouvert dans ce navigateur le reste : INVITÉ ne crée pas un deuxième compte vide (son travail
+        # serait perdu de vue).
+        if request.user.is_authenticated and GUEST.match(request.user.email or ''):
+            return JsonResponse({'userID': request.user.id, 'userName': request.user.username}, status=200)
         try:
             # Generate a random password
             password = ''.join(random.choices(string.ascii_letters + string.digits, k=8))

@@ -775,7 +775,8 @@ function login() {
         resume = sessionStorage.getItem('nodz-resume') === '1';
         sessionStorage.removeItem('nodz-resume');
     } catch (error) { /* storage unavailable: the panel */ }
-    if (log.dataset.resume && (resume || log.dataset.auto || log.dataset.visitor) && !isLoggedIn) {  // auto : Nodz local, sans connexion ; visitor : entré par un salon
+    // guest : un invité rechargeant la page retrouve son univers (avant : INVITÉ lui ouvrait un compte neuf, vide)
+    if (log.dataset.resume && (resume || log.dataset.auto || log.dataset.visitor || log.dataset.guest) && !isLoggedIn) {  // auto : Nodz local, sans connexion ; visitor : entré par un salon
         log.dataset.resume = '';
         if (log.dataset.guest || log.dataset.visitor) {
             guestUser = true;

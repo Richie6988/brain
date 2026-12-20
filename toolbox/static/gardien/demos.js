@@ -67,7 +67,7 @@ export function createDemos({ bridge, guide, say, onImport }) {
         } catch { /* hors ligne : le reste de la galerie */ }
     });
 
-    // --- Accueil : univers vide (premier lancement, ou chaque entrée en invité) ; sinon le guide, comme avant.
+    // --- Accueil : univers vide, au premier lancement dans ce navigateur ; sinon le guide, comme avant.
     // Toutes les sorties ferment l'accueil sans rien ouvrir d'autre : seul le bouton du guide ouvre le guide.
     function open() {
         const close = then => {
@@ -109,8 +109,7 @@ export function createDemos({ bridge, guide, say, onImport }) {
             bridge.perform({ op: 'frame' }).catch(() => {});
             return;
         }
-        const guest = typeof guestUser !== 'undefined' && guestUser;
-        if (navigator.webdriver || (seen && !guest)) return fallback();
+        if (navigator.webdriver || seen) return fallback();
         try {
             const { empty } = await fetchList();
             if (!empty || !demos.length) return fallback();

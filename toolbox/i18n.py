@@ -37,6 +37,9 @@ ERRORS = [(re.compile(f'^{fr}$', re.S), en) for fr, en in [
     (r"node inconnu : (?P<r>.+)", 'unknown node: {r}'),
     (r"node introuvable : (?P<r>.+)", 'node not found: {r}'),
     (r"Parrainage refusé", 'Referral refused'),
+    (r"réservé à un compte invité", 'guest accounts only'),
+    (r"adresse e-mail invalide", 'invalid e-mail address'),
+    (r"adresse déjà utilisée", 'address already in use'),
 ]]
 
 

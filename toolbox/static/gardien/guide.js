@@ -263,14 +263,13 @@ export function createGuide() {
         open();
     });
 
-    // Une fois connecté : à chaque entrée en mode invité (GUEST), sinon à la première visite.
+    // Une fois connecté : à la première visite dans ce navigateur.
     function welcome() {
         let seen = true;
         try {
             seen = localStorage.getItem(KEY) === '1';
         } catch { /* stockage indisponible : pas d'ouverture d'office */ }
-        const guest = typeof guestUser !== 'undefined' && guestUser;
-        if ((guest || !seen) && !navigator.webdriver) open();
+        if (!seen && !navigator.webdriver) open();  // un invité reprend sa session : pas le guide à chaque rechargement
     }
     return { open, welcome };
 }
