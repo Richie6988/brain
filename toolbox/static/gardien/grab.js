@@ -1,7 +1,8 @@
 // Zone de saisie d'un node, allumée au survol. Nodz prend un node (glisser, sélectionner) là où son curseur passe à
-// « grab » : selectionArea(event, currentNode, 'up') de mouseEvents.js. Rond : l'anneau de 0,7 R à R + 10, un peu
-// dedans, un peu dehors ; carré ou rectangle : le rectangle élargi de 10, moins le disque du centre (la moitié de sa
-// demi-diagonale + 10) rogné au rectangle intérieur (une bande le long du bord reste saisissable). La forme dessinée est
+// « grab » : selectionArea(event, currentNode, 'up') de mouseEvents.js. Rond : l'anneau de R + 10 vers l'intérieur,
+// épais de crown() (30 % du rayon, au plus CROWN) ; carré ou rectangle : le rectangle élargi de 10, moins le disque du
+// centre (la moitié de sa demi-diagonale + 10) rogné au rectangle intérieur (une bande le long du bord, de même
+// épaisseur au plus, reste saisissable). La forme dessinée est
 // exactement cette zone, à l'échelle du zoom (un masque : le contour extérieur moins le trou) ; le texte du node, au
 // centre, reste à l'écriture (writemode.js).
 
@@ -33,13 +34,13 @@ export function createGrab() {
         const zoom = Number(currentZoom);
         if (node.getAttribute('shape') === 'square') {
             const r = node.children[2].getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-            const m = OUTSIDE * zoom, inset = 0.3 * Math.min(r.width, r.height) / 2;
+            const m = OUTSIDE * zoom, inset = Math.min(0.3 * Math.min(r.width, r.height) / 2, CROWN * zoom);
             return [box(r.left - m, r.top - m, r.right + m, r.bottom + m), circle(cx, cy, 0.5 * (Math.SQRT2 * r.width / 2 + OUTSIDE) * zoom),
                 box(r.left + inset, r.top + inset, r.right - inset, r.bottom - inset)];
         }
         const r = node.children[1].getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-        const radius = Number(node.children[1].getAttribute('r'));
-        return [circle(cx, cy, (radius + OUTSIDE) * zoom), circle(cx, cy, 0.7 * radius * zoom), box(0, 0, innerWidth, innerHeight)];
+        const radius = Number(node.children[1].getAttribute('r')) + OUTSIDE;
+        return [circle(cx, cy, radius * zoom), circle(cx, cy, (radius - crown(radius)) * zoom), box(0, 0, innerWidth, innerHeight)];
     }
 
     function update() {

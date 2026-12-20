@@ -247,8 +247,18 @@ document.addEventListener('contextmenu', function(event) {
 
 //////////////////// INSIDE NODE ////////////////////
 
+// Épaisseur de la couronne de saisie : 30 % du rayon, au plus CROWN (coordonnées de Nodz). Un node normal n'y voit
+// rien ; un grand node garde une couronne fine au lieu d'un anneau énorme (grab.js la dessine avec ce calcul).
+const CROWN = 30;
+function crown(radius) {
+    return Math.min(0.3 * radius, CROWN);
+}
+
 function selectionArea(event, nodeGroup, up) {
     if(!nodeGroup) return false;
+    // Hors de son contenu (image, document, dessin), un node se saisit partout ; un node de texte, à sa couronne
+    // seulement : son centre, même vide, est à l'écriture.
+    const beside = (nodeGroup.getAttribute('type') || 'text') !== 'text' && !nodeGroup.children[0].contains(event.target);
 
     if (nodeGroup.getAttribute('shape') === 'square'){
         const rect = nodeGroup.children[2].getBoundingClientRect();
@@ -265,13 +275,13 @@ function selectionArea(event, nodeGroup, up) {
         // demi-plus-petite-dimension, toujours saisissable). Le disque du centre reste au texte, rogné au rectangle
         // intérieur : un rectangle bas se saisit sur toute sa longueur, et plus dans le vide au-dessus ou au-dessous.
         const margin = up ? 10 * currentZoom : 0;
-        const inset = 0.3 * Math.min(rect.width, rect.height) / 2;
+        const inset = Math.min(0.3 * Math.min(rect.width, rect.height) / 2, CROWN * currentZoom);
         const outer = event.clientX > rect.left - margin && event.clientX < rect.right + margin && event.clientY > rect.top - margin && event.clientY < rect.bottom + margin;
         const inner = event.clientX > rect.left + inset && event.clientX < rect.right - inset && event.clientY > rect.top + inset && event.clientY < rect.bottom - inset;
         const dx = event.clientX - cx;
         const dy = event.clientY - cy;
         const distance = Math.sqrt(dx * dx + dy * dy)/currentZoom;
-        const test = (outer && !(inner && distance < 0.5*radius)) || (outer && !nodeGroup.children[0].contains(event.target));
+        const test = (outer && !(inner && distance < 0.5*radius)) || (outer && beside);
 
         return (test);
 
@@ -291,7 +301,7 @@ function selectionArea(event, nodeGroup, up) {
         const dy = event.clientY - cy;
         const distance = Math.sqrt(dx * dx + dy * dy)/currentZoom;
 
-        const test = (distance <= radius && distance >= 0.7*radius) || (distance <= radius && !nodeGroup.children[0].contains(event.target));
+        const test = (distance <= radius && distance >= radius - crown(radius)) || (distance <= radius && beside);
 
         return (test);
     }

@@ -1,5 +1,13 @@
 # Changelog
 
+## Couronne de sélection : même épaisseur sur un grand node
+
+- La couronne qui sélectionne un node faisait 30 % de son rayon : sur un grand node, un anneau énorme. Son épaisseur
+  plafonne désormais à celle d'un node normal (30 unités) ; les nodes de taille courante ne changent pas.
+- Un node de texte ne se saisit plus que par sa couronne : son centre, même vide, est à l'écriture (un clic y écrit,
+  un glisser le déplace toujours). Images, documents et dessins se saisissent partout hors de leur contenu, comme
+  avant.
+
 ## Roue des couleurs calée sur le node
 
 - La roue des couleurs restait à la taille et à la place du node à son ouverture : si le node grandissait ensuite
