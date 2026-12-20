@@ -1,5 +1,13 @@
 # Changelog
 
+## Forme des nouveaux nodes, dans le dock
+
+- Un bouton Forme, à côté du style des liens, choisit la forme des prochains nodes : cercle, carré ou sans contour.
+  Un clic passe à la suivante ; le choix est gardé par navigateur. Il vaut pour les nodes créés d'un geste
+  (double-clic, Espace, enfant, palette) ; un node chargé, collé ou posé par la galerie ou un import garde sa forme.
+- Le dock garde sa largeur : « Nouvelle origine ici », réglage rare, rejoint le menu Plus.
+- Guide : la ligne Forme dans Créer.
+
 ## Nom du document dans le node
 
 - Le nom du fichier d'un node document passe dans le node, contre son bord bas, dans l'espace que l'aperçu laisse

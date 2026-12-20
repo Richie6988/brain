@@ -11,6 +11,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const ease = t => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 export function createBridge() {
     const refs = new Map();  // référence d'un module (row-3…) → id du node Nodz (N-12)
+    let making = false;      // un module pose un node : il garde la forme demandée, pas celle du dock
     let take = 0;            // numéro de prise : un geste de l'utilisateur coupe le travelling
     const cut = () => { take += 1; };
     svg.addEventListener('mousedown', cut, true);
@@ -137,7 +138,9 @@ export function createBridge() {
         create({ ref, x, y, text, color: tint, shape }) {
             color = tint || getRandomColor();  // couleur du prochain node, comme la barre Espace
             const s = toScreen(x, y);
-            const node = createNode(s.x, s.y);
+            making = true;
+            let node;
+            try { node = createNode(s.x, s.y); } finally { making = false; }
             refs.set(ref, node.id);
             setText(node, text || '');
             if (shape && shape !== 'circle') setShape(node, shape);
@@ -186,6 +189,8 @@ export function createBridge() {
             cut();
             return focus(node, zoom, take);
         },
+        making: () => making,
+        shape: setShape,  // même geste que le bouton forme du node : cercle, carré ou sans
         center: () => toWorld(window.innerWidth / 2, window.innerHeight / 2),  // centre de la vue, en coordonnées de Nodz
         at: (sx, sy) => toWorld(sx, sy),  // un point de l'écran, en coordonnées de Nodz (dépôt d'un fichier)
         // Recule (jamais n'avance) pour montrer une zone de `width` × `height` autour du centre de la vue.

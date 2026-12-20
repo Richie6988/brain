@@ -645,6 +645,10 @@ body.nz-light .node-group[type=code] .node-text-input pre.code-output { color: v
    le dock ne s'élargit jamais. Le nom de la dimension est coupé à 160 px, entier au survol. */
 @media (min-width: 901px) { #button-container #semanticsearch { width: 180px; min-width: 0; } }
 #button-container .nz-sep { flex: none; width: 1px; height: 20px; margin: 0 6px; background: var(--nz-line); }
+/* Forme des prochains nodes (newshape.js) : le dessin suit le choix. */
+#shapeButton { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3C/svg%3E"); --icon-size: 85%; }
+#shapeButton[data-shape='square'] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8'%3E%3Crect x='4.5' y='4.5' width='15' height='15' rx='2'/%3E%3C/svg%3E"); }
+#shapeButton[data-shape='none'] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='8' stroke-dasharray='2.5 3'/%3E%3C/svg%3E"); }
 #moreButton { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='5' cy='12' r='1.9'/%3E%3Ccircle cx='12' cy='12' r='1.9'/%3E%3Ccircle cx='19' cy='12' r='1.9'/%3E%3C/svg%3E"); --icon-size: 100%; }
 #gardien-more { position: fixed; z-index: var(--z-panel); display: grid; gap: 2px; min-width: 210px; padding: 6px; }
 #gardien-more[hidden] { display: none; }

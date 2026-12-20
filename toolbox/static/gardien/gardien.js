@@ -32,6 +32,7 @@ import { createNodebar } from './nodebar.js';
 import { createPhysics } from './physics.js';
 import { createMetrics } from './metrics.js';
 import { createMissions } from './missions.js';
+import { createNewShape } from './newshape.js';
 import { createOutline } from './outline.js';
 import { createPalette } from './palette.js';
 import './portal.js';  // window.portalRing : l'anneau vivant des portails, que Nodz pose en créant un node
@@ -188,6 +189,7 @@ const missions = part('missions', () => createMissions({ say, onDone: (step, all
     metrics?.count(`mission.${step}`);
     if (all) metrics?.count('mission.all');
 } }));  // cinq premiers gestes, pastille en bas à gauche
+part('newshape', () => createNewShape({ bridge }));  // forme des prochains nodes, à côté du style des liens
 part('dock', () => createDock());  // après tous les boutons ajoutés au dock : ses groupes et son menu « Plus »
 const outline = part('outline', () => createOutline({ bridge }));  // Alt+P : plan de la dimension, en arborescence accessible
 part('palette', () => createPalette({ bridge, disposition, extra: () => (outline ? [[t('ol.name'), outline.toggle, 'Alt+P']] : []) }));  // Ctrl+K : commandes, dimensions et nodes au clavier

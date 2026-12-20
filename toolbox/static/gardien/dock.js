@@ -1,11 +1,12 @@
 // Dock : quatre groupes séparés (créer et outils · dimension et recherche · partager · compte), et un menu « Plus »
-// pour les réglages rares (son, effets sonores, thème, plein écran). Un bouton ajouté au dock n'en change pas la
-// largeur : il entre dans ce menu. Les boutons déplacés gardent leur id, donc leurs icônes et les gestionnaires de Nodz.
+// pour les réglages rares (son, effets sonores, thème, plein écran, nouvelle origine). Un bouton ajouté au dock n'en
+// change pas la largeur : il entre dans ce menu, ou un bouton rare y entre à sa place (la forme des nouveaux nodes a
+// pris celle de la nouvelle origine). Les boutons déplacés gardent leur id, donc leurs icônes et les gestionnaires de Nodz.
 // Le nom de la dimension, coupé au-delà de 160 px, reste lisible entier au survol (title).
 
 import { t } from './i18n.js';
 
-const RARE = ['soundButton', 'sfxButton', 'darkButton', 'fullscreenButton'];
+const RARE = ['soundButton', 'sfxButton', 'darkButton', 'fullscreenButton', 'flagButton'];
 const GROUPS_AFTER = ['originButton', 'gardien-context-button', 'notificationButton'];  // un séparateur après chacun
 
 export function createDock() {

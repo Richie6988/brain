@@ -40,6 +40,7 @@ const SHORTCUTS_FR = [
         ['Tenir un node contre un autre', 'Au relâcher (0,5 s), les deux sont reliés'],
         ['[Entrée]', 'Ouvrir un portail : le node sélectionné part dans une nouvelle dimension'],
         ['Poignée du node', 'Redimensionner (largeur et hauteur pour un rectangle)'],
+        ['Forme, dans le dock', 'Forme des prochains nodes : cercle, carré ou sans contour (un clic passe à la suivante)'],
     ]],
     ['Naviguer', [
         ['Molette', 'Zoomer sur le pointeur'],
@@ -127,6 +128,7 @@ const SHORTCUTS_EN = [
         ['Hold a node against another', 'On release (0.5 s), the two are linked'],
         ['[Enter]', 'Open a portal: the selected node moves into a new dimension'],
         ['Node handle', 'Resize (width and height for a rectangle)'],
+        ['Shape, in the dock', 'Shape of the next nodes: circle, square or no outline (a click moves to the next)'],
     ]],
     ['Navigate', [
         ['Wheel', 'Zoom on the pointer'],
