@@ -1,5 +1,10 @@
 # Changelog
 
+## Correctif : légendes des documents au chargement
+
+- Au chargement, un node document caché (filtré, ou pas encore affiché) faisait planter la boucle des légendes
+  (« shape.getBoundingClientRect is not a function ») : plus aucun nom de fichier ne suivait les nodes ensuite.
+
 ## Charte graphique
 
 - docs/charte.md : une page pour le chrome de Nodz (rôles de couleur, typographie, échelle, empilement, mouvement,

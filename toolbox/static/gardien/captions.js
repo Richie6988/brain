@@ -29,7 +29,7 @@ export function createCaptions() {
                 tags.set(node, tag);
             }
             const shape = node.isConnected && node.style.display !== 'none' && !node.classList.contains('gardien-filtered') && shapeOf(node);
-            const r = shape?.getBoundingClientRect();
+            const r = shape ? shape.getBoundingClientRect() : null;  // shape vaut false pour un node caché : ?. ne l'arrête pas
             const radius = r ? Math.max(r.width, r.height) / 2 : 0;
             if (!r || radius < DOT || r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight) {
                 show(tag, false);
