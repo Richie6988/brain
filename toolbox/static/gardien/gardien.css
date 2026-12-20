@@ -995,6 +995,18 @@ body.nz-light .selectionBox { stroke: #6848A6; }
 .gw-window footer button { padding: 7px 16px; border-radius: 999px; border: 1px solid rgba(184, 154, 242, 0.45); color: #e2e8f0; background: rgba(255, 255, 255, 0.04); }
 .gw-window footer button:hover { border-color: #b89af2; color: #fff; }
 .gw-window footer .gw-guide { border: 0; color: #fff; background: linear-gradient(135deg, #6848A6, #1E90FF); }
+.gw-window footer .gw-blank { margin-right: auto; }
+
+/* Toile vide (emptyhint.js) : le premier geste, au centre, sans rien capter de la souris. */
+#gardien-empty { position: fixed; left: 50%; top: 42%; translate: -50% -50%; z-index: 2; margin: 0; display: grid; gap: 8px; justify-items: center;
+    text-align: center; pointer-events: none; max-width: calc(100vw - 32px); animation: gardien-empty-in 0.6s ease-out both; }
+#gardien-empty[hidden] { display: none; }
+#gardien-empty b { font: 500 20px Inter, system-ui, sans-serif; color: #b8c2d6; letter-spacing: 0.01em; }
+#gardien-empty span { font: 13px Inter, system-ui, sans-serif; color: #8391a7; }
+@keyframes gardien-empty-in { from { opacity: 0; } }
+
+/* Connexion : la phrase qui dit ce que fait Nodz, sous « Bienvenue dans Nodz ». */
+#loginPopup .nz-pitch { margin: -16px 0 26px; max-width: 360px; text-align: center; font: 15px/1.5 Inter, system-ui, sans-serif; color: #b8c2d6; }
 
 /* Documents des nodes (documents.js) : la page dans le node, blanche comme du papier, à la forme du node. */
 .gd-stage { position: fixed; left: -100000px; top: 0; height: 1400px; border: 0; visibility: hidden; pointer-events: none; }

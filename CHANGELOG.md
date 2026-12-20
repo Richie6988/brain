@@ -1,5 +1,16 @@
 # Changelog
 
+## Accueil : toile vide, salons, connexion
+
+- **Toile vide** : « Commencer avec une toile vide », la croix, Échap et un clic à côté ferment l'accueil sans ouvrir
+  le guide (seul « Voir le guide » l'ouvre). Une dimension sans node montre au centre le premier geste :
+  « Double-clic pour poser ta première idée » (« Double-touche » sur écran tactile), effacé au premier node.
+- **Apporter ma carte** : un bouton de l'accueil ouvre l'import (Markdown, OPML, CSV…).
+- **Salons** : qui entre par un lien de salon n'a plus l'accueil ni le guide par-dessus la carte de l'hôte ; une
+  bulle dit « Tu es dans le salon de X » (ou « Tu regardes… » en lecture seule).
+- **Connexion** : une phrase sous « Bienvenue dans Nodz » dit ce que fait Nodz avant de choisir Connexion ou Invité.
+- Le repère invisible du centre de l'écran ne prend plus le double-clic : un node naît aussi pile au centre.
+
 ## Salons : minuteur et vote cachés hors salon
 
 La pastille du minuteur et la barre de vote naissent cachées : avant, elles apparaissaient vides à droite tant que

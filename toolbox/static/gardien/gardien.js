@@ -12,6 +12,7 @@ import { createExchange } from './exchange.js';
 import { createIde } from './ide.js';
 import { createDimensions } from './dimensions.js';
 import { createDisposition } from './disposition.js';
+import { createEmptyHint } from './emptyhint.js';
 import { createHyperlinks } from './hyperlinks.js';
 import { createFilters } from './filters.js';
 import { createGrab } from './grab.js';
@@ -95,7 +96,9 @@ const signedIn = setInterval(() => {
     syncAccount();  // la langue du compte (invité compris)
     reminders?.refresh();
     dimensions?.refresh();
-    demos?.welcome(guide?.welcome);  // univers vide : l'accueil propose les univers de démonstration ; sinon le guide
+    // Univers vide : l'accueil propose les univers de démonstration ; sinon le guide. Pas dans un salon : on y entre
+    // pour la carte de l'hôte, room.js dit chez qui l'on est.
+    if (!new URLSearchParams(location.search).has('room')) demos?.welcome(guide?.welcome);
     room?.start();  // salon du lien (?room=) ou le sien resté ouvert
 }, 400);
 
@@ -132,7 +135,8 @@ const dataset = part('dataset', () => createDataset({ bridge, say, onDone: refs 
 part('exchange', () => createExchange({ dataset, filters, say }));  // bouton Export du dock : tout l'import et l'export
 part('search', () => createSearch({ bridge }));  // recherche du dock : toutes les dimensions, compteur x / y, résultat allumé
 part('schemas', () => createSchemas({ bridge }));  // galerie de modèles : schémas faits de nodes et de liens
-const demos = part('demos', () => createDemos({ bridge, guide, say }));  // univers de démonstration : galerie et accueil
+const demos = part('demos', () => createDemos({ bridge, guide, say, onImport: () => dataset?.pick() }));  // univers de démonstration : galerie et accueil
+part('emptyhint', () => createEmptyHint());  // toile vide : le premier geste au centre
 part('hyperlinks', () => createHyperlinks({ say }));  // liens web et chemins locaux dans le texte des nodes
 const ide = part('ide', () => createIde({ say, bridge }));  // IDE des nodes de code, exécution dans le navigateur
 part('side', () => createSide({ bridge, say, filters }));  // vue de côté : X = numéro de dimension, Y = Y

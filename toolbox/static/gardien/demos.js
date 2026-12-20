@@ -19,7 +19,7 @@ function measured({ nodes, links }) {
         width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
 }
 
-export function createDemos({ bridge, guide, say }) {
+export function createDemos({ bridge, guide, say, onImport }) {
     let demos = null, busy = false;
     const fetchList = async () => {
         const data = await api.request('GET', `toolbox/demos?${new URLSearchParams({ lang: lang() })}`);
@@ -68,7 +68,8 @@ export function createDemos({ bridge, guide, say }) {
     });
 
     // --- Accueil : univers vide (premier lancement, ou chaque entrée en invité) ; sinon le guide, comme avant.
-    function open(fallback) {
+    // Toutes les sorties ferment l'accueil sans rien ouvrir d'autre : seul le bouton du guide ouvre le guide.
+    function open() {
         const close = then => {
             modal.remove();
             try {
@@ -79,18 +80,19 @@ export function createDemos({ bridge, guide, say }) {
         const [first, ...others] = demos;
         const windowEl = h('div', { class: 'gg-window gw-window', role: 'dialog', 'aria-label': t('demo.title'), tabindex: '-1' },
             h('header', {}, h('h2', {}, t('demo.title'))),
-            h('button', { type: 'button', class: 'gg-x', title: t('guide.close'), onclick: () => close(fallback) }, '×'),
+            h('button', { type: 'button', class: 'gg-x', title: t('guide.close'), onclick: () => close() }, '×'),
             h('p', { class: 'gw-lead' }, t('demo.lead')),
             card(first, 'gw-card gw-main', plant),
             h('h3', {}, t('demo.or')),
             h('div', { class: 'gw-grid' }, others.map(demo => card(demo, 'gw-card', plant))),
             h('footer', {},
-                h('button', { type: 'button', class: 'gw-blank', onclick: () => close(fallback) }, t('demo.blank')),
+                h('button', { type: 'button', class: 'gw-blank', onclick: () => close() }, t('demo.blank')),
+                h('button', { type: 'button', class: 'gw-import', onclick: () => close(onImport) }, t('demo.import')),
                 h('button', { type: 'button', class: 'gw-guide', onclick: () => close(() => guide.open()) }, t('demo.guide'))));
-        const modal = h('div', { class: 'gl-modal gw-modal', onmousedown: event => { if (event.target === modal) close(fallback); } }, windowEl);
+        const modal = h('div', { class: 'gl-modal gw-modal', onmousedown: event => { if (event.target === modal) close(); } }, windowEl);
         modal.addEventListener('keydown', event => {
             event.stopPropagation();  // pas de raccourci de Nodz derrière l'accueil
-            if (event.key === 'Escape') close(fallback);
+            if (event.key === 'Escape') close();
         });
         document.body.append(modal);
         windowEl.focus();
@@ -115,7 +117,7 @@ export function createDemos({ bridge, guide, say }) {
         } catch {
             return fallback();
         }
-        open(fallback);
+        open();
     }
 
     return { welcome };

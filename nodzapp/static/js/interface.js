@@ -815,6 +815,10 @@ function login() {
     iframe.style.display = 'none';  
     
     popup.appendChild(message);
+    const pitch = document.createElement('p');  // ce que Nodz permet, en une phrase, avant de choisir
+    pitch.className = 'nz-pitch';
+    pitch.textContent = nodzT('login.pitch');
+    popup.appendChild(pitch);
     const buttonContainer = document.createElement('div');
     buttonContainer.className = 'popupbutton-container'; 
     const loginButton = document.createElement('button');
@@ -827,6 +831,7 @@ function login() {
         iframe.style.display = 'block';
         if(popup.contains(message)) {
             message.style.display = 'none';
+            pitch.hidden = true;
             buttonContainer.style.display = 'none';     
         }
         pendingLogin = true;        

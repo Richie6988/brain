@@ -75,6 +75,7 @@ export function createRoom({ bridge, say }) {
     } catch { /* stockage indisponible : un avatar au hasard pour cette visite */ }
     const colorOf = who => AVATARS[who.avatar]?.[1] || COLORS[who.id % COLORS.length];
     let hostLayer = null;  // chez un invité : la dimension de l'hôte (son numéro), celle de toutes les vues du salon
+    let greeted = false;  // invité : « Tu es dans le salon de X », une fois
     const here = () => (role === 'member' ? hostLayer : layerNumber);
     const people = new Map();  // id du compte → { name, host, color, cursor, at, view }
     const slots = new Map();   // id d'un invité → son rang (sa plage d'identifiants)
@@ -340,6 +341,8 @@ export function createRoom({ bridge, say }) {
             room = { ...room, ...m.room };
             role = me.host ? 'host' : 'member';
             layer = role === 'host' ? layerNumber : layer;
+            if (role === 'member' && !greeted) say(t(room.reader ? 'room.insideRead' : 'room.inside', { name: room.host }), 'guide');
+            greeted = true;  // une reconnexion ne le redit pas
             send({ t: 'hello' });
             return render();
         }

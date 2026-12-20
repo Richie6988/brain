@@ -43,6 +43,7 @@ root.setAttribute('drag-transform', `translate(${0},${0})`);
 root.setAttribute('transform', `translate(${0},${0})`);
 root.setAttribute('r', 2.7);
 root.setAttribute('fill', 'transparent')
+root.setAttribute('pointer-events', 'none');  // repère du monde, invisible : un double-clic au centre de l'écran crée un node
 svg.appendChild(root);
 
 svg.addEventListener('dblclick', (event) => {
