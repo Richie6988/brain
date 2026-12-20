@@ -165,9 +165,10 @@ document.addEventListener('keydown', function(event) {
 });
 
 let isFocused = true;
-// Extreme zooming jumps
+// Extreme zooming jumps : Tab quand la souris mène (a11y.js en juge ; sinon Tab déplace le focus), ou la touche 0
 document.addEventListener('keydown', function(event) {
-    if (event.key === 'Tab' && !isTyping){
+    const jump = event.key === 'Tab' ? !window.nodzZoomJump || window.nodzZoomJump() : event.key === '0' && !event.ctrlKey && !event.metaKey && !event.altKey;
+    if (jump && !isTyping){
         event.preventDefault();
         if (currentZoom < 0.3) { isFocused = false;} 
         if (!isFocused){      

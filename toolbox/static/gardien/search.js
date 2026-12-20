@@ -46,6 +46,8 @@ export function createSearch({ bridge }) {
     input.setAttribute('aria-label', t('search.label'));
     back.dataset.label = t('search.prev');
     ahead.dataset.label = t('search.next');
+    back.setAttribute('aria-label', t('search.prev'));
+    ahead.setAttribute('aria-label', t('search.next'));
     const count = Object.assign(document.createElement('span'), { id: 'gardien-search-count' });
     ahead.after(count);
 

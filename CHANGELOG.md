@@ -1,5 +1,16 @@
 # Changelog
 
+## Accessibilité : clavier et lecteur d'écran
+
+- Chaque bouton du dock a un nom accessible (`aria-label`), le même que son libellé ; « Drapeau » devient
+  « Nouvelle origine ». Les flèches précédent / suivant de la recherche sont de vrais boutons.
+- **Tab** rend le focus aux contrôles quand on mène au clavier. Le saut de zoom reste à Tab pour qui a la souris
+  en main (bougée dans les 4 dernières secondes) et passe aussi sur la touche **0**.
+- **Alt + flèche** : du node sélectionné au node relié dans cette direction, sélectionné et montré ; son texte est lu
+  par une zone `aria-live` (« Aucun node relié dans cette direction » sinon).
+- Le focus au clavier se voit partout (contour bleu `:focus-visible`) ; « mouvement réduit » du système coupe
+  animations et transitions.
+
 ## Un seul modèle : sélectionner, puis écrire
 
 - **Premier clic**, n'importe où sur un node de texte (centre compris) : il est sélectionné, sa barre s'ouvre, et

@@ -1,5 +1,6 @@
 // Textes de l'interface en français (i18n.js). Généré : les clés sont triées ; un texte se change ici et dans en.js.
 export default {
+    "a11y.none": "Aucun node relié dans cette direction",
     "adm.account": "Compte",
     "adm.accounts1": "{n} compte sur {total}",
     "adm.accountsN": "{n} comptes sur {total}",
@@ -64,6 +65,16 @@ export default {
     "doc.open": "Agrandir le document (ou double-clic)",
     "doc.prev": "Page précédente",
     "doc.tab": "Nouvel onglet",
+    "dock.dimensions": "Dimensions",
+    "dock.flag": "Nouvelle origine ici",
+    "dock.fullscreen": "Plein écran",
+    "dock.links": "Style des liens",
+    "dock.origin": "Revenir à l'origine",
+    "dock.profile": "Profil",
+    "dock.share": "Inviter dans un salon",
+    "dock.sound": "Son",
+    "dock.templates": "Galerie de modèles",
+    "dock.theme": "Thème",
     "dp.cloud": "Nuage",
     "dp.cloudTitle": "Les plus reliés au centre, les autres autour",
     "dp.column": "Colonne",

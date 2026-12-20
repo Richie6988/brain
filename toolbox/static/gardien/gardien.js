@@ -1,6 +1,7 @@
 // Les ajouts à Nodz (/universe) : barre d'outils du node, Disposition, branches, filtres, import et export, salons,
 // rappels, recherche, visite, vue de côté, galerie de schémas, IDE des nodes de code, sons, thème, guide.
 
+import { createA11y } from './a11y.js';
 import { createAdmin } from './admin.js';
 import { createBranches } from './branches.js';
 import { createBridge } from './bridge.js';
@@ -123,6 +124,7 @@ part('admin', () => createAdmin({ say }));  // console du bouton administrateur 
 const bridge = part('bridge', () => createBridge());
 const reminders = part('reminders', () => createReminders({ bridge, say, sfx }));  // rappels : compte à rebours, notifications, panneau de la cloche
 const tour = part('tour', () => createTour({ bridge, say }));
+part('a11y', () => createA11y({ bridge }));  // noms accessibles du dock, Tab rendu au focus, Alt + flèches de node en node
 // Visite : bouton du dock, à partir du node sélectionné (le dernier d'une multisélection).
 const visitButton = Object.assign(document.createElement('button'), { type: 'button', className: 'menuBtn', id: 'visitButton', title: t('g.visit') });
 document.getElementById('originButton')?.after(visitButton);

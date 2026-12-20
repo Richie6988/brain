@@ -1069,3 +1069,13 @@ body.nz-light .node-text-input a.nz-local { color: #a3620a; }
 #gardien-weblink input:focus { border-color: rgba(184, 154, 242, 0.8); }
 #gardien-weblink button { padding: 0 14px; font: 600 13px Inter, system-ui, sans-serif; color: #fff; background: linear-gradient(135deg, #6848A6, #1E90FF); border: 0; border-radius: 9px; cursor: pointer; }
 #gardien-weblink small { grid-column: 1 / -1; color: #94a3b8; font-size: 11px; }
+
+/* Accessibilité (a11y.js) : le focus au clavier se voit partout ; une zone lue par les lecteurs d'écran, invisible. */
+:focus-visible { outline: 2px solid #8cc4ff; outline-offset: 2px; }
+.node-text-input:focus-visible { outline: none; }
+.gardien-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* Mouvement réduit demandé par le système : plus d'animation ni de transition longue, nulle part. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

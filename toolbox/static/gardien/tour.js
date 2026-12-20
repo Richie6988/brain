@@ -51,7 +51,7 @@ const layerName = layer => layers.find(l => l.id === layer)?.name || `dimension 
 
 // Pas voisins d'un node : par ses liens (attributs Node1 / Node2 des liens de Nodz), puis par ses portails (champ
 // quantum : [{ node, layer }]). Un univers d'un autre compte (admin) ne se charge pas : ses portails sont ignorés.
-function neighbours(node) {
+export function neighbours(node) {
     // Une branche repliée (branches.js) cache ses liens et ses nodes : pas de flèche vers eux.
     const linked = parse(node.getAttribute('links')).map(id => document.getElementById(id)).filter(l => l && !l.classList.contains('gardien-folded'))
         .map(link => (link.getAttribute('Node1') === node.id ? link.getAttribute('Node2') : link.getAttribute('Node1')))

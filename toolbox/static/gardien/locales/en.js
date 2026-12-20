@@ -1,5 +1,6 @@
 // Interface texts in English (i18n.js). Same keys as fr.js.
 export default {
+    "a11y.none": "No linked node in that direction",
     "adm.account": "Account",
     "adm.accounts1": "{n} account of {total}",
     "adm.accountsN": "{n} accounts of {total}",
@@ -64,6 +65,16 @@ export default {
     "doc.open": "Enlarge the document (or double-click)",
     "doc.prev": "Previous page",
     "doc.tab": "New tab",
+    "dock.dimensions": "Dimensions",
+    "dock.flag": "New origin here",
+    "dock.fullscreen": "Full screen",
+    "dock.links": "Link style",
+    "dock.origin": "Back to origin",
+    "dock.profile": "Profile",
+    "dock.share": "Invite to a room",
+    "dock.sound": "Sound",
+    "dock.templates": "Template gallery",
+    "dock.theme": "Theme",
     "dp.cloud": "Cloud",
     "dp.cloudTitle": "The most linked in the middle, the others around",
     "dp.column": "Column",
