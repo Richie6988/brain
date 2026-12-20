@@ -82,16 +82,14 @@ if(!isCtrlPressed) {
                 deleteTemplates(selectedTemplates);
             }                 
         }
-        // Refresh view
-        if ((event.key === 'Escape')) {
-                document.documentElement.requestFullscreen({
-                navigationUI: 'hide' // Valid option for requestFullscreen
-            }).then(response => {
-                document.exitFullscreen();
-    
-            }).catch(error => {
-                console.error('Error during fullscreen:', error);
-            });          
+        // Échap pendant l'écriture : le texte est rendu, le node reste sélectionné (sa barre d'outils avec)
+        const writing = event.key === 'Escape' && document.activeElement?.matches?.('.node-text-input') && document.activeElement.closest('.node-group');
+        if (writing) {
+            document.activeElement.blur();
+            window.getSelection().removeAllRanges();
+            isTyping = false;
+            nodeSelection(writing);
+            showParams(writing);
         }
     });
 }
@@ -114,6 +112,28 @@ document.addEventListener("keyup", function(event) {
     keys[event.key] = false;
 });
 
+// Espace sur un node : l'enfant naît sous le pointeur s'il y a la place (hors du parent et des autres nodes), sinon
+// dans le premier espace libre autour du parent, du côté du pointeur d'abord. Avant, il naissait souvent sur le parent.
+function childSpot(parent) {
+    const ring = parent.children[1].getBoundingClientRect();
+    const cx = ring.left + ring.width / 2, cy = ring.top + ring.height / 2;
+    const r = Math.max(ring.width, ring.height) / 2, child = Math.max(r, 20 * currentZoom), gap = 40;  // l'enfant grandit vite à la taille du parent
+    const others = [...document.querySelectorAll('.node-group')].filter(n => n !== parent).map(n => n.children[1].getBoundingClientRect());
+    const free = (x, y) => Math.hypot(x - cx, y - cy) >= r + child + gap / 2
+        && others.every(o => x + child + gap / 2 < o.left || x - child - gap / 2 > o.right || y + child + gap / 2 < o.top || y - child - gap / 2 > o.bottom);
+    if (free(mouseX, mouseY)) return [mouseX, mouseY];
+    const toward = Math.atan2(mouseY - cy, mouseX - cx);
+    for (const reach of [1, 1.6, 2.4, 3.4]) {
+        const d = r + child + gap * reach * 1.5;
+        for (let k = 0; k < 12; k++) {
+            const a = toward + Math.ceil(k / 2) * (k % 2 ? 1 : -1) * Math.PI / 6;
+            const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+            if (free(x, y)) return [x, y];
+        }
+    }
+    return [cx + r + child + gap * 6, cy];
+}
+
 // Space bar creation
 document.addEventListener('keydown', function(event) {
     if (selectedNodes.length > 0 && event.key === ' ') {
@@ -122,7 +142,8 @@ document.addEventListener('keydown', function(event) {
             event.preventDefault();
             selectedNodes[0].children[1].style.fill = 'none';
   
-            const newNode = createNode(mouseX,mouseY); 
+            const [childX, childY] = childSpot(selectedNodes[0]);
+            const newNode = createNode(childX, childY); 
             newNode.setAttribute('color', selectedNodes[0].getAttribute('color'));            
             newNode.style.stroke = selectedNodes[0].getAttribute('color'); 
          

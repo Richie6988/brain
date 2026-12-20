@@ -1,5 +1,14 @@
 # Changelog
 
+## Écriture : Échap rend le texte, Espace pose l'enfant à côté
+
+- **Échap** pendant l'écriture d'un node rend le texte et garde le node sélectionné (sa barre avec) : Espace crée
+  alors l'enfant, Suppr le retire. L'ancien Échap demandait puis quittait le plein écran (un clignotement et une
+  erreur en console) ; il est retiré.
+- **Espace** sur un node : l'enfant naît sous le pointeur s'il y a la place, sinon dans le premier espace libre autour
+  du parent, du côté du pointeur d'abord, sans chevaucher les autres nodes. Avant, le pointeur posé sur le parent
+  faisait naître l'enfant dessus.
+
 ## Accueil : toile vide, salons, connexion
 
 - **Toile vide** : « Commencer avec une toile vide », la croix, Échap et un clic à côté ferment l'accueil sans ouvrir
