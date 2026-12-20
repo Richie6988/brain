@@ -1,5 +1,11 @@
 # Changelog
 
+## Galerie : le modèle se place à la main
+
+- Un modèle de la galerie (ou de Mes modèles) ne se construit plus d'office au centre : il suit la souris en filigrane
+  (nodes en pointillés, liens), un clic le pose là, Échap ou le clic droit l'abandonnent. La molette zoome toujours
+  le canevas pour choisir l'endroit ; la caméra recule d'abord si le modèle ne tient pas à l'écran.
+
 ## Sélection multiple : la barre près du centre
 
 - Après Ctrl+A ou un lasso, la barre des nodes se pose sur le node sélectionné le plus proche du centre de l'écran,

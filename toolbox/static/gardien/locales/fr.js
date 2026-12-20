@@ -460,6 +460,7 @@ export default {
     "room.you": "toi",
     "sch.card": "{name} : {hint}",
     "sch.confirm": "Retirer ?",
+    "sch.drop": "Clic : poser · Échap : annuler",
     "sch.mine": "Mes modèles",
     "sch.name": "Nom du modèle",
     "sch.new": "+ Nouveau modèle",

@@ -457,6 +457,7 @@ export default {
     "room.you": "you",
     "sch.card": "{name}: {hint}",
     "sch.confirm": "Remove?",
+    "sch.drop": "Click: place · Esc: cancel",
     "sch.mine": "My templates",
     "sch.name": "Template name",
     "sch.new": "+ New template",

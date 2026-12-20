@@ -1,17 +1,19 @@
 // Galerie de modèles : des schémas faits uniquement de nodes et de liens de Nodz, à remplir aussitôt (arborescences,
 // matrices, outils de stratégie, processus). Chaque modèle est une liste de nodes (coordonnées de Nodz, y vers le haut,
-// forme, rayon éventuel) et de liens ; la carte de la galerie en dessine l'aperçu, un clic le construit au centre de la
-// vue (outils du pont : création, liens, taille, sauvegarde et annulation de Nodz), puis la caméra recule pour tout
-// montrer. « Mes modèles », en tête de la galerie : une sélection de nodes et de leurs liens, enregistrée sur le
+// forme, rayon éventuel) et de liens ; la carte de la galerie en dessine l'aperçu. Un clic le prend : il suit la souris
+// en filigrane, un second clic le construit là (outils du pont : création, liens, taille, sauvegarde et annulation de
+// Nodz). « Mes modèles », en tête de la galerie : une sélection de nodes et de leurs liens, enregistrée sur le
 // serveur, se repose comme un modèle de la galerie.
 
 import { api } from './api.js';
 import { lang, t } from './i18n.js';
 import SCHEMAS_EN from './locales/schemas-en.js';
 
+const NS = 'http://www.w3.org/2000/svg';
 const PALETTE = ['#b89af2', '#1E90FF', '#33FF99', '#FFB84D', '#FF6B6B'];
 const Q = { shape: 'square' };  // titre, question, en-tête : un carré
 // Textes d'un modèle dans la langue de l'interface : chaque segment hors balises, s'il est au dictionnaire anglais.
+const ink = color => (/^#[0-9a-f]{3,8}$/i.test(color) ? color : PALETTE[0]);  // couleur sûre dans un attribut
 const tx = html => (lang() === 'en' ? String(html).replace(/(^|>)([^<]+)(?=<|$)/g, (all, tag, text) => tag + (SCHEMAS_EN[text.trim()] ?? text)) : html);
 
 // Arbre rangé : les feuilles à la suite sur l'axe transverse, chaque parent au milieu de ses enfants.
@@ -283,9 +285,9 @@ export function createSchemas({ bridge }) {
         ...SCHEMAS.filter(s => s.family === family).map(schema => {
             const card = Object.assign(document.createElement('button'), { type: 'button', className: 'template-tree', title: t('sch.card', { name: tx(schema.name), hint: tx(schema.hint) }) });
             card.innerHTML = `${preview(schema)}<b>${tx(schema.name)}</b><small>${tx(schema.hint)}</small>`;
-            card.addEventListener('click', () => {
+            card.addEventListener('click', event => {
                 closeGallery();
-                build(schema, bridge.center());
+                drop(layout(schema), event, at => build(schema, at));
             });
             return card;
         }),
@@ -344,9 +346,10 @@ export function createSchemas({ bridge }) {
             const card = Object.assign(document.createElement('div'), { className: 'template-tree gt-own', title: t('sch.card', { name: model.name, hint: `${model.nodes.length} nodes` }) });
             card.innerHTML = `${drawing(measured(model))}<b></b><small>${model.nodes.length} nodes · ${model.links.length} liens</small>`;
             card.querySelector('b').textContent = model.name;
-            card.addEventListener('click', () => {
+            card.addEventListener('click', event => {
                 closeGallery();
-                place(measured(model), bridge.center());
+                const shape = measured(model);
+                drop(shape, event, at => place(shape, at));
             });
             const remove = Object.assign(document.createElement('button'), { type: 'button', className: 'gt-remove', textContent: '×', title: t('sch.remove') });
             remove.addEventListener('click', async event => {
@@ -373,8 +376,8 @@ export function createSchemas({ bridge }) {
         } catch { /* hors ligne : la galerie de base reste */ }
     });
 
-    // Pose des nodes (x, y relatifs) et leurs liens autour de `at`, puis la caméra recule pour tout montrer.
-    async function place({ nodes, links, width, height }, at) {
+    // Pose des nodes (x, y relatifs) et leurs liens autour de `at`.
+    async function place({ nodes, links }, at) {
         const prefix = `schema${++built}-`;
         selectedNodes.slice().forEach(n => nodeUnselection(n));
         for (const [i, n] of nodes.entries()) {
@@ -382,12 +385,11 @@ export function createSchemas({ bridge }) {
             if (n.radius && n.radius !== 60) await bridge.perform({ op: 'style', ref: prefix + i, radius: n.radius });
         }
         for (const [a, b] of links) await bridge.perform({ op: 'link', source: prefix + a, target: prefix + b });
-        await bridge.fit(width + 360, height + 360);
     }
 
-    // Construit le modèle centré sur `at` (coordonnées de Nodz), puis la caméra recule pour tout montrer.
+    // Construit le modèle centré sur `at` (coordonnées de Nodz).
     async function build(schema, at) {
-        const { nodes, links, width, height } = layout(schema);
+        const { nodes, links } = layout(schema);
         const prefix = `schema${++built}-`;
         selectedNodes.slice().forEach(n => nodeUnselection(n));
         for (const n of nodes) {
@@ -395,6 +397,48 @@ export function createSchemas({ bridge }) {
             if (n.radius) await bridge.perform({ op: 'style', ref: prefix + n.id, radius: n.radius });
         }
         for (const [a, b] of links) await bridge.perform({ op: 'link', source: prefix + a, target: prefix + b });
-        await bridge.fit(width + 360, height + 360);
+    }
+
+    // Avant la pose, le modèle suit la souris en filigrane (la caméra recule d'abord pour qu'il tienne à l'écran) :
+    // un clic le pose là, Échap ou le clic droit l'abandonnent. La molette zoome toujours le canevas dessous.
+    async function drop(model, event, then) {
+        await bridge.fit(model.width + 360, model.height + 360);
+        const svg = document.createElementNS(NS, 'svg');
+        const veil = Object.assign(document.createElement('div'), { id: 'gardien-ghost' });
+        const tip = Object.assign(document.createElement('div'), { className: 'gg-tip', textContent: t('sch.drop') });
+        veil.append(svg, tip);
+        document.body.append(veil);
+        let x = event.detail ? event.clientX : innerWidth / 2, y = event.detail ? event.clientY : innerHeight / 2, live = true;
+        const end = at => {
+            live = false;
+            veil.remove();
+            removeEventListener('keydown', key, true);
+            if (at) then(bridge.at(at.x, at.y));
+        };
+        const key = e => { if (e.key === 'Escape') { e.stopImmediatePropagation(); end(null); } };
+        addEventListener('keydown', key, true);
+        veil.addEventListener('pointermove', e => { [x, y] = [e.clientX, e.clientY]; });
+        veil.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            end(e.button === 0 ? { x: e.clientX, y: e.clientY } : null);
+        });
+        veil.addEventListener('contextmenu', e => e.preventDefault());
+        veil.addEventListener('wheel', e => {
+            veil.style.pointerEvents = 'none';
+            const under = document.elementFromPoint(e.clientX, e.clientY);
+            veil.style.pointerEvents = '';
+            under?.dispatchEvent(new WheelEvent('wheel', e));
+        }, { passive: true });
+        (function draw() {
+            if (!live) return;
+            const k = currentZoom, p = n => [x + n.x * k, y - n.y * k];
+            svg.innerHTML = model.links.map(([a, b]) => { const [x1, y1] = p(model.nodes[a]), [x2, y2] = p(model.nodes[b]); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }).join('')
+                + model.nodes.map(n => {
+                    const [cx, cy] = p(n), r = (n.radius || 60) * k;
+                    return n.shape === 'square' ? `<rect x="${cx - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" stroke="${ink(n.color)}"/>` : `<circle cx="${cx}" cy="${cy}" r="${r}" stroke="${ink(n.color)}"/>`;
+                }).join('');
+            tip.style.transform = `translate(${Math.round(x + 14)}px, ${Math.round(y + 18)}px)`;
+            requestAnimationFrame(draw);
+        })();
     }
 }

@@ -490,6 +490,11 @@ body.nz-templates :is(#gardien-nodebar, #gardien-sizer) { display: none !importa
 #templates .gt-save input { font: inherit; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(184, 154, 242, 0.5); background: var(--nz-bg); color: #fff; }
 #templates .gt-keep { font: inherit; padding: 6px 12px; border-radius: 999px; border: 0; cursor: pointer; color: #fff; background: linear-gradient(135deg, var(--nz-violet), var(--nz-blue)); }
 #templates .gt-keep:disabled { opacity: var(--nz-disabled); cursor: not-allowed; box-shadow: none; }
+/* Modèle pris dans la galerie : il suit la souris en filigrane jusqu'au clic qui le pose (schemas.js). */
+#gardien-ghost { position: fixed; inset: 0; z-index: var(--z-panel); cursor: copy; touch-action: none; }
+#gardien-ghost svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgba(184, 154, 242, 0.08); stroke-width: 3; stroke-dasharray: 8 6; opacity: 0.8; }
+#gardien-ghost line { stroke: var(--nz-lilac); stroke-width: 2; opacity: 0.6; }
+#gardien-ghost .gg-tip { position: absolute; left: 0; top: 0; padding: 4px 10px; border-radius: 999px; font: 12px var(--font-ui); color: var(--nz-text); background: var(--nz-card); border: 1px solid var(--nz-line); white-space: nowrap; pointer-events: none; }
 #templates .gt-own { position: relative; }
 #templates .gt-remove { position: absolute; top: 8px; right: 8px; font: 11px var(--font-mono); padding: 2px 8px; border-radius: 999px; cursor: pointer;
     color: var(--nz-text); background: rgba(5, 12, 23, 0.8); border: 1px solid rgba(255, 107, 107, 0.6); }
