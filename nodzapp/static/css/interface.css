@@ -141,26 +141,10 @@
    
 }
 
-#originButton::after {
-  background: url('../img/reset.svg')no-repeat center/cover;
-  background-size: 90%;
-}
-
-#linksButton::after {
-  background: url('../img/gradlink.svg')no-repeat center/cover;
-  background-size: 90%;
-}
 
 
-#flagButton::after {
-  background: url('../img/flag.svg')no-repeat center/cover;
-  background-size: 70%;
-}
 
-#fullscreenButton::after {
-  background: url('../img/full-screen.svg')no-repeat center/cover;
-  background-size: 65%;
-}
+
 
 @keyframes pulse {
   0% {
@@ -177,29 +161,9 @@
   }
 }
 
-#shareButton::after {
-  background: url('../img/share.svg')no-repeat center/cover;
-  background-size: 80%;
-}
 
-.export::after {
-  background: url('../img/export.svg')no-repeat center/cover;
-  background-size: 80%;
-}
-.save::after {
-  background: url('../img/save.svg')no-repeat center/cover;
-  background-size: 80%;
-}
 
-#profileButton::after {
-  background: url('../img/profile.svg')no-repeat center/cover;
-  background-size: 80%;
-}
 
-#notificationButton::after {
-  background: url('../img/bell.svg')no-repeat center/cover;
-  background-size: 100%;
-}
 
 #notificationButton[data-count]:not([data-count="0"])::before {
   content: attr(data-count);
@@ -216,38 +180,18 @@
   line-height: 1;
 }
 
-#darkButton::after {
-  background: url('../img/darklight.svg')no-repeat center/cover;
-  background-size: 80%;
-}
 
 #darkButton {
   transition: transform 0.3s ease;
 }
 
-.soundon::after {
-  background: url('../img/soundon.svg')no-repeat center/cover;
-  background-size: 100%;
-}
-.soundoff::after {
-  background: url('../img/nosound.svg')no-repeat center/cover;
-  background-size: 100%;
-}
 
-#templateButton::after {
-  background: url('../img/template.svg')no-repeat center/cover;
-  background-size: 80%;
-}
 
 #quantumButton::after {
   background: url('../img/quantum.svg')no-repeat center/cover;
   background-size: 100%;
 }
 
-#usersButton::after {
-  background: url('../img/users.svg')no-repeat center/cover;
-  background-size: 80%;
-}
 #usersButton {
   background-color: #e9ec8b;
 }

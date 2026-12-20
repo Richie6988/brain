@@ -1,5 +1,16 @@
 # Changelog
 
+## Mouvement sobre, barre du node, icônes
+
+- **Survol du dock et de la barre du node** : la tuile monte d'un pixel et s'allume, sans pivoter en perspective ;
+  appui en léger enfoncement. Durées et courbes en jetons (--dur-1/2/3, --ease-out, --ease-spring).
+- **Cube Hyperspace** immobile au repos, de trois quarts ; il tourne au survol, depuis sa pose.
+- **Barre du node** : 12 px au-dessus du node, sinon dessous ; jamais hors de l'écran, ni sur le cube ou le dock.
+- **Icônes du dock** en masque peint de la couleur du texte : claires sur la nuit, prune en Clair, blanches au survol,
+  sans filtre d'inversion ; 14 anciennes images de fond d'interface.css retirées. Au survol en Clair, la tuile passe
+  au dégradé (l'icône blanche n'était plus visible). Le thème fait tourner son dessin, plus toute la tuile.
+- Flèches de la recherche en chevrons dessinés (plus les caractères < >).
+
 ## Thème clair reconstruit, Profil réaligné
 
 - **Trois thèmes** au bouton du thème (menu Plus) : Nuit, Ardoise, Clair. Le Clair redevient choisissable ; le choix

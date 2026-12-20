@@ -16,27 +16,42 @@
 
 /* Son et Export perdent la classe menuBtn quand Nodz change leur état (className = 'soundon', 'save'…) :
    ils sont aussi visés par leur id pour garder l'apparence des autres boutons et leur icône.
-   Style HYPERSPACE : tuile de verre (faces violet → bleu, arêtes lumineuses, comme le cube), trait lumineux ;
-   au survol la tuile pivote en perspective et son libellé apparaît dessous (labels.js). */
+   Style HYPERSPACE : tuile de verre (faces violet → bleu, arêtes lumineuses, comme le cube). Au survol la tuile
+   monte d'un pixel et s'allume, sans pivoter ; son libellé apparaît dessous (labels.js). */
 .menuBtn, #soundButton, #exportButton {
-    position: relative; width: 34px; height: 34px; margin: 0 3px; padding: 0; flex: none; cursor: pointer;
+    position: relative; width: 34px; height: 34px; margin: 0 3px; padding: 0; flex: none; cursor: pointer; color: var(--nz-text-bright);
     border: 1.5px solid rgba(184, 154, 242, 0.5); border-radius: 9px;
     background: linear-gradient(135deg, rgba(104, 72, 166, 0.34), rgba(30, 144, 255, 0.16));
     box-shadow: inset 0 0 10px rgba(30, 144, 255, 0.28), 0 0 8px rgba(104, 72, 166, 0.22);
-    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.35s cubic-bezier(0.65, 0, 0.35, 1);
+    transition: background var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out),
+        color var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out);
 }
-.menuBtn::after, #soundButton::after, #exportButton::after {
-    content: ''; position: absolute; top: 20%; left: 20%; width: 60%; height: 60%;
-    filter: brightness(0) invert(1) drop-shadow(0 0 3px rgba(184, 154, 242, 0.85)); transition: filter 0.2s;
+/* Icônes : un masque peint de la couleur du texte (currentColor), clair sur la nuit, prune en thème Clair, blanc au
+   survol. Chaque bouton donne son dessin (--icon) et sa taille (--icon-size). Visé par le conteneur pour passer
+   devant les anciennes images de fond d'interface.css. */
+:is(#button-container, #gardien-more) :is(.menuBtn, #soundButton, #exportButton)::after {
+    content: ''; position: absolute; top: 20%; left: 20%; width: 60%; height: 60%; background: currentColor;
+    -webkit-mask: var(--icon) no-repeat center / var(--icon-size, 80%); mask: var(--icon) no-repeat center / var(--icon-size, 80%);
 }
-#soundButton:not(.soundon)::after { background: url('../img/nosound.svg') no-repeat center / 100%; }
-#exportButton:not(.save)::after { background: url('../img/export.svg') no-repeat center / 80%; }
+#templateButton { --icon: url('../img/template.svg'); }
+#linksButton { --icon: url('../img/gradlink.svg'); --icon-size: 90%; }
+#flagButton { --icon: url('../img/flag.svg'); --icon-size: 70%; }
+#originButton { --icon: url('../img/reset.svg'); --icon-size: 90%; }
+#shareButton { --icon: url('../img/share.svg'); }
+#notificationButton { --icon: url('../img/bell.svg'); --icon-size: 100%; }
+#profileButton { --icon: url('../img/profile.svg'); }
+#soundButton { --icon: url('../img/nosound.svg'); --icon-size: 100%; }
+#soundButton.soundon { --icon: url('../img/soundon.svg'); }
+#darkButton { --icon: url('../img/darklight.svg'); }
+#button-container #darkButton::after, #gardien-more #darkButton::after { rotate: var(--turn, 0deg); transition: rotate var(--dur-3) var(--ease-out); }
+#fullscreenButton { --icon: url('../img/full-screen.svg'); --icon-size: 65%; }
+#usersButton { --icon: url('../img/users.svg'); }
 .menuBtn:hover, #soundButton:hover, #exportButton:hover {
-    border-color: var(--nz-blue); background: linear-gradient(135deg, rgba(104, 72, 166, 0.55), rgba(30, 144, 255, 0.3));
+    color: #fff; border-color: var(--nz-blue); background: linear-gradient(135deg, rgba(104, 72, 166, 0.55), rgba(30, 144, 255, 0.3));
     box-shadow: inset 0 0 14px rgba(30, 144, 255, 0.6), 0 0 14px rgba(30, 144, 255, 0.5);
-    transform: perspective(160px) rotateX(16deg) rotateY(-20deg) translateY(-2px);
+    transform: translateY(-1px);
 }
-.menuBtn:active, #soundButton:active, #exportButton:active { background: var(--nz-violet); transform: perspective(160px) scale(0.94); }
+.menuBtn:active, #soundButton:active, #exportButton:active { color: #fff; background: var(--nz-violet); transform: scale(0.96); }
 .menuBtn:focus-visible, #soundButton:focus-visible, #exportButton:focus-visible { outline: 2px solid var(--nz-blue); outline-offset: 2px; }
 /* Boutons du compte administrateur (Console IA, Utilisateurs) : fond jaune de Nodz remplacé par un liseré. */
 #usersButton { background-color: transparent; box-shadow: inset 0 0 0 1px rgba(243, 238, 88, 0.55); }
@@ -68,6 +83,7 @@
     border-radius: 50%; background: transparent; color: var(--nz-muted); font: 15px var(--font-mono);
     transition: color 0.2s, background-color 0.2s;
 }
+.arrow-button svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .arrow-button:hover { color: #fff; background: rgba(104, 72, 166, 0.5); transform: none; box-shadow: none; }
 
 /* Poignée du dock (sa couleur vient de Nodz) */
@@ -301,8 +317,7 @@ body.nz-light :is(.menuBtn, #soundButton, #exportButton) {
     border-color: rgba(104, 72, 166, 0.4); background: linear-gradient(135deg, rgba(104, 72, 166, 0.12), rgba(30, 144, 255, 0.08));
     box-shadow: inset 0 0 8px rgba(30, 144, 255, 0.15);
 }
-body.nz-light :is(.menuBtn, #soundButton, #exportButton)::after { filter: none; }
-body.nz-light :is(.menuBtn, #soundButton, #exportButton):is(:hover, :active)::after { filter: brightness(0) invert(1); }
+body.nz-light :is(.menuBtn, #soundButton, #exportButton):is(:hover, :active) { border-color: transparent; background: var(--nz-gradient); }
 body.nz-light #layerButton.dropdown-button { color: var(--nz-plum); background: rgba(104, 72, 166, 0.1); }
 body.nz-light #semanticsearch { color: #1668c4; background: rgba(255, 255, 255, 0.8); border-color: rgba(68, 8, 82, 0.18); }
 

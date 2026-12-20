@@ -29,7 +29,8 @@ export function createTheme() {
             passing = false;
         }
         dark = theme !== 'light';  // la relecture du compte au chargement peut laisser `dark` désaccordé
-        button.style.transform = `rotate(${ORDER.indexOf(theme) * 120}deg)`;
+        button.style.transform = '';  // Nodz fait pivoter toute la tuile : seul le dessin tourne, d'un tiers par thème
+        button.style.setProperty('--turn', `${ORDER.indexOf(theme) * 120}deg`);
     }
 
     // Avant le gestionnaire de Nodz (capture). Au chargement, Nodz rejoue la préférence du compte par un mousedown

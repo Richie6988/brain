@@ -169,7 +169,7 @@ body.nz-light #dropdown-content .dropdown-item.new { color: var(--nz-violet); }
 @media (prefers-reduced-motion: reduce) { #gardien-toast p { animation: none; } }
 
 /* Filtres (au-dessus du dock) : retrouver et cocher des nodes de toutes les dimensions */
-#gardien-context-button::after { content: none; }
+#button-container #gardien-context-button.menuBtn::after { content: none; }  /* son icône est un SVG dans le bouton */
 #gardien-context-button svg { width: 18px; height: 18px; fill: none; stroke: var(--nz-text-bright); stroke-width: 1.8; stroke-linejoin: round; }
 #gardien-context-button.on { background: var(--nz-violet, var(--nz-violet)); box-shadow: 0 0 0 1px rgba(184, 154, 242, 0.7), 0 6px 18px rgba(104, 72, 166, 0.45); }
 body.nz-light #gardien-context-button:not(.on) svg { stroke: var(--nz-violet); }
@@ -334,10 +334,10 @@ body.gardien-sizing, body.gardien-sizing * { cursor: nwse-resize !important; }
     width: 28px; height: 28px; padding: 0; border: 1px solid rgba(184, 154, 242, 0.4); border-radius: 7px; cursor: pointer; color: var(--nz-text);
     font: 600 11px var(--font-mono); background: rgba(104, 72, 166, 0.22) no-repeat center / 16px;
     box-shadow: inset 0 0 8px rgba(30, 144, 255, 0.22);
-    transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.3s cubic-bezier(0.65, 0, 0.35, 1);
+    transition: background-color var(--dur-2), border-color var(--dur-2), box-shadow var(--dur-2), transform var(--dur-1) var(--ease-out);
 }
 #gardien-nodebar button:hover { background-color: rgba(104, 72, 166, 0.5); border-color: var(--nz-blue);
-    box-shadow: inset 0 0 12px rgba(30, 144, 255, 0.55), 0 0 10px rgba(30, 144, 255, 0.45); transform: perspective(120px) rotateX(14deg) rotateY(-18deg); }
+    box-shadow: inset 0 0 12px rgba(30, 144, 255, 0.55), 0 0 10px rgba(30, 144, 255, 0.45); transform: translateY(-1px); }
 #gardien-nodebar button > svg { width: 16px; height: 16px; vertical-align: middle; fill: none; stroke: var(--nz-text-bright); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #gardien-nodebar button > svg .dot { fill: var(--nz-positive); stroke: none; }  /* Branche, Sélection : nodes pleins en vert */
 #gardien-nodebar select {
@@ -442,13 +442,14 @@ body.nz-light .gardien-side-layer .gs-guides text { fill: #6b5b8a; }
 body.nz-light .gardien-side-layer .gs-guides text.here { fill: var(--nz-violet); }
 body.nz-light .gardien-side-layer .gs-portals path { stroke: var(--nz-violet); filter: drop-shadow(0 0 4px rgba(104, 72, 166, 0.5)); }
 body.nz-light #gardien-cube small { color: #6b5b8a; }
-@keyframes gc3-spin { from { transform: rotateX(-22deg) rotateY(0deg); } to { transform: rotateX(-22deg) rotateY(360deg); } }
+/* Le cube se tient immobile, de trois quarts ; il tourne au survol, en partant de sa pose. */
+@keyframes gc3-spin { from { transform: rotateX(-22deg) rotateY(-35deg); } to { transform: rotateX(-22deg) rotateY(325deg); } }
 #gardien-cube {
     position: fixed; top: 74px; right: 22px; z-index: var(--z-hud);  /* le cube à 84 px du haut */ width: 84px; height: 96px; padding: 0; border: 0; background: none; cursor: pointer;
     perspective: 240px; display: flex; flex-direction: column; align-items: center; gap: 18px;
 }
 body.nz-login #gardien-cube { display: none; }  /* pas de vue de côté sur l'accueil */
-#gardien-cube .gc3 { position: relative; width: 52px; height: 52px; margin-top: 10px; transform-style: preserve-3d; animation: gc3-spin 14s linear infinite; }
+#gardien-cube .gc3 { position: relative; width: 52px; height: 52px; margin-top: 10px; transform-style: preserve-3d; transform: rotateX(-22deg) rotateY(-35deg); transition: transform var(--dur-3) var(--ease-out); }
 #gardien-cube .gc3 i {
     position: absolute; inset: 0; border: 1.5px solid rgba(184, 154, 242, 0.85); border-radius: 4px;
     background: linear-gradient(135deg, rgba(104, 72, 166, 0.45), rgba(30, 144, 255, 0.25)); box-shadow: inset 0 0 12px rgba(30, 144, 255, 0.45), 0 0 10px rgba(104, 72, 166, 0.35);
@@ -466,7 +467,7 @@ body.nz-login #gardien-cube { display: none; }  /* pas de vue de côté sur l'ac
 #gardien-label[hidden] { display: none; }
 body.nz-light #gardien-label { text-shadow: none; }
 #gardien-cube small { font: 600 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--nz-muted); }
-#gardien-cube:hover .gc3 { animation-duration: 3s; }
+#gardien-cube:hover .gc3 { animation: gc3-spin 6s linear infinite; }
 #gardien-cube:hover small, #gardien-cube.on small { color: var(--nz-lilac); }
 #gardien-cube.on .gc3 { animation: none; transform: rotateX(-22deg) rotateY(90deg); transition: transform 1.3s cubic-bezier(0.65, 0, 0.35, 1); }
 #gardien-cube.on .gc3 i { border-color: var(--nz-blue); box-shadow: inset 0 0 16px rgba(30, 144, 255, 0.7), 0 0 16px rgba(30, 144, 255, 0.6); }
@@ -535,15 +536,15 @@ body.nz-light .node-group[type=code] .node-text-input pre.code-output { color: v
 .cm-s-nodz .cm-comment { color: var(--nz-subtle); font-style: italic; }
 .cm-s-nodz .cm-operator { color: #f472b6; }
 .cm-s-nodz .cm-property, .cm-s-nodz .cm-attribute { color: #93c5fd; }
-#sfxButton::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18V6l10-2v12'/%3E%3Ccircle cx='6.5' cy='18' r='2.5'/%3E%3Ccircle cx='16.5' cy='16' r='2.5'/%3E%3C/svg%3E") no-repeat center / 90%; }
+#sfxButton { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18V6l10-2v12'/%3E%3Ccircle cx='6.5' cy='18' r='2.5'/%3E%3Ccircle cx='16.5' cy='16' r='2.5'/%3E%3C/svg%3E"); --icon-size: 90%; }
 #sfxButton[data-state="off"]::after { opacity: 0.4; }
 #sfxButton[data-state="off"]::before { content: ''; position: absolute; left: 18%; right: 18%; top: 50%; height: 1.5px; z-index: 1;
-    background: #fff; transform: rotate(-35deg); box-shadow: 0 0 3px rgba(184, 154, 242, 0.85); }
+    background: currentColor; transform: rotate(-35deg); }
 /* Dock (dock.js) : quatre groupes séparés, un menu « Plus » pour les réglages rares (son, effets, thème, plein écran) ;
    le dock ne s'élargit jamais. Le nom de la dimension est coupé à 160 px, entier au survol. */
 @media (min-width: 901px) { #button-container #semanticsearch { width: 180px; min-width: 0; } }
 #button-container .nz-sep { flex: none; width: 1px; height: 20px; margin: 0 6px; background: var(--nz-line); }
-#moreButton::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='5' cy='12' r='1.9'/%3E%3Ccircle cx='12' cy='12' r='1.9'/%3E%3Ccircle cx='19' cy='12' r='1.9'/%3E%3C/svg%3E") no-repeat center / 100%; }
+#moreButton { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='5' cy='12' r='1.9'/%3E%3Ccircle cx='12' cy='12' r='1.9'/%3E%3Ccircle cx='19' cy='12' r='1.9'/%3E%3C/svg%3E"); --icon-size: 100%; }
 #gardien-more { position: fixed; z-index: var(--z-panel); display: grid; gap: 2px; min-width: 210px; padding: 6px; }
 #gardien-more[hidden] { display: none; }
 #gardien-more .gmo-row { display: flex; align-items: center; gap: 10px; padding: 2px 12px 2px 2px; border-radius: 10px; cursor: pointer; }
@@ -579,9 +580,9 @@ body.nz-light .node-group[type=code] .node-text-input pre.code-output { color: v
     body #button-container::-webkit-scrollbar { display: none; }
     body #button-container > * { flex: none; scroll-snap-align: start; }
 }
-#visitButton::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M12 2.5l2.5 3h-5zM12 21.5l2.5-3h-5zM2.5 12l3-2.5v5zM21.5 12l-3-2.5v5z' fill='%23000'/%3E%3C/svg%3E") no-repeat center / 90%; }
-#exportButton::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4v13M4 13l4 4 4-4M16 20V7M12 11l4-4 4 4'/%3E%3C/svg%3E") no-repeat center / 80% !important; }
-#guideButton::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7'/%3E%3Ccircle cx='12' cy='17' r='.7' fill='%23000'/%3E%3C/svg%3E") no-repeat center / 90%; }
+#visitButton { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M12 2.5l2.5 3h-5zM12 21.5l2.5-3h-5zM2.5 12l3-2.5v5zM21.5 12l-3-2.5v5z' fill='%23000'/%3E%3C/svg%3E"); --icon-size: 90%; }
+#exportButton { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4v13M4 13l4 4 4-4M16 20V7M12 11l4-4 4 4'/%3E%3C/svg%3E"); --icon-size: 80%; }
+#guideButton { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7'/%3E%3Ccircle cx='12' cy='17' r='.7' fill='%23000'/%3E%3C/svg%3E"); --icon-size: 90%; }
 /* Guide (guide.js) : fenêtre sombre comme les autres panneaux, parcours de découverte, raccourcis, cartes. */
 .gg-window {
     --gg-accent: var(--nz-lilac); --gg-ok: var(--nz-positive);
@@ -696,7 +697,7 @@ body.gardien-cutting .universe, body.gardien-cutting .universe * { cursor: url("
 .gardien-spark { position: fixed; z-index: calc(var(--z-overlay) + 1); width: 22px; height: 22px; border-radius: 50%; pointer-events: none;
     background: radial-gradient(circle, #fff 0 18%, var(--nz-lilac) 30%, rgba(30, 144, 255, 0.6) 50%, transparent 70%);
     animation: gardien-spark 0.55s ease-out forwards; }
-#cutButton::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M8.1 8.1 20 20M8.1 15.9 20 4'/%3E%3C/svg%3E") no-repeat center / 90%; }
+#cutButton { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M8.1 8.1 20 20M8.1 15.9 20 4'/%3E%3C/svg%3E"); --icon-size: 90%; }
 #cutButton.on, body.gardien-cutting #cutButton { box-shadow: var(--nz-glow); }
 
 /* Rappels (reminders.js) : la cloche reste dans le dock (Nodz la cachait sans rappel échu) et ouvre son panneau ;

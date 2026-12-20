@@ -410,6 +410,15 @@ export function createNodebar({ onBranch, onLayout }) {
         ]));
     }
 
+    // La barre se pose 12 px au-dessus du node, sinon dessous : jamais hors de l'écran, ni sur le cube ou le dock.
+    function free(x, y, w, h) {
+        if (y < 8 || y + h > innerHeight - 8) return false;
+        return !['gardien-cube', 'button-container'].some(id => {
+            const o = document.getElementById(id)?.getBoundingClientRect();
+            return o && o.width && x < o.right && x + w > o.left && y < o.bottom && y + h > o.top;
+        });
+    }
+
     (function follow() {
         const [node, modes] = (typeof admin !== 'undefined' && admin) || gesture() ? [null, []] : active();
         if (!node) {
@@ -420,8 +429,10 @@ export function createNodebar({ onBranch, onLayout }) {
             show(bar, true);
             const shape = node.getAttribute('shape') === 'square' ? node.children[2] : node.children[1];
             const r = (shape || node).getBoundingClientRect();
-            const x = Math.min(Math.max(8, r.left + r.width / 2 - bar.offsetWidth / 2), innerWidth - bar.offsetWidth - 8);
-            const y = r.top - bar.offsetHeight - 12 > 8 ? r.top - bar.offsetHeight - 12 : r.bottom + 12;  // au-dessus, sinon dessous
+            const [w, h] = [bar.offsetWidth, bar.offsetHeight];
+            const x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+            const above = r.top - h - 12;
+            const y = [above, r.bottom + 12].find(y => free(x, y, w, h)) ?? Math.min(Math.max(8, above), innerHeight - h - 8);
             setStyle(bar, 'transform', `translate(${Math.round(x)}px, ${Math.round(y)}px)`);
         }
         requestAnimationFrame(follow);

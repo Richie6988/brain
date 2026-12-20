@@ -42,6 +42,13 @@
     --nz-disabled: 0.45;
     --nz-window: linear-gradient(160deg, rgba(23, 14, 42, 0.96), rgba(5, 12, 23, 0.96));  /* fenêtres modales : guide, accueil */
 
+    /* Mouvement : trois durées, deux courbes. Le ressort est réservé aux apparitions (panneaux, messages). */
+    --dur-1: 0.12s;    /* réponse d'un bouton */
+    --dur-2: 0.2s;     /* couleur, survol */
+    --dur-3: 0.35s;    /* ouverture, déplacement */
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-spring: cubic-bezier(0.2, 1.3, 0.4, 1);
+
     /* Empilement : du canevas vers l'humain */
     --z-overlay: 30;   /* dessins sur la toile : flèches, curseurs, poignée, likes */
     --z-hud: 35;       /* repères fixes : cube, visite, bandeau du salon */
