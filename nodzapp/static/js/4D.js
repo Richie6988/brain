@@ -78,8 +78,8 @@ function onLayerSelect(layer,old) {
     dropdownContent.style.display = 'none';
 }
 
-// Fin du nommage d'une dimension neuve (le panneau des dimensions du Gardien la renomme dans sa ligne) : au passage
-// d'un portail, les étincelles, puis le node emporté apparaît.
+// Dimension neuve, juste avant la fenêtre qui la nomme (gardien/dimensions.js) : au passage d'un portail, les
+// étincelles, puis le node emporté apparaît.
 function layerNamed() {
     isTyping = false;
     if (tunnel === true){

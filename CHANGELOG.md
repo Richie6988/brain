@@ -1,5 +1,13 @@
 # Changelog
 
+## Nouvelle dimension : les étincelles, puis son nom au centre
+
+- Entrée sur un node (et Changer de dimension, Nouvelle dimension) : les étincelles du passage partent d'abord, puis
+  une fenêtre au centre propose le nom de la dimension (le texte du node emporté) avec un bouton Valider. Entrée
+  valide, Échap garde le nom proposé. Le nom ne se saisit plus dans la liste des dimensions, qui reste fermée.
+- La fenêtre attend la fin du geste : le node emporté par le portail est collé avant que les étincelles ne referment
+  le passage.
+
 ## Hyperspace : portail entre deux nodes
 
 - Ctrl + clic (Cmd sur Mac) choisit un node de l'hyperspace, en pointillés ; un second en fait une paire. Une barre

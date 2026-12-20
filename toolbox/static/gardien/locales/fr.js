@@ -91,6 +91,7 @@ export default {
     "dim.new": "Nouvelle dimension",
     "dim.nodes": "{n} nodes",
     "dim.none": "Aucune dimension de ce nom.",
+    "dim.ok": "Valider",
     "dim.others": "Autres dimensions",
     "dim.pin": "Épingler en tête de liste",
     "dim.pinned": "Épinglées",

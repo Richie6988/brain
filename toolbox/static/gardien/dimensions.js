@@ -1,8 +1,9 @@
 // Liste des dimensions de Nodz, mise en page sans la réécrire : un en-tête (titre, nombre), la recherche (Entrée ouvre
 // la première trouvée), puis trois sections, la dimension où l'on est, les épinglées (gardées sur le serveur) et les
 // autres. Chaque ligne a une pastille de couleur à son initiale, son nom, son nombre de nodes, ses boutons Épingler,
-// Renommer (le nom devient un champ dans la ligne) et Supprimer (confirmé dans la ligne) ; « Nouvelle dimension » ferme
-// la liste et la dimension créée s'y nomme de même. Nodz redessine la liste (renderLayers) ; on la complète à chaque fois.
+// Renommer (le nom devient un champ dans la ligne) et Supprimer (confirmé dans la ligne). Une dimension créée (portail
+// par Entrée, Changer de dimension, « Nouvelle dimension ») : d'abord les étincelles, puis une fenêtre au centre pour
+// la nommer. Nodz redessine la liste (renderLayers) ; on la complète à chaque fois.
 
 import { api } from './api.js';
 import { t } from './i18n.js';
@@ -119,9 +120,8 @@ export function createDimensions() {
         if (row.matches('.gd-editing, .gd-confirm') && !event.target.closest('button')) event.stopImmediatePropagation();
     }, true);
 
-    // Renommer dans la ligne : Entrée ou un clic ailleurs enregistre, Échap annule. Une dimension neuve (`fresh`) se nomme
-    // ainsi à sa création ; à la fin, Nodz lance les étincelles d'un portail (layerNamed).
-    function startRename(row, layer, fresh = false) {
+    // Renommer dans la ligne : Entrée ou un clic ailleurs enregistre, Échap annule.
+    function startRename(row, layer) {
         const name = row.querySelector('.gd-dim-name');
         if (!name) return;
         hold(row);
@@ -141,8 +141,7 @@ export function createDimensions() {
                 saveLayers();
             }
             renderLayers();
-            if (fresh) layerNamed();
-            else isTyping = false;
+            isTyping = false;
         };
         field.addEventListener('keydown', event => {
             if (event.key === 'Enter') { event.preventDefault(); end(true); }
@@ -167,14 +166,48 @@ export function createDimensions() {
         no.focus();
     }
 
-    // Une dimension créée (bouton, ou portail par Entrée sur un node) : la liste s'ouvre sur elle, son nom en champ.
-    document.addEventListener('nodz-layer-created', async () => {
-        open();
-        await refresh();
-        const row = list.querySelector('.dropdown-item.gd-here');
-        if (row) startRename(row, layers[0], true);
-        else layerNamed();
-    });
+    // Une dimension créée : les étincelles du passage (layerNamed), puis, quand elles s'étendent, la fenêtre qui la
+    // nomme. Le nom proposé (texte du node emporté) est déjà enregistré : Valider ou Entrée le change, Échap le garde.
+    const SPARKS = 1500;  // ms d'étincelles avant la fenêtre
+    const dialog = Object.assign(document.createElement('form'), { id: 'gardien-name-dim', className: 'nz-panel', hidden: true });
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'gardien-name-dim-title');
+    const naming = Object.assign(document.createElement('input'), { type: 'text', maxLength: 60, autocomplete: 'off' });
+    naming.setAttribute('aria-label', t('dim.rename'));
+    const ok = Object.assign(document.createElement('button'), { type: 'submit', className: 'gg-primary', textContent: t('dim.ok') });
+    dialog.append(Object.assign(document.createElement('b'), { id: 'gardien-name-dim-title', textContent: t('dim.new') }), naming, ok);
+    ['keydown', 'keyup', 'keypress', 'mousedown', 'click'].forEach(type => dialog.addEventListener(type, event => event.stopPropagation()));
+    document.body.append(dialog);
+    let fresh = null;
+    function named(keep) {
+        if (!fresh) return;
+        const value = naming.value.trim();
+        if (keep && value && value !== fresh.name) {
+            fresh.name = value;
+            saveLayers();
+            renderLayers();
+        }
+        fresh = null;
+        dialog.hidden = true;
+        isTyping = false;
+    }
+    dialog.addEventListener('submit', event => { event.preventDefault(); named(true); });
+    dialog.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); named(false); } });
+    // Après le geste qui crée la dimension : un portail y colle encore son node, et les étincelles referment le passage.
+    document.addEventListener('nodz-layer-created', ({ detail }) => queueMicrotask(() => {
+        layerNamed();
+        isTyping = true;  // pendant les étincelles déjà : les touches iront au nom
+        fresh = detail.layer;
+        setTimeout(() => {
+            if (fresh !== detail.layer) return;
+            naming.value = fresh.name;
+            dialog.hidden = false;
+            naming.focus();
+            naming.select();
+        }, SPARKS);
+        refresh();
+    }));
 
     new MutationObserver(() => { if (!busy) decorate(); }).observe(list, { childList: true });
     // Un clic en dehors de la liste (et de son bouton) la referme, comme un menu.

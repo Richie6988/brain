@@ -88,6 +88,7 @@ export default {
     "dim.new": "New dimension",
     "dim.nodes": "{n} nodes",
     "dim.none": "No dimension by that name.",
+    "dim.ok": "Confirm",
     "dim.others": "Other dimensions",
     "dim.pin": "Pin to the top of the list",
     "dim.pinned": "Pinned",
