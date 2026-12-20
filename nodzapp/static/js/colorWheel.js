@@ -228,7 +228,7 @@
                   // Spectre wheel
                   if (cursorDistance >= triangleRadius && cursorDistance <= radius) { return rotateHue; }
                   if (!self.showTriangle){
-                    // Fermée sans choix : le curseur revient tel quel, sans l'espace que saveSelection() insère.
+                    // Fermée sans choix : le curseur revient tel quel.
                     var selection = window.getSelection();
                     var savedRange = selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
                     document.getElementById('colorWheel').setAttribute('visibility', 'hidden');

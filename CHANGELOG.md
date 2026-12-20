@@ -1,5 +1,12 @@
 # Changelog
 
+## Styles de texte sans espace insécable
+
+- Gras, italique, souligné, taille, smiley : avec un simple curseur, plus d'espace insécable insérée pour porter le
+  style. Le style vaut pour la frappe qui suit ; abandonné (clic ailleurs), il ne laisse plus `<i>&nbsp;</i>` dans le
+  texte, et un smiley n'est plus suivi d'une espace.
+- `restoreSelection` ne remet la sélection que si elle a bougé : la remettre effaçait le style choisi pour la frappe.
+
 ## Nouvelle dimension : les étincelles, puis son nom au centre
 
 - Entrée sur un node (et Changer de dimension, Nouvelle dimension) : les étincelles du passage partent d'abord, puis

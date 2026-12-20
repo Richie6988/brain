@@ -38,40 +38,24 @@ function isMouseCloseToEdges(selection) {
 //////////////////// TEXT STYLE ATTRIBUTES ////////////////////
 
 
+// Sélection du texte, gardée le temps d'un bouton de style (gras, police, smiley…). Rien n'est inséré : un curseur seul
+// reste un curseur, et le style choisi vaut pour la frappe qui suit (plus d'espace insécable laissée dans le texte).
 function saveSelection() {
     var selection = window.getSelection();
-    var range, length;
-    if (selection.rangeCount > 0) {
-        range = selection.getRangeAt(0);
-        length = range.endOffset - range.startOffset;
-        if (length === 0) {
-            var spaceNode = document.createTextNode('\u00A0');
-            // Add the space node to the end of the range
-            range.insertNode(spaceNode);    
-            // Expand the range to include the newly added space
-            range.setStartBefore(spaceNode);
-            range.setEndAfter(spaceNode);
-            selection.addRange(range);
-        }      
-    }   
-    return range;
+    return selection.rangeCount > 0 ? selection.getRangeAt(0) : undefined;
 }
 
+// Remet la sélection gardée, sauf si elle est déjà là : la remettre effacerait le style choisi pour la frappe.
 function restoreSelection(savedSelection) {
-    if (savedSelection) {
-        var selection = window.getSelection();        
-        //var range = savedSelection.getRangeAt(0);
-        var length = savedSelection.endOffset - savedSelection.startOffset + 1;
-        selection.removeAllRanges();
-        if (length > 0) {
-            selection.addRange(savedSelection);
-        } else {
-            var range = document.createRange();
-            range.setStart(savedSelection.startContainer, savedSelection.startOffset);
-            range.setEnd(savedSelection.startContainer, savedSelection.startOffset);
-            selection.addRange(range);
-        }           
+    if (!savedSelection) return;
+    var selection = window.getSelection();
+    if (selection.rangeCount > 0) {
+        var current = selection.getRangeAt(0);
+        if (current.compareBoundaryPoints(Range.START_TO_START, savedSelection) === 0
+            && current.compareBoundaryPoints(Range.END_TO_END, savedSelection) === 0) return;
     }
+    selection.removeAllRanges();
+    selection.addRange(savedSelection);
 }
 
 
