@@ -394,6 +394,7 @@ export default {
     "side.moveError": "Changement de dimension : {error}",
     "side.moved": "Node déplacé dans {name}.",
     "side.movedPortals": "Node déplacé dans {name} ; ses liens sont devenus des portails ({n}).",
+    "theme.light": "Thème Clair",
     "theme.night": "Thème Nuit",
     "theme.slate": "Thème Ardoise",
     "time.ago": "il y a {span}",

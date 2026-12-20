@@ -40,6 +40,7 @@
     --nz-segment: rgba(184, 154, 242, 0.9);  /* segment choisi, texte --nz-on-segment */
     --nz-on-segment: #1a1033;
     --nz-disabled: 0.45;
+    --nz-window: linear-gradient(160deg, rgba(23, 14, 42, 0.96), rgba(5, 12, 23, 0.96));  /* fenêtres modales : guide, accueil */
 
     /* Empilement : du canevas vers l'humain */
     --z-overlay: 30;   /* dessins sur la toile : flèches, curseurs, poignée, likes */
@@ -51,12 +52,34 @@
     --z-toast: 90;
     --z-tooltip: 100;
 }
+/* Thème Clair (theme.js) : les rôles gardent leur nom, leurs valeurs passent sur papier. Textes à 4,5:1 au moins
+   sur le blanc des panneaux comme sur le fond du canevas. */
 body.nz-light {
+    --nz-bg: #f4efe6;
+    --nz-glass: rgba(255, 255, 255, 0.82);
+    --nz-glass-strong: rgba(255, 255, 255, 0.96);
+    --nz-line: rgba(68, 8, 82, 0.16);
+    --nz-text: #2d1f45;
+    --nz-text-strong: #1a1033;
+    --nz-text-soft: #4a4560;
+    --nz-text-bright: #2d1f45;
+    --nz-muted: #5b5670;
+    --nz-subtle: #6b6880;
+    --nz-placeholder: #77748a;
+    --nz-lilac: #6848A6;
+    --nz-gradient-text: linear-gradient(135deg, #6848A6, #1766C2);
+    --nz-focus: #1766C2;
+    --nz-segment: #6848A6;
+    --nz-on-segment: #fff;
+    --nz-positive: #0b8a56;
+    --nz-danger: #c62828;
+    --nz-shadow: 0 18px 50px rgba(68, 8, 82, 0.16);
+    --nz-window: var(--nz-card);
     --nz-card: rgba(255, 255, 255, 0.96);
     --nz-card-line: rgba(104, 72, 166, 0.35);
     --nz-card-text: #440852;
     --nz-card-title: #6848A6;
-    --nz-inner: #fff;
+    --nz-inner: rgba(68, 8, 82, 0.04);
     --nz-field: rgba(68, 8, 82, 0.05);
     --nz-field-line: rgba(68, 8, 82, 0.2);
     --nz-card-shadow: 0 16px 40px rgba(68, 8, 82, 0.18);

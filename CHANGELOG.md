@@ -1,5 +1,18 @@
 # Changelog
 
+## Thème clair reconstruit, Profil réaligné
+
+- **Trois thèmes** au bouton du thème (menu Plus) : Nuit, Ardoise, Clair. Le Clair redevient choisissable ; le choix
+  est gardé par navigateur, sinon la préférence clair ou sombre du compte est reprise. Le libellé annonce le suivant.
+- **Clair par les jetons** : tokens.css redéfinit sous body.nz-light fond, surfaces, textes (4,5:1 au moins sur le
+  blanc et sur le papier), liserés, accent violet, vert et rouge foncés. Panneaux, guide, accueil, bandeau invité,
+  visite, résultats de recherche, barre et poignée du node, dock et console d'administration suivent sans règle à
+  part : 28 des 71 règles claires héritées retirées, les autres gardées pour ce qui n'a pas d'équivalent sombre.
+- **Profil** sur les jetons : sombre en Nuit et Ardoise, clair en Clair (fini la fenêtre ivoire isolée) ; onglets en
+  segmenté, fermeture par la croix commune, champs et boutons comme les autres panneaux.
+- Texte blanc garanti sur les boutons violets (Choisir un fichier, Ouvrir un salon) ; touches du guide lisibles
+  dans les trois thèmes.
+
 ## Dock et téléphone
 
 - **Dock en quatre groupes** séparés (créer et outils · dimension et recherche · partager · compte) et un menu

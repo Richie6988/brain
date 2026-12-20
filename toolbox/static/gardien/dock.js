@@ -28,7 +28,7 @@ export function createDock() {
         const row = Object.assign(document.createElement('div'), { className: 'gmo-row' });
         const label = Object.assign(document.createElement('span'), { textContent: button.getAttribute('aria-label') || button.title });
         // Nodz réagit tantôt au clic, tantôt au mousedown (thème) : le libellé rejoue les deux sur le bouton.
-        label.addEventListener('mousedown', event => { event.preventDefault(); button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); });
+        label.addEventListener('mousedown', event => { event.preventDefault(); button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, detail: 1 })); });
         label.addEventListener('click', () => button.click());
         button.setAttribute('role', 'menuitem');
         row.append(button, label);
