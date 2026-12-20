@@ -312,15 +312,19 @@ export function createDataset({ bridge, say, onDone = () => {} }) {
     const picker = Object.assign(document.createElement('input'), { type: 'file', hidden: true,
         accept: '.csv,.tsv,.json,.xlsx,.xlsm,.md,.markdown,.txt,.opml,.mm,.xmind' });
     document.body.append(picker);
-    picker.addEventListener('change', async () => {
+    picker.addEventListener('change', () => {
         const file = picker.files[0];
         picker.value = '';
-        if (!file) return;
+        if (file) take(file);
+    });
+
+    // Une carte ou un tableau posé autour de `center` (centre de la vue, ou point de dépôt : dropin.js).
+    async function take(file, center = bridge.center()) {
         try {
             if (OUTLINE.test(file.name)) {  // une carte : son arbre tel quel
                 const root = await readOutline(file);
                 say(t('ds.importMap', { name: file.name }));
-                const done = await bulk(() => plantTree(root, file.name.replace(/\.[^.]+$/, ''), { bridge, center: bridge.center() }));  // enregistrés groupés
+                const done = await bulk(() => plantTree(root, file.name.replace(/\.[^.]+$/, ''), { bridge, center }));  // enregistrés groupés
                 say(t('ds.tree', { n: done.placed, max: done.placed >= MAX_TOPICS ? ` (${t('ds.atMost', { n: MAX_TOPICS })})` : '' }));
                 return onDone(done.refs);
             }
@@ -328,17 +332,41 @@ export function createDataset({ bridge, say, onDone = () => {} }) {
             if (!rows.length) return say(t('ds.noRows', { name: file.name }), 'error');
             say(t('ds.importing', { name: file.name, n: Math.min(rows.length, MAX_ROWS) }));
             if (ownExport(rows)) {  // un export de Nodz : les nodes tels qu'ils étaient
-                const back = await bulk(() => restore(rows, { bridge, center: bridge.center() }));
+                const back = await bulk(() => restore(rows, { bridge, center }));
                 say(t('ds.restored', { n: back.placed, max: back.total > back.placed ? ` (${t('ds.atMost', { n: MAX_ROWS })})` : '' }));
                 return onDone(back.refs);
             }
-            const done = await bulk(() => plant(rows, file.name.replace(/\.[^.]+$/, ''), { bridge, center: bridge.center() }));
+            const done = await bulk(() => plant(rows, file.name.replace(/\.[^.]+$/, ''), { bridge, center }));
             say(t('ds.placed', { n: done.placed, label: done.label, group: done.group ? t('ds.grouped', { group: done.group }) : '',
                 left: done.total > done.placed ? t('ds.left', { n: done.total - done.placed, max: MAX_ROWS }) : '' }));
             onDone(done.refs);
         } catch (error) {
             say(`${file.name} : ${error.message}`, 'error');
         }
+    }
+
+    // Éclater en nodes (barre d'un node document) : son plan (titres, diapositives, signets) en arbre à sa droite,
+    // relié à lui ; le document reste entier.
+    document.addEventListener('gardien-split', async ({ detail: { node } }) => {
+        const name = node.getAttribute('filename') || '';
+        try {
+            const response = await fetch(endpoint(`toolbox/headings?id=${encodeURIComponent(node.id)}`), { credentials: 'same-origin' });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error);
+            if (!data.kids.length) return say(t('doc.splitNone', { name }), 'error');
+            const r = node.getBoundingClientRect();
+            const center = bridge.at(r.right + Math.max(160, r.width), r.top + r.height / 2);
+            const root = { text: name.replace(/\.[^.]+$/, ''), kids: data.kids };
+            const done = await bulk(async () => {
+                const tree = await plantTree(root, name, { bridge, center });
+                await bridge.perform({ op: 'link', source: node.id, target: root.id });
+                return tree;
+            });
+            say(t('ds.tree', { n: done.placed, max: '' }));
+            onDone([node.id, ...done.refs]);
+        } catch (error) {
+            say(`${name} : ${error.message}`, 'error');
+        }
     });
-    return { pick: () => picker.click() };
+    return { pick: () => picker.click(), take };
 }

@@ -359,6 +359,22 @@ def outline(request, body):
         raise ChangeError(f'fichier XMind illisible : {type(e).__name__}') from None
 
 
+@api('GET')
+def headings(request, body):
+    """« Éclater en nodes » (dataset.js) : le plan du document d'un de ses nodes, ?id=N-12 ; rien n'est modifié."""
+    from graph.extract import headings as plan
+
+    ref = request.GET.get('id', '')
+    node = Node.objects.filter(user=request.user, node_id=int(ref[2:]) if ref[:2] == 'N-' and ref[2:].isdigit() else -1).first()
+    if node is None or not node.file:
+        raise NotFound('node document introuvable')
+    try:
+        kids = plan(node.file.path)
+    except Exception as e:  # fichier abîmé ou protégé : la raison à l'humain
+        raise ChangeError(f'document illisible : {type(e).__name__}') from None
+    return JsonResponse({'kids': kids})
+
+
 @api('GET', 'POST', 'DELETE')
 def rooms(request, body):
     """Le salon de l'humain (un seul à la fois) : GET le rend s'il est ouvert, POST l'ouvre (ou le renomme), DELETE

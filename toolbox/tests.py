@@ -98,6 +98,71 @@ class OutlineTests(TestCase):
         self.assertEqual(r.json()['tree'], {'text': 'Racine', 'kids': [{'text': 'Idée', 'kids': []}]})
         self.assertEqual(self.client.post('/api/v1/toolbox/outline', {'file': SimpleUploadedFile('x.xmind', b'nope')}).status_code, 400)
 
+class HeadingsTests(TestCase):
+    """« Éclater en nodes » : le plan d'un document Word, PowerPoint ou Markdown, en arbre ; seulement ses nodes."""
+
+    def setUp(self):
+        from nodzapp.models import Layer
+
+        self.media = tempfile.TemporaryDirectory()
+        self.addCleanup(self.media.cleanup)
+        override = override_settings(MEDIA_ROOT=self.media.name)
+        override.enable()
+        self.addCleanup(override.disable)
+        self.user = NodzUser.objects.create_user(email='h@nodz.local', password='pw-123456')
+        self.client.force_login(self.user)
+        self.layer = Layer.objects.create(user=self.user, layer_id=1, layer_name='Home')
+
+    def node(self, number, name, data):
+        from django.core.files.base import ContentFile
+
+        from nodzapp.models import Node
+
+        node = Node.objects.create(user=self.user, node_id=number, layer=self.layer, file_name=name)
+        node.file.save(name, ContentFile(data))
+        return f'N-{number}'
+
+    def kids(self, ref):
+        return self.client.get('/api/v1/toolbox/headings', {'id': ref})
+
+    def test_word_powerpoint_and_markdown_plans(self):
+        import io
+
+        from docx import Document
+        from pptx import Presentation
+
+        doc = Document()
+        doc.add_heading('Contexte', 1)
+        doc.add_paragraph('du texte courant, ignoré')
+        doc.add_heading('Marché', 2)
+        doc.add_heading('Plan', 1)
+        data = io.BytesIO()
+        doc.save(data)
+        self.assertEqual(self.kids(self.node(1, 'note.docx', data.getvalue())).json()['kids'], [
+            {'text': 'Contexte', 'kids': [{'text': 'Marché', 'kids': []}]}, {'text': 'Plan', 'kids': []}])
+
+        deck = Presentation()
+        slide = deck.slides.add_slide(deck.slide_layouts[1])
+        slide.shapes.title.text = 'Objectifs'
+        slide.placeholders[1].text_frame.text = 'Grandir'
+        data = io.BytesIO()
+        deck.save(data)
+        self.assertEqual(self.kids(self.node(2, 'deck.pptx', data.getvalue())).json()['kids'], [
+            {'text': 'Objectifs', 'kids': [{'text': 'Grandir', 'kids': []}]}])
+
+        md = '# Voyage\n\ntexte\n\n## Tokyo\n## Kyoto\n'.encode()
+        self.assertEqual(self.kids(self.node(3, 'plan.md', md)).json()['kids'], [
+            {'text': 'Voyage', 'kids': [{'text': 'Tokyo', 'kids': []}, {'text': 'Kyoto', 'kids': []}]}])
+
+    def test_only_own_document_nodes(self):
+        ref = self.node(1, 'plan.md', b'# A')
+        self.assertEqual(self.kids('N-99').status_code, 404)
+        self.assertEqual(self.kids('abc').status_code, 404)
+        other = NodzUser.objects.create_user(email='x@nodz.local', password='pw-123456')
+        self.client.force_login(other)
+        self.assertEqual(self.kids(ref).status_code, 404)
+
+
 class DimensionsTests(TestCase):
     def test_pinned_dimensions_and_counts(self):
         from nodzapp.models import Layer, Node

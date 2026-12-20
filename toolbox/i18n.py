@@ -29,6 +29,8 @@ ERRORS = [(re.compile(f'^{fr}$', re.S), en) for fr, en in [
     (r"classeur illisible : (?P<e>.+)", 'unreadable workbook: {e}'),
     (r"fichier XMind requis \(20 Mo au plus\)", 'XMind file required (20 MB at most)'),
     (r"fichier XMind illisible : (?P<e>.+)", 'unreadable XMind file: {e}'),
+    (r"node document introuvable", 'document node not found'),
+    (r"document illisible : (?P<e>.+)", 'unreadable document: {e}'),
     (r"salon fermé ou introuvable", 'room closed or not found'),
     (r"fichier introuvable", 'file not found'),
     (r"méthode non autorisée", 'method not allowed'),

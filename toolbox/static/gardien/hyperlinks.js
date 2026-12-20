@@ -22,7 +22,7 @@ const hrefOf = path => (/^file:/i.test(path) ? path : `file://${/^[A-Za-z]:\\/.t
 const isWeb = text => /^(https?:\/\/|www\.)/i.test(text);
 
 // Un lien de node : web ou local, son texte est l'adresse ou le chemin tel qu'écrit (le texte du node ne change pas).
-function anchor(text, label = text) {
+export function anchor(text, label = text) {
     const web = isWeb(text);
     const a = document.createElement('a');
     a.className = `nz-link ${web ? 'nz-web' : 'nz-local'}`;

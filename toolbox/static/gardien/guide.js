@@ -85,7 +85,8 @@ const CARDS_FR = [
         + 'avec son application quand Nodz tourne sur ce poste ; en ligne, le chemin est copié.'],
     ['Importer / Exporter', 'Bouton du dock : une carte (Markdown, OPML, FreeMind, XMind) se pose en arbre, un tableau (CSV, Excel, JSON) '
         + 'en nodes, un CSV exporté par Nodz redonne ses nodes et ses liens ; la sélection, la dimension ou les filtres repartent en CSV, '
-        + 'Markdown, OPML, FreeMind ou PDF.'],
+        + 'Markdown, OPML, FreeMind ou PDF. Plus court : dépose (ou colle) sur la toile un fichier, une image ou une adresse web, '
+        + 'le bon node naît là. Un node Word, PowerPoint, PDF ou Markdown s\'éclate en nodes depuis sa barre : son plan en arbre.'],
     ['Salon', 'Bouton Inviter du dock : ta dimension s\'ouvre par un lien. Curseurs et gestes en direct, tout s\'enregistre chez toi ; '
         + 'Suivre cale ta caméra sur celle d\'un autre, l\'hôte peut exclure. L\'hôte lance aussi un minuteur, vu de tous, et un vote : '
         + 'N voix chacun, un clic sur un node vote, Maj+clic reprend ; le classement peut rester dans la carte.'],
@@ -159,7 +160,8 @@ const CARDS_EN = [
         + 'when Nodz runs on this computer; online, the path is copied.'],
     ['Import / Export', 'Dock button: a map (Markdown, OPML, FreeMind, XMind) lands as a tree, a table (CSV, Excel, JSON) '
         + 'as nodes, a CSV exported by Nodz restores its nodes and links; the selection, the dimension or the filters go out as CSV, '
-        + 'Markdown, OPML, FreeMind or PDF.'],
+        + 'Markdown, OPML, FreeMind or PDF. Quicker: drop (or paste) a file, an image or a web address on the canvas, '
+        + 'the right node appears there. A Word, PowerPoint, PDF or Markdown node splits into nodes from its toolbar: its outline as a tree.'],
     ['Room', 'Invite button in the dock: your dimension opens with a link. Live cursors and gestures, everything is saved on your side; '
         + 'Follow locks your camera on someone else\'s, the host can remove people. The host can also start a timer, seen by all, and a vote: '
         + 'N votes each, click a node to vote, Shift+click takes it back; the ranking can stay in the map.'],

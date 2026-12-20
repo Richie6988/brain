@@ -1,5 +1,22 @@
 # Changelog
 
+## Import : déposer, coller, éclater
+
+- **Déposer sur la toile** un fichier, une image ou un lien glissé d'un onglet : le bon node naît au point de dépôt.
+  Image : node image ; carte ou tableau (Markdown, OPML, FreeMind, XMind, CSV, TSV, JSON) : l'import en arbre ;
+  autre fichier (PDF, Word, PowerPoint, Excel…) : node document avec son aperçu ; adresse web : node texte qui porte le
+  lien. Douze fichiers au plus d'un coup, posés en grille. La toile s'entoure pendant le survol.
+- **Coller** hors écriture (Ctrl+V) une capture d'écran, un fichier ou une adresse web : même chose, sous le pointeur ;
+  le reste garde le collage de nodes de Nodz.
+- **Nom du fichier** sous l'aperçu d'un node document, s'il a la place à l'écran (même règle que les poignées).
+- **Éclater en nodes** (barre d'un node Word, PowerPoint, PDF à signets ou Markdown) : le plan du document (titres,
+  diapositives et leurs puces, signets) se pose en arbre à sa droite, relié à lui. Route `GET toolbox/headings`.
+- Correctif : un fichier envoyé pendant la sauvegarde de son node n'est plus effacé (la sauvegarde ne réécrit plus
+  le fichier ni son aperçu, que seul l'envoi écrit).
+- Un node posé par un module (import, dépôt, résultats d'un vote) ne laisse plus l'écriture ouverte : les raccourcis
+  répondent aussitôt après.
+- Les messages du haut passent sous le bandeau « Garder mon univers » au lieu d'être cachés par lui.
+
 ## Invité : l'univers ne se perd plus
 
 - **Rechargement** : un invité retrouve son univers sans repasser par CONNEXION / INVITÉ ; et INVITÉ, dans un

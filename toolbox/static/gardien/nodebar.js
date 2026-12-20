@@ -50,6 +50,9 @@ const ARROWS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M1
 const PAGE_BACK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>';
 const PAGE_NEXT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>';
 const WEBLINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+const SPLIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="6" height="6" rx="1"/><path d="M9 12h3M12 5v14M12 5h3M12 12h3M12 19h3"/>'
+    + '<circle cx="18" cy="5" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="18" cy="19" r="2"/></svg>';
+const PLANNED = /\.(docx|pptx|pdf|md|markdown)$/i;  // documents dont le serveur sait lire le plan (graph/extract.py)
 const TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
 
 // Image : le choix de fichier de Nodz (le même que son double-clic sur l'image).
@@ -122,6 +125,8 @@ const TOOLS = {
         { kind: 'do', svg: PAGE_BACK, title: t('doc.prev'), when: node => documents.pages(node) > 1, run: node => documents.turn(node, -1) },
         { kind: 'do', svg: PAGE_NEXT, title: t('doc.next'), when: node => documents.pages(node) > 1, run: node => documents.turn(node, 1) },
         { kind: 'do', svg: ARROWS, title: t('doc.open'), when: node => documents.has(node), run: node => documents.open(node) },
+        { kind: 'do', svg: SPLIT, title: t('doc.split'), when: node => PLANNED.test(node.getAttribute('filename') || ''),
+            run: node => document.dispatchEvent(new CustomEvent('gardien-split', { detail: { node } })) },
         { icon: 'upload', title: t('nb.upload'), group: FILE, index: 0, on: 'mousedown', pick: 'div' },
         { icon: 'download', title: t('nb.download'), group: FILE, index: 1, on: 'mousedown', pick: 'div' },
         { kind: 'do', svg: TRASH, title: t('nb.removeFile'), run: removeFile },

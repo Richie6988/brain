@@ -143,6 +143,8 @@ export function createBridge() {
             if (shape && shape !== 'circle') setShape(node, shape);
             flipCoin(node);
             save(node);
+            document.activeElement?.blur?.();  // createNode ouvre l'écriture : un node posé par un module ne la garde pas
+            isTyping = false;
         },
         style({ ref, color: tint, shape, radius, lock }) {
             const node = nodeOf(ref);
@@ -185,6 +187,7 @@ export function createBridge() {
             return focus(node, zoom, take);
         },
         center: () => toWorld(window.innerWidth / 2, window.innerHeight / 2),  // centre de la vue, en coordonnées de Nodz
+        at: (sx, sy) => toWorld(sx, sy),  // un point de l'écran, en coordonnées de Nodz (dépôt d'un fichier)
         // Recule (jamais n'avance) pour montrer une zone de `width` × `height` autour du centre de la vue.
         async fit(width, height) {
             const zoom = Math.min(window.innerWidth / width, window.innerHeight / height);

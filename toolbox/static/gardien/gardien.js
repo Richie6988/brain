@@ -13,6 +13,7 @@ import { createExchange } from './exchange.js';
 import { createIde } from './ide.js';
 import { createDimensions } from './dimensions.js';
 import { createDisposition } from './disposition.js';
+import { createDropIn } from './dropin.js';
 import { createEmptyHint } from './emptyhint.js';
 import { createHyperlinks } from './hyperlinks.js';
 import { createFilters } from './filters.js';
@@ -24,6 +25,7 @@ import { createLabels } from './labels.js';
 import { createLinkJump } from './linkjump.js';
 import { createLinkDrop } from './linkdrop.js';
 import { createLikes } from './likes.js';
+import { createCaptions } from './captions.js';
 import { createNodebar } from './nodebar.js';
 import { createPhysics } from './physics.js';
 import './portal.js';  // window.portalRing : l'anneau vivant des portails, que Nodz pose en créant un node
@@ -136,8 +138,10 @@ visitButton.addEventListener('click', () => {
 });
 const room = part('room', () => createRoom({ bridge, say }));  // salons multijoueur : bouton Inviter, curseurs, gestes en direct
 part('likes', () => createLikes());  // clic droit sur un node : un like, son éclat de cœurs et sa pastille
+part('captions', () => createCaptions());  // le nom du fichier sous l'aperçu des nodes document
 const dataset = part('dataset', () => createDataset({ bridge, say, onDone: refs => bridge.perform({ op: 'frame', refs }) }));  // import de cartes et de tableaux
-part('exchange', () => createExchange({ dataset, filters, say }));  // bouton Export du dock : tout l'import et l'export
+part('exchange', () => createExchange({ dataset, filters, say }));
+part('dropin', () => createDropIn({ bridge, dataset, say }));  // déposer ou coller fichiers, images, adresses sur la toile  // bouton Export du dock : tout l'import et l'export
 part('search', () => createSearch({ bridge, say }));  // recherche du dock : toutes les dimensions, compteur x / y, résultat allumé
 part('schemas', () => createSchemas({ bridge }));  // galerie de modèles : schémas faits de nodes et de liens
 const demos = part('demos', () => createDemos({ bridge, guide, say, onImport: () => dataset?.pick() }));  // univers de démonstration : galerie et accueil
