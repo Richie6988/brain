@@ -278,8 +278,13 @@ function triggerSparkles() {
 
 function keydownPortal(event) {
     if (!isTyping && (event.key === 'Delete' || event.key === 'Backspace')) {
+        // L'écouteur survit au node survolé quand la dimension se recharge sous le pointeur : sans portail, il s'en va.
+        const quantumData = currentNode?.isConnected ? JSON.parse(currentNode.getAttribute('quantum') || '[]') : [];
+        if (!quantumData[0]) {
+            document.removeEventListener('keydown', keydownPortal);
+            return;
+        }
         currentNode.children[3].style.display = 'none';
-        const quantumData = JSON.parse(currentNode.getAttribute('quantum'));
         const id = quantumData[0].node;
         deleteQuantum(id);
         deleteQuantum(currentNode.id);

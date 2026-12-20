@@ -1,5 +1,13 @@
 # Changelog
 
+## Deux erreurs de la console
+
+- « quantumData[0] is undefined » (4D.js) : Suppr ou Retour arrière, après qu'une dimension s'est rechargée sous un
+  portail survolé (dépôt depuis l'hyperspace), visait un node sans portail. L'écouteur s'en va désormais sans rien
+  faire.
+- « gradient is null » (keyEvents.js) : basculer l'affichage des liens recolorait aussi un lien dont le dégradé ou un
+  node venait de disparaître. Il est ignoré.
+
 ## Panneau de visite épuré
 
 - Plus de redites : le node courant n'est plus répété en pastille dans le chemin, « Ici » devient « Visite · dimension »,

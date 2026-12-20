@@ -967,11 +967,12 @@ function updateLinkColor(link) {
     const y1 = link.getAttribute('y1');
     const y2 = link.getAttribute('y2');
     const node1 = document.getElementById(link.getAttribute('Node1'));
-    const color1 = node1.getAttribute('color');
     const node2 = document.getElementById(link.getAttribute('Node2'));
-    const color2 = node2.getAttribute('color');
     const gradientID = 'grad'+link.getAttribute('id');
     const gradient = document.getElementById(gradientID);
+    if (!node1 || !node2 || !gradient) return;  // lien en cours de retrait (node parti, dégradé déjà supprimé)
+    const color1 = node1.getAttribute('color');
+    const color2 = node2.getAttribute('color');
     
     var dx=x2-x1;
     var dy=y2-y1;
