@@ -7,7 +7,7 @@
 // Chacun choisit son pseudo et son avatar (gardés dans ce navigateur) : le serveur les nettoie et garde seul l'identité
 // du compte et la marque d'hôte.
 
-import { api } from './api.js';
+import { api, csrfToken } from './api.js';
 import { t } from './i18n.js';
 import { createPublish } from './publish.js';
 import { createRoomTools } from './roomtools.js';
@@ -381,7 +381,10 @@ export function createRoom({ bridge, say }) {
         } else if (m.t === 'kick') {
             if (m.user === me.id) end(t('room.kicked'));
             else forget(m.user);
-        } else if (m.t === 'close') end(t('room.closed'));
+        } else if (m.t === 'close') {
+            end(t('room.closed'));
+            if (invite()) panel.hidden = false;  // un visiteur voit tout de suite où créer son propre univers
+        }
         else if (['timer', 'poll', 'vote'].includes(m.t)) tools.receive(m, who);
     }
 
@@ -400,6 +403,7 @@ export function createRoom({ bridge, say }) {
             if (!socket) return;
             socket = null;
             if (role === 'member') end(t('room.lost'));
+            if (invite()) panel.hidden = false;
             render();
         });
     }
@@ -498,6 +502,7 @@ export function createRoom({ bridge, say }) {
         $('.gsal-gather').hidden = !live || !host || !people.size;
         $('.gsal-activity').hidden = !live;
         $('.gsal-leave').hidden = host;
+        $('.gsal-leave').textContent = invite() ? t('room.ownUniverse') : t('room.leave');
         publish.render(host);
         panel.querySelectorAll('.gsal-avatars button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.avatar === profile.avatar)));
         const list = $('.gsal-people');
@@ -598,7 +603,21 @@ export function createRoom({ bridge, say }) {
     };
     $('.gsal-activity').addEventListener('toggle', activity);
     $('.gsal-gather').addEventListener('click', () => send({ t: 'gather', ...view(), layer: here() }));
-    $('.gsal-leave').addEventListener('click', () => { location.href = `${BASE}/${room?.visitor ? '' : 'universe'}`; });  // un visiteur n'a pas d'univers
+    // Un visiteur n'a pas d'univers : en sortant, il quitte son accès temporaire et arrive là où l'on crée le sien
+    // (INVITÉ, sans inscription). Pas par le tunnel d'un Nodz local, ni sur un Nodz privé : il n'y a rien à créer.
+    function invite() {
+        const log = document.getElementById('log')?.dataset || {};
+        const tunnel = !!log.public && log.public.startsWith(location.origin);
+        return !!room?.visitor && !tunnel && !log.private;
+    }
+    $('.gsal-leave').addEventListener('click', () => {
+        if (!room?.visitor) return void (location.href = `${BASE}/universe`);
+        const form = Object.assign(document.createElement('form'), { method: 'post',
+            action: `${BASE}/logout/?next=${encodeURIComponent(`${BASE}/${invite() ? 'universe' : ''}`)}` });
+        form.append(Object.assign(document.createElement('input'), { type: 'hidden', name: 'csrfmiddlewaretoken', value: csrfToken() }));
+        document.body.append(form);
+        form.submit();
+    });
     document.addEventListener('click', event => {
         if (event.target.closest?.('#shareButton') && document.body.classList.contains('gardien-ready')) {
             event.preventDefault();

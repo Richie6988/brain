@@ -5,7 +5,7 @@ const BASE = document.documentElement.dataset.base || '';
 // URL absolue : sur /universe, base.js préfixe déjà les fetch('/...') ; une URL complète n'est jamais préfixée deux fois.
 export const endpoint = path => `${window.location.origin}${BASE}/api/v1/${path}`;
 
-function csrfToken() {
+export function csrfToken() {
     const match = document.cookie.match(/(?:^|;\s*)nodz_csrftoken=([^;]+)/);
     return match ? decodeURIComponent(match[1]) : '';
 }

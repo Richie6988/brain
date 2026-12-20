@@ -18,6 +18,11 @@
         p { margin: 0 0 22px; color: #94a3b8; line-height: 1.5; }
         button { width: 100%; padding: 12px; border: 0; border-radius: 12px; cursor: pointer; color: #fff; font: inherit;
             font-weight: 700; background: linear-gradient(90deg, #6848a6, #1E90FF); }
+        /* Aperçu de la dimension de l'hôte : seulement les formes et les liens, le trait garde son épaisseur à l'écran. */
+        .preview { display: block; width: 100%; height: 180px; margin: 0 0 20px; border-radius: 12px; background: #050c17; }
+        .preview * { vector-effect: non-scaling-stroke; }
+        .preview line { stroke: rgba(184, 154, 242, 0.45); stroke-width: 1.2; }
+        .preview circle, .preview rect { fill: #101a2c; stroke-width: 1.6; }  /* plein : les liens s'arrêtent au bord */
         button:focus-visible { outline: 2px solid #33FF99; outline-offset: 3px; }
     </style>
 </head>
@@ -25,6 +30,10 @@
 <main>
     <h1>{% if room.name %}{{ room.name }}{% else %}{% if english %}Nodz room{% else %}Salon Nodz{% endif %}{% endif %}</h1>
     <p>{% if english %}{{ host }} invites you into their universe. No account needed: you get a temporary access, valid while the room is open.{% else %}{{ host }} t'invite dans son univers. Pas besoin de compte : tu reçois un accès temporaire, valable tant que le salon est ouvert.{% endif %}{% if reader %}<br>{% if english %}Read-only link: you watch, without editing.{% else %}Lien en lecture seule : tu regardes, sans modifier.{% endif %}{% endif %}</p>
+    {% if preview %}<svg class="preview" viewBox="{{ preview.box }}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="{% if english %}Preview of the host's dimension{% else %}Aperçu de la dimension de l'hôte{% endif %}">
+        {% for x1, y1, x2, y2 in preview.lines %}<line x1="{{ x1 }}" y1="{{ y1 }}" x2="{{ x2 }}" y2="{{ y2 }}"/>{% endfor %}
+        {% for s in preview.shapes %}{% if s.square %}<rect x="{{ s.left }}" y="{{ s.top }}" width="{{ s.w }}" height="{{ s.h }}" rx="6" stroke="{{ s.color }}"/>{% else %}<circle cx="{{ s.x }}" cy="{{ s.y }}" r="{{ s.r }}" stroke="{{ s.color }}"/>{% endif %}{% endfor %}
+    </svg>{% endif %}
     <form method="post">{% csrf_token %}<button type="submit">{% if english %}Enter{% else %}Entrer{% endif %}</button></form>
 </main>
 </body>

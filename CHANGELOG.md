@@ -1,5 +1,14 @@
 # Changelog
 
+## Porte du salon : aperçu, et sortie vers son propre univers
+
+- La porte d'un salon (le lien /r/…) montre un aperçu de la dimension où se trouve l'hôte : ses formes, leurs couleurs
+  et ses liens, sans texte ni image, puisqu'on n'est pas encore entré.
+- Pour un visiteur, le bouton de sortie devient « Crée ton propre univers » : il ferme l'accès temporaire et mène à
+  l'accueil, où l'on entre en invité sans inscription. Quand l'hôte ferme le salon ou que la connexion est perdue, le
+  panneau du salon s'ouvre de lui-même pour que la sortie soit visible. Pas par le tunnel d'un Nodz local ni sur un
+  Nodz privé : il n'y a pas d'univers à y créer, le bouton reste « Quitter ».
+
 ## Modèles réunion, thèse et veille
 
 - Trois univers de plus dans l'accueil et la galerie de modèles : « Réunion et rétrospective » (ordre du jour,

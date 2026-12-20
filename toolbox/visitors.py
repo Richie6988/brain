@@ -28,6 +28,39 @@ def visitor_of(user):
     return getattr(user, 'visitor', None) if user.is_authenticated else None
 
 
+PREVIEW = 300  # nodes au plus dans l'aperçu de la porte
+
+
+def preview(user):
+    """Aperçu de la dimension où se trouve l'hôte : formes, couleurs et liens, sans texte ni image (on n'est pas
+    encore entré). Rien s'il n'y a pas de node."""
+    from .public import COLOR, contents  # public.py importe ce module
+    param = Param.objects.filter(user=user).first()
+    layer = Layer.objects.filter(user=user, layer_id=param.layer if param else 1).first()
+    if layer is None:
+        return None
+    nodes, pairs = contents(layer)
+    nodes = nodes[:PREVIEW]
+    if not nodes:
+        return None
+    shapes, place = [], {}
+    for node in nodes:
+        r = max(node.radius or 60, 8)
+        w = h = 2 * r
+        if node.shape == 'square' and node.ratio and node.ratio > 0:
+            w, h = 2 * r * node.ratio ** 0.5, 2 * r / node.ratio ** 0.5
+        x, y = node.x_coordinate, node.y_coordinate
+        place[node.node_id] = (x, y)
+        shapes.append({'x': x, 'y': y, 'r': r, 'w': w, 'h': h, 'left': x - w / 2, 'top': y - h / 2,
+                       'square': node.shape == 'square', 'color': node.color if COLOR.match(node.color or '') else '#33FF99'})
+    lines = [(*place[a], *place[b]) for a, b in pairs if a in place and b in place]
+    left = min(s['left'] for s in shapes); top = min(s['top'] for s in shapes)
+    right = max(s['left'] + s['w'] for s in shapes); bottom = max(s['top'] + s['h'] for s in shapes)
+    margin = 0.06 * max(right - left, bottom - top)
+    box = f'{left - margin:.0f} {top - margin:.0f} {right - left + 2 * margin:.0f} {bottom - top + 2 * margin:.0f}'
+    return {'box': box, 'shapes': shapes, 'lines': lines}
+
+
 def door(request, token):
     room, reader = Room.opened(token)
     if room is None:
@@ -38,7 +71,8 @@ def door(request, token):
         return redirect(target)
     if request.method != 'POST':
         from .rooms import display_name
-        return render(request, 'toolbox/door.html', {'room': room, 'host': display_name(room.host), 'english': english_request(request), 'reader': reader})
+        return render(request, 'toolbox/door.html', {'room': room, 'host': display_name(room.host), 'english': english_request(request), 'reader': reader,
+                                                        'preview': preview(room.host)})
     if visitor:
         logout(request)
     user = get_user_model().objects.create_user(email=f'visiteur-{secrets.token_hex(8)}@visiteur.nodz',

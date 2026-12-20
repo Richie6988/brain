@@ -420,6 +420,7 @@ export default {
     "room.namePh": "Mon pseudo (sinon le nom du compte)",
     "room.of": "de {name}",
     "room.open": "Ouvrir un salon",
+    "room.ownUniverse": "Crée ton propre univers",
     "room.poll": "Vote",
     "room.poll.clear": "Effacer le vote",
     "room.poll.close": "Clore le vote",

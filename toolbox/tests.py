@@ -607,6 +607,20 @@ class VisitorTests(TransactionTestCase):
         self.assertEqual(self.client.get('/universe').context['visitor'], True)
         self.assertEqual(self.client.get('/r/inconnu').status_code, 404)
 
+    def test_the_door_previews_the_host_dimension_without_its_text(self):
+        from nodzapp.models import Layer, Link, Node, Param
+
+        Param.objects.create(user=self.host, layer=1)
+        layer = Layer.objects.create(user=self.host, layer_id=1, layer_name='Home')
+        for i, shape in ((1, 'circle'), (2, 'square')):
+            Node.objects.create(user=self.host, layer=layer, node_id=i, x_coordinate=i * 200, y_coordinate=0, radius=50,
+                                shape=shape, color='#B89AF2', text_content=f'secret-{i}')
+        Link.objects.create(user=self.host, layer=layer, linkA='N-1', linkB='N-2')
+        page = self.client.get(f'/r/{self.room.token}').content.decode()
+        self.assertIn('class="preview"', page)
+        self.assertEqual((page.count('<circle'), page.count('<rect'), page.count('<line')), (1, 1, 1))
+        self.assertNotIn('secret', page)
+
     def test_visitors_and_guests_get_readable_names(self):
         from .names import ANIMALS
 

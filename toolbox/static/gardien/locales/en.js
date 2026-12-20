@@ -417,6 +417,7 @@ export default {
     "room.namePh": "My nickname (else the account name)",
     "room.of": "· {name}'s",
     "room.open": "Open a room",
+    "room.ownUniverse": "Create your own universe",
     "room.poll": "Vote",
     "room.poll.clear": "Clear the vote",
     "room.poll.close": "Close the vote",
