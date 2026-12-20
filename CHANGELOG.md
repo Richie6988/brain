@@ -1,5 +1,12 @@
 # Changelog
 
+## Nom du document dans le node
+
+- Le nom du fichier d'un node document passe dans le node, contre son bord bas, dans l'espace que l'aperçu laisse
+  libre. Sur un cercle, sa largeur se limite à la corde à cette hauteur.
+- Sa taille suit celle du node à l'écran (12 px au plus) : au dézoom il rapetisse avec le node au lieu de garder sa
+  taille et de déborder. Sous 6 px, illisible, il se cache.
+
 ## Roue chromatique : la couleur du point cliqué, un anneau plus large
 
 - Texte et dessin : la couleur appliquée est exactement celle de l'anneau au point cliqué. La roue gardait la
