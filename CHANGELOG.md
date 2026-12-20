@@ -1,5 +1,12 @@
 # Changelog
 
+## Ctrl+Z après un changement de dimension
+
+Envoyer des nodes dans une autre dimension (bouton Changer de dimension, vers une dimension existante ou nouvelle)
+s'annule : Ctrl+Z les ramène dans leur dimension d'origine, à leur place et avec leurs liens, et la vue y retourne ;
+Ctrl+Y les renvoie. Avant, arriver dans la dimension vidait l'historique. Le déplacement par glisser-déposer dans
+l'Hyperspace n'est pas concerné (ses liens deviennent des portails côté serveur).
+
 ## Dimensions : renommer et supprimer dans le panneau
 
 Le panneau des dimensions s'élargit (400 px) et absorbe la fenêtre d'édition, retirée (template, 4D.js, CSS) :

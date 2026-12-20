@@ -3,6 +3,8 @@
 // createNode, toute suppression par deleteNode / deleteLink / deleteTemplates, toute liaison par createLink : on
 // les enveloppe pour noter, par node, l'état d'avant et l'état d'après. Les notes d'un même geste (300 ms) ou
 // d'une même opération (coupe, Répulsion) forment une transaction, qu'un Ctrl+Z défait d'un coup.
+// Envoyer des nodes dans une autre dimension (bouton Changer de dimension) est aussi une transaction : Ctrl+Z les
+// ramène, liens compris, dans leur dimension d'origine (et la vue y retourne), Ctrl+Y les renvoie.
 // Dans un texte en cours de frappe, Ctrl+Z reste celui du navigateur.
 
 import { group } from './bulk.js';
@@ -19,6 +21,8 @@ export function createHistory({ onGesture = () => {} } = {}) {  // onGesture(gen
     const fresh = new Set();   // nodes créés depuis leur dernière sauvegarde
     const done = [], undone = [];
     let open = null, timer = 0, held = 0, replaying = 0, deleting = 0, settled = 0;
+    let leaving = null;      // nodes en partance vers une autre dimension : { from, ids, clones } (état d'origine, liens compris)
+    let traveling = null;    // ids des nodes d'un Ctrl+Z / Ctrl+Y de changement de dimension en cours (historique gardé)
 
     const byId = id => document.getElementById(id);
     const snap = node => {
@@ -74,8 +78,28 @@ export function createHistory({ onGesture = () => {} } = {}) {  // onGesture(gen
         node.remove();
     }
 
+    // Fait passer des nodes dans la dimension `layer`, tels que `clones`, comme le bouton Changer de dimension de Nodz :
+    // suppression « quantique » (le serveur les garde), puis à l'arrivée cancel() les fait renaître (LSD.js, load).
+    function teleport(ids, clones, layer) {
+        const nodes = ids.map(byId).filter(Boolean);
+        const target = layers.find(l => l.id === layer);
+        if (!nodes.length || !target) return;
+        quantum = true;
+        cancelList.length = 0;
+        cancelIndex = 0;
+        deleteNode(nodes);
+        cancelList[cancelList.length - 1][1] = clones.map(clone => clone.cloneNode(true));
+        traveling = ids;
+        selectedLayer = target;
+        onLayerSelect(target, 'old');
+    }
+
     // Amène un node (ou un lien, ou des gabarits) dans l'état noté ; null : absent.
     function reach(entry, state) {
+        if (entry.kind === 'move') {
+            teleport(entry.ids, state.clones, state.layer);
+            return;
+        }
         if (entry.kind === 'link') {
             const link = byId(entry.id);
             const a = byId(entry.a), b = byId(entry.b);
@@ -155,7 +179,7 @@ export function createHistory({ onGesture = () => {} } = {}) {  // onGesture(gen
 
     // --- les fonctions de Nodz, enveloppées (les scripts classiques les appellent par leur nom global)
 
-    const nodz = { createNode, save, deleteNode, createLink, deleteLink, deleteTemplates, load };
+    const nodz = { createNode, save, deleteNode, createLink, deleteLink, deleteTemplates, load, cancel };
 
     window.createNode = function (...args) {
         const node = nodz.createNode(...args);
@@ -179,6 +203,9 @@ export function createHistory({ onGesture = () => {} } = {}) {  // onGesture(gen
 
     window.deleteNode = function (nodes) {
         const list = Array.from(nodes);
+        if (quantum && !replaying && list.length) {  // Changer de dimension : les nodes partent, notés à leur arrivée
+            leaving = { from: layerNumber, ids: list.map(node => node.id), clones: list.map(node => node.cloneNode(true)) };
+        }
         if (!quiet() && list.length) onGesture('delete');
         if (!quiet()) list.forEach(node => note({ kind: 'node', id: node.id, before: known.get(node.id) || snap(node), after: null, clone: node.cloneNode(true) }));
         deleting += 1;
@@ -208,12 +235,45 @@ export function createHistory({ onGesture = () => {} } = {}) {  // onGesture(gen
         return nodz.deleteTemplates(templates);
     };
 
-    // Changer de dimension repart d'un historique vide, comme Nodz le faisait.
+    // Changer de dimension repart d'un historique vide, comme Nodz le faisait ; sauf pour y emporter des nodes, dont le
+    // voyage s'annule.
     window.load = function (...args) {
-        done.length = 0;
-        undone.length = 0;
+        if (!quantum) {
+            done.length = 0;
+            undone.length = 0;
+            leaving = null;
+        }
         open = null;
         return nodz.load(...args);
+    };
+
+    // L'arrivée des nodes emportés (cancel de Nodz) : le voyage devient une transaction ; celui d'un Ctrl+Z, non.
+    window.cancel = function (...args) {
+        const arriving = quantum && leaving;
+        const result = nodz.cancel(...args);
+        if (traveling) {  // arrivés : eux et leurs voisins retrouvés enregistrés (liens rétablis des deux côtés)
+            const back = traveling.map(byId).filter(Boolean);
+            traveling = null;
+            const all = new Set(back.flatMap(node => [node, ...JSON.parse(node.getAttribute('siblings') || '[]').map(byId).filter(Boolean)]));
+            replaying += 1;
+            try {
+                group(() => all.forEach(node => save(node)));
+            } finally {
+                replaying -= 1;
+            }
+        } else if (arriving && leaving.from !== layerNumber) {
+            const here = leaving.ids.map(byId).filter(Boolean);
+            if (here.length) {
+                done.length = 0;  // l'historique de l'autre dimension ne vaut plus ici
+                undone.length = 0;
+                done.push({ at: performance.now(), entries: [{ kind: 'move', ids: leaving.ids,
+                    before: { layer: leaving.from, clones: leaving.clones },
+                    after: { layer: layerNumber, clones: here.map(node => node.cloneNode(true)) } }] });
+            }
+        }
+        leaving = null;
+        settled = performance.now() + SETTLE;
+        return result;
     };
 
     document.querySelectorAll('.node-group').forEach(node => known.set(node.id, snap(node)));
