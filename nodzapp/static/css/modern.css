@@ -1,0 +1,445 @@
+/* Nodz modernisé : une couche de style chargée en dernier, pour le chrome seulement (barre de
+   boutons, dimensions, recherche, popups, accueil, profil). Le canevas, les nodes, les liens et la
+   roue de couleurs ne sont pas touchés : le feel de navigation reste celui d'origine.
+   Mêmes couleurs que Nodz (violet #6848A6, prune #440852, bleu #1E90FF, ivoire), en verre dépoli. */
+
+/* --- Barre de boutons : toujours visible en bas, dans le style de la tour de contrôle (haut gauche).
+   Nodz ajoute ou retire la classe .show selon la souris : la position ne dépend plus d'elle. */
+
+#button-container, #button-container.show {
+    width: auto; max-width: calc(100vw - 32px); height: 50px; box-sizing: border-box;
+    padding: 0 10px; gap: 2px; justify-content: center; bottom: 14px;
+    background: var(--nz-glass); border: 1px solid var(--nz-line); border-radius: 14px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: none;
+    z-index: var(--z-dock);  /* toujours au-dessus : nodes, flèches, pastilles, chat, cartes et fenêtres du Gardien */
+}
+
+/* Son et Export perdent la classe menuBtn quand Nodz change leur état (className = 'soundon', 'save'…) :
+   ils sont aussi visés par leur id pour garder l'apparence des autres boutons et leur icône.
+   Style HYPERSPACE : tuile de verre (faces violet → bleu, arêtes lumineuses, comme le cube). Au survol la tuile
+   monte d'un pixel et s'allume, sans pivoter ; son libellé apparaît dessous (labels.js). */
+.menuBtn, #soundButton, #exportButton {
+    position: relative; width: 34px; height: 34px; margin: 0 3px; padding: 0; flex: none; cursor: pointer; color: var(--nz-text-bright);
+    border: 1.5px solid rgba(184, 154, 242, 0.5); border-radius: 9px;
+    background: linear-gradient(135deg, rgba(104, 72, 166, 0.34), rgba(30, 144, 255, 0.16));
+    box-shadow: inset 0 0 10px rgba(30, 144, 255, 0.28), 0 0 8px rgba(104, 72, 166, 0.22);
+    transition: background var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out),
+        color var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+/* Icônes : un masque peint de la couleur du texte (currentColor), clair sur la nuit, prune en thème Clair, blanc au
+   survol. Chaque bouton donne son dessin (--icon) et sa taille (--icon-size). Visé par le conteneur pour passer
+   devant les anciennes images de fond d'interface.css. */
+:is(#button-container, #gardien-more) :is(.menuBtn, #soundButton, #exportButton)::after {
+    content: ''; position: absolute; top: 20%; left: 20%; width: 60%; height: 60%; background: currentColor;
+    -webkit-mask: var(--icon) no-repeat center / var(--icon-size, 80%); mask: var(--icon) no-repeat center / var(--icon-size, 80%);
+}
+#templateButton { --icon: url('../img/template.svg'); }
+#linksButton { --icon: url('../img/gradlink.svg'); --icon-size: 90%; }
+#flagButton { --icon: url('../img/flag.svg'); --icon-size: 70%; }
+#originButton { --icon: url('../img/reset.svg'); --icon-size: 90%; }
+#shareButton { --icon: url('../img/room.svg'); --icon-size: 90%; }  /* salon : un groupe */
+#notificationButton { --icon: url('../img/bell.svg'); --icon-size: 100%; }
+#profileButton { --icon: url('../img/profile.svg'); }
+#soundButton { --icon: url('../img/nosound.svg'); --icon-size: 100%; }
+#soundButton.soundon { --icon: url('../img/soundon.svg'); }
+#darkButton { --icon: url('../img/darklight.svg'); }
+#button-container #darkButton::after, #gardien-more #darkButton::after { rotate: var(--turn, 0deg); transition: rotate var(--dur-3) var(--ease-out); }
+#fullscreenButton { --icon: url('../img/full-screen.svg'); --icon-size: 65%; }
+#usersButton { --icon: url('../img/users.svg'); }
+.menuBtn:hover, #soundButton:hover, #exportButton:hover {
+    color: #fff; border-color: var(--nz-blue); background: linear-gradient(135deg, rgba(104, 72, 166, 0.55), rgba(30, 144, 255, 0.3));
+    box-shadow: inset 0 0 14px rgba(30, 144, 255, 0.6), 0 0 14px rgba(30, 144, 255, 0.5);
+    transform: translateY(-1px);
+}
+.menuBtn:active, #soundButton:active, #exportButton:active { color: #fff; background: var(--nz-violet); transform: scale(0.96); }
+.menuBtn:focus-visible, #soundButton:focus-visible, #exportButton:focus-visible { outline: 2px solid var(--nz-blue); outline-offset: 2px; }
+/* Boutons du compte administrateur (Console IA, Utilisateurs) : fond jaune de Nodz remplacé par un liseré. */
+#usersButton { background-color: transparent; box-shadow: inset 0 0 0 1px rgba(243, 238, 88, 0.55); }
+#usersButton:hover { background-color: rgba(104, 72, 166, 0.55); box-shadow: var(--nz-glow); }
+#notificationButton[data-count]:not([data-count="0"])::before {
+    top: -4px; right: -4px; min-width: 16px; padding: 2px 4px; box-sizing: border-box; z-index: 1;
+    background: #FF4D6D; font: 700 10px/12px var(--font-mono); box-shadow: 0 0 0 2px rgba(10, 16, 30, 0.9);
+}
+
+/* Dimension courante */
+#layerButton.dropdown-button {
+    height: 34px; margin: 0 6px; padding: 0 14px; border: none; border-radius: 999px;
+    background: rgba(104, 72, 166, 0.22); color: #ddd0ff; font: 600 13px var(--font-mono);
+    box-shadow: inset 0 0 0 1px rgba(104, 72, 166, 0.6); transition: background-color 0.2s, box-shadow 0.2s;
+}
+#layerButton.dropdown-button:hover { background: rgba(104, 72, 166, 0.4); box-shadow: var(--nz-glow); transform: none; }
+#layerButton.dropdown-button:active { background: var(--nz-violet); }
+#layerButton span { opacity: 0.7; margin-left: 2px; }
+
+/* Recherche sémantique et ses flèches */
+#semanticsearch {
+    height: 34px; min-width: 180px; box-sizing: border-box; padding: 0 14px;
+    border: 1px solid var(--nz-line); border-radius: 999px; background: rgba(255, 255, 255, 0.05);
+    color: var(--nz-focus); font-size: 13px; outline: none; transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+#semanticsearch:focus { border-color: rgba(30, 144, 255, 0.7); background: rgba(30, 144, 255, 0.08); box-shadow: 0 0 0 3px rgba(30, 144, 255, 0.18); }
+.arrow-button {
+    width: 26px; height: 26px; display: grid; place-items: center; margin: 0 2px; padding: 0; border: 0;
+    border-radius: 50%; background: transparent; color: var(--nz-muted); font: 15px var(--font-mono);
+    transition: color 0.2s, background-color 0.2s;
+}
+.arrow-button svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.arrow-button:hover { color: #fff; background: rgba(104, 72, 166, 0.5); transform: none; box-shadow: none; }
+
+/* Poignée du dock (sa couleur vient de Nodz) */
+/* La poignée annonçait la barre cachée : la barre est désormais permanente. */
+.indicator { display: none; }
+
+/* --- Liste des dimensions */
+
+@keyframes nz-rise { from { opacity: 0; transform: translate(-50%, 8px); } }
+
+/* Ancrée au-dessus de son bouton du dock (position fixée à l'ouverture), plus au milieu de l'écran. */
+.dropdown-content {
+    position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); max-height: min(60vh, 440px); z-index: var(--z-panel);
+    animation: nz-rise 0.16s ease-out;
+    min-width: 230px; padding: 6px; box-sizing: border-box;
+    background: var(--nz-glass-strong); border: 1px solid var(--nz-line); border-radius: 16px;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--nz-shadow);
+}
+.dropdown-content .dropdown-item {
+    margin: 2px 0; padding: 8px 12px; border-radius: 10px; gap: 12px;
+    background: transparent; color: var(--nz-text); font-size: 13px; transition: background-color 0.15s;
+}
+.dropdown-content .dropdown-item:hover { background: rgba(104, 72, 166, 0.3); }
+.dropdown-content .dropdown-item[style*="background"] { background: rgba(104, 72, 166, 0.55) !important; box-shadow: inset 3px 0 0 var(--nz-lilac); }
+.dropdown-content .dropdown-item.new { color: var(--nz-lilac); border-bottom: 1px solid var(--nz-line); border-radius: 10px 10px 4px 4px; margin-bottom: 6px; }
+/* Icône dessinée au lieu du caractère ➕ (pas d'emoji dans le chrome) */
+.dropdown-content .dropdown-item .icon { font-size: 0 !important; margin-left: 0 !important; width: 14px; height: 14px; flex: none; opacity: 0.75; }
+.dropdown-content .dropdown-item .icon:hover { opacity: 1; }
+#create-layer-btn .icon {
+    background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+                linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+}
+
+/* --- Popups, boutons et accueil */
+
+.popup, #templates .templatesContent {
+    border: 1px solid var(--nz-card-line); border-radius: 18px; background: var(--nz-card); color: var(--nz-card-text);
+    box-shadow: var(--nz-card-shadow); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    font-family: var(--font-mono);
+}
+.popup .smallmessage { color: var(--nz-card-text); font-family: var(--font-mono); }
+.popup .message { background: var(--nz-gradient-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.popup input:not([type=checkbox]):not([type=radio]), .popup textarea, .popup select {
+    background: var(--nz-field); color: var(--nz-card-text); border: 1px solid var(--nz-field-line); border-radius: 12px;
+    font-family: var(--font-mono);
+}
+.popup input:focus, .popup textarea:focus { outline: none; border-color: rgba(184, 154, 242, 0.8); }
+.submit-button {
+    border-radius: 999px; padding: 9px 24px; letter-spacing: 0.04em; font: 600 12px var(--font-mono); color: #fff;
+    background: var(--nz-gradient); border: 1px solid rgba(255, 255, 255, 0.25); box-shadow: 0 0 14px rgba(104, 72, 166, 0.45);
+    transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s;
+}
+.submit-button:hover:enabled { background: var(--nz-gradient); filter: brightness(1.12); transform: translateY(-1px); box-shadow: 0 0 20px rgba(30, 144, 255, 0.6); }
+.submit-button.secondary { background: rgba(255, 255, 255, 0.06); color: var(--nz-text); box-shadow: inset 0 0 0 1px var(--nz-line); }
+.submit-button.secondary:hover:enabled { background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.5); }
+#loginPopup { box-shadow: none; }
+#loginPopup .log-button { min-width: 132px; padding: 11px 26px !important; font: 600 14px var(--font-mono); }
+#loginPopup .popupbutton-container { gap: 16px; justify-content: center; width: auto; }
+#loginPopup { background: transparent; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#loginPopup .message { font-weight: 700; letter-spacing: 0.02em; background: var(--nz-gradient-text); -webkit-background-clip: text; background-clip: text; color: transparent !important; text-shadow: none !important; font-size: 2.6rem; }
+.close-btn { width: 34px; height: 34px; top: 10px; right: 12px; display: grid; place-items: center; border-radius: 50%; font-size: 24px; line-height: 1; transition: background-color 0.2s, transform 0.2s; }
+.close-btn { color: var(--nz-card-title); }
+.close-btn:hover { background: rgba(104, 72, 166, 0.3); transform: rotate(90deg); }
+
+/* --- Profil : une fenêtre sur les jetons, comme le Guide et les panneaux (sombre en Nuit et Ardoise, claire en Clair),
+   en-tête (avatar à l'initiale, nom, e-mail, offre), onglets en segmenté (Compte, Activité, Premium, Ton avis),
+   fermeture par la croix commune (.nz-x). Les styles en ligne de l'ancien profil sont neutralisés ici. */
+#profile { z-index: var(--z-modal); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); background: rgba(5, 8, 18, 0.45); }
+#profile .profile-content {
+    position: relative; width: min(860px, 92vw); max-width: none; height: auto; min-height: min(460px, 80vh); max-height: 86vh; padding: 18px 22px 22px; box-sizing: border-box;
+    background: var(--nz-card); color: var(--nz-text); border: 1px solid var(--nz-card-line); border-radius: 22px; box-shadow: var(--nz-card-shadow);
+    font: 12px var(--font-mono); backdrop-filter: blur(10px);
+}
+#profile .close-btn { position: absolute; top: 16px; right: 16px; margin: 0; }
+#profile .pf-hero { display: flex; align-items: center; gap: 14px; padding: 0 56px 14px 0; }
+#profile .pf-avatar { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 1.3rem; font-weight: 700; color: #fff;
+    background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 32%), radial-gradient(circle at 50% 60%, var(--nz-violet), #3b2a7a 45%, var(--nz-blue));
+    box-shadow: inset 0 -5px 12px rgba(30, 144, 255, 0.45), 0 4px 14px rgba(104, 72, 166, 0.35); }
+#profile .pf-who { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+#profile .pf-who strong { font-size: 17px; color: var(--nz-text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#profile .pf-who small { color: var(--nz-lilac); overflow: hidden; text-overflow: ellipsis; }
+/* Onglets : un segmenté, comme Exporter et le Guide */
+#profile .pf-tabs { display: inline-flex; gap: 2px; flex-wrap: wrap; padding: 3px; margin-bottom: 14px; border-radius: 999px; background: var(--nz-inner); border: 1px solid var(--nz-line); }
+#profile .pf-tabs button { font: 11px var(--font-mono); color: var(--nz-text-soft); background: none; border: 0; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+#profile .pf-tabs button:hover { color: var(--nz-text-strong); }
+#profile .pf-tabs button.active { color: var(--nz-on-segment); background: var(--nz-segment); font-weight: 600; }
+#profile .pf-notice { margin: -6px 0 10px; color: var(--nz-positive); font-size: 11px; }
+#profile .pf-notice.error { color: var(--nz-danger); }
+#profile [data-pf-tab][hidden] { display: none !important; }
+#profile .section-title { display: none; }  /* l'onglet porte le titre */
+
+/* Compte */
+#profile #userProfile { border: 1px solid var(--nz-line); border-radius: 14px; padding: 4px 16px; background: var(--nz-inner); }
+#profile .field-container { display: grid; grid-template-columns: 150px 1fr 24px; align-items: center; justify-items: start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--nz-line); }
+#profile #userProfile .field-container:last-child { border-bottom: none; }
+#profile .field-label { color: var(--nz-lilac); font-weight: 600; font-size: 12px; }
+#profile .field-value { color: var(--nz-text); font-size: 12px; }
+#profile .edit-icon.icon { font-size: 0; width: 16px; height: 16px; cursor: pointer; opacity: 0.55; background: currentColor;
+    -webkit-mask: url('../img/edit-light.svg') center / contain no-repeat; mask: url('../img/edit-light.svg') center / contain no-repeat; color: var(--nz-text); }
+#profile .edit-icon.icon:hover { opacity: 1; }
+#profile #userProfile input { font: 12px var(--font-mono) !important; color: var(--nz-text); background: var(--nz-field); border: 1px solid var(--nz-field-line); border-radius: 10px; padding: 5px 10px; width: min(320px, 100%); }
+#profile #userProfile input:focus { outline: none; border-color: var(--nz-lilac); box-shadow: 0 0 0 3px rgba(104, 72, 166, 0.2); }
+#profile .subscription:has(> #delete-account) { margin-top: 18px; text-align: center; }
+#profile .danger-button { position: static; margin: 0 auto; width: auto; padding: 4px 12px; border-radius: 12px; border: 1px solid transparent; background: none;
+    font: 11px var(--font-mono); color: var(--nz-subtle); }
+#profile .danger-button:hover:enabled { border-color: var(--nz-danger); background: none; color: var(--nz-danger); box-shadow: none; transform: none; }
+
+/* Activité : le nombre de nodes, leur répartition, le parrainage */
+#profile .user-stats { display: grid; grid-template-columns: 180px 1fr; align-items: center; gap: 12px; border: 1px solid var(--nz-line); border-radius: 14px; padding: 14px 18px; background: var(--nz-inner); }
+#profile .user-stats .message { margin: 0; }
+#profile #nodesKPI { font-size: 3rem; line-height: 1; color: var(--nz-text-strong); }
+#profile #nodesKPI + .message { font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--nz-lilac); }
+#profile .pf-types { display: grid; gap: 8px; align-content: center; }
+#profile .pf-type { display: grid; grid-template-columns: 70px 1fr 56px; align-items: center; gap: 10px; font-size: 12px; color: var(--nz-text); }
+#profile .pf-type i { height: 10px; border-radius: 999px; background: var(--nz-field); overflow: hidden; }
+#profile .pf-type b { display: block; height: 100%; border-radius: 999px; }
+#profile .pf-type em { font-style: normal; text-align: right; color: var(--nz-lilac); font-variant-numeric: tabular-nums; }
+#profile .user-stats.pf-empty { grid-template-columns: 1fr; text-align: center; }
+#profile .user-stats.pf-empty .pf-types { display: none !important; }
+#profile .user-stats.pf-empty::after { content: 'Aucun node pour l\'instant : double-clic dans l\'univers pour commencer.'; color: var(--nz-subtle); }
+#profile [data-field="Referee"] { display: flex !important; flex-wrap: wrap; align-items: center; justify-content: space-between !important; gap: 12px !important;
+    margin-top: 12px; border: 1px solid var(--nz-line); border-radius: 14px; padding: 10px 16px; background: var(--nz-inner); }
+#profile [data-field="Referee"] > div { margin: 0 !important; gap: 12px; }
+#profile [data-field="Referee"] p { margin: 0; color: var(--nz-text); }
+#profile #referrerKPI { font-size: 1.4rem; color: var(--nz-text-strong); margin: 0; }
+#profile .submit-button { font: 600 11px var(--font-mono); color: #fff; background: var(--nz-gradient); border: 0; border-radius: 12px; padding: 6px 12px; cursor: pointer; }
+#profile .submit-button:hover { filter: brightness(1.1); }
+
+/* Premium */
+#profile .subscription-upgrade { background: transparent; color: var(--nz-text); margin: 0; }
+#profile .subscription-upgrade > .subscription-upgrade { background: var(--nz-inner) !important; box-shadow: none !important; border: 1px solid var(--nz-line); border-radius: 14px !important;
+    max-width: none !important; margin: 0 0 14px !important; padding: 16px 18px !important; }
+#profile .subscription-upgrade > .subscription-upgrade > p:first-child { font-size: 15px !important; text-align: left !important; color: var(--nz-text-strong) !important; margin: 0 0 12px !important; }
+#profile .subscription-upgrade > .subscription-upgrade > p:last-child { text-align: left !important; color: var(--nz-lilac) !important; font-size: 11px !important; margin: 12px 0 0 !important; }
+#profile #feedback { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; padding: 0 !important; margin: 0; }
+#profile #feedback li { list-style: none !important; margin: 0 !important; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--nz-line); background: var(--nz-inner); }
+#profile #feedback li p { margin: 0 !important; color: var(--nz-text) !important; font-weight: 500 !important; font-size: 12px; }
+#profile #feedback li p::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; vertical-align: middle; background: var(--nz-positive); }
+#profile .subscription-upgrade .form-group { color: var(--nz-text); }
+#profile .subscription-upgrade a { color: var(--nz-lilac) !important; }
+#profile #plan { width: auto !important; font: 11px var(--font-mono) !important; color: var(--nz-text) !important; background: var(--nz-field) !important; border: 1px solid var(--nz-field-line) !important; border-radius: 12px !important; padding: 5px 12px !important; }
+#profile #pay-button { width: auto !important; margin-left: 10px; }
+
+/* Ton avis */
+#profile .subscription[data-pf-tab="avis"] { gap: 10px; border: 1px solid var(--nz-line); border-radius: 14px; padding: 12px 14px; background: var(--nz-inner); }
+#profile #feedback-input { min-height: 120px !important; font: 12px/1.5 var(--font-mono) !important; color: var(--nz-text); background: var(--nz-field) !important; border: 1px solid var(--nz-field-line) !important; border-radius: 12px !important; }
+#profile #feedback-input:focus { outline: none; border-color: var(--nz-lilac) !important; box-shadow: 0 0 0 3px rgba(104, 72, 166, 0.2) !important; }
+
+/* Confirmations et e-mail (créées par profile.html) : petites fenêtres au même style */
+.mail-popup { background: var(--nz-card) !important; color: var(--nz-text) !important; border: 1px solid var(--nz-card-line) !important; border-radius: 16px !important;
+    box-shadow: var(--nz-card-shadow) !important; font: 12px var(--font-mono); gap: 10px; padding: 16px 18px !important; width: 280px !important; }
+.mail-popup.error { border-color: var(--nz-danger) !important; }
+.mail-popup .smallmessage { font-size: 12px; line-height: 1.5; color: var(--nz-text); }
+.mail-popup .submit-button { background: var(--nz-gradient) !important; color: #fff !important; border-radius: 12px !important; font: 11px var(--font-mono) !important; padding: 5px 12px !important; }
+.mail-popup.error .submit-button { background: var(--nz-danger) !important; }
+.code-input { border: 1px solid var(--nz-field-line) !important; border-radius: 10px !important; background: var(--nz-field) !important; color: var(--nz-text); font-size: 14px !important; }
+@media (max-width: 700px) {
+    #profile .user-stats { grid-template-columns: 1fr; }
+    #profile .field-container { grid-template-columns: 110px 1fr 20px; }
+    #profile .pf-hero { padding-right: 48px; }
+}
+
+/* --- Node : barres d'outils et poignée de taille, au style du Gardien. Aucune taille ni position changée :
+   les boutons gardent leur place (le feel ne bouge pas), seules les icônes changent d'apparence. */
+
+/* Texte en cours d'écriture : pas l'anneau de focus du navigateur (le node le coupe en deux traits), un curseur violet. */
+.node-text-input:focus { outline: none; caret-color: var(--nz-lilac); }
+/* Texte des nodes lisible : blanc pur sur le fond sombre (encre prune en mode clair), trait épaissi d'un quart de pixel
+   (text-stroke : la chasse de la police monospace ne bouge pas, donc ni la place du texte ni la taille des nodes),
+   liseré de la couleur du fond pour rester net sur un lien ou une image.
+   Centré verticalement en CSS (top 50 %, translateY) : juste dès l'affichage, quelle que soit l'arrivée de la police.
+   Les couleurs choisies dans le texte (balises font) gardent la main. */
+.node-text-input {
+    top: 50%; transform: translateY(-50%);
+    color: #fff; -webkit-text-stroke: 0.25px currentColor; paint-order: stroke fill;
+    text-shadow: 0 0 4px var(--nz-bg), 0 0 2px var(--nz-bg), 0 1px 1px var(--nz-bg);
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
+}
+.node-text-input[contenteditable]:empty:focus::before { color: var(--nz-muted); }
+/* Le curseur de saisie faisait défiler la boîte du node (foreignObject, overflow hidden) en fin de ligne longue : le texte
+   restait décalé et rogné. Avec clip, même découpe, mais plus aucun défilement possible. */
+.node-group > foreignObject { overflow: clip; }
+body.nz-light .node-text-input { color: #2a0f3a; }
+
+/* Icônes des barres (format, couleur, forme, verrou, calendrier, portail, fichiers, dessin) : les SVG de
+   img/ sont dessinés à trait (clair, prune en mode clair, violet vif quand l'outil est actif). */
+.stylebuttonimg { opacity: 0.85; border-radius: 6px; transition: opacity 0.15s, filter 0.15s, transform 0.15s; }
+.stylebuttonimg:hover { opacity: 1; filter: drop-shadow(0 0 4px var(--nz-lilac)); transform: scale(1.15); }
+/* Choix du type de node et de la police : pilule sombre à liseré violet, chevron dessiné. */
+.select-dropdown, .selectlight {
+    appearance: none; -webkit-appearance: none; max-width: 100%; padding: 1px 16px 1px 6px; font: 11px var(--font-mono); line-height: 16px;
+    color: var(--nz-text); border: 1px solid rgba(184, 154, 242, 0.55); border-radius: 999px; background: rgba(5, 12, 23, 0.7)
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b89af2' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")
+        no-repeat right 6px center / 8px 5px;
+}
+.select-dropdown:hover, .selectlight:hover { border: 1px solid var(--nz-lilac); box-shadow: 0 0 8px rgba(104, 72, 166, 0.55); }
+.select-dropdown option, .selectlight option { color: var(--nz-text); background: #0b1220; }
+/* Poignée de taille : pastille ronde en verre, flèches à la couleur du node (Nodz la pose), halo au survol. */
+foreignObject.stylebutton:has(> div > svg) { overflow: visible; background: none; }
+foreignObject.stylebutton > div:has(> svg) {
+    box-sizing: border-box; display: grid; place-items: center; border-radius: 50%;
+    background: rgba(5, 12, 23, 0.85); border: 1px solid rgba(184, 154, 242, 0.7); box-shadow: 0 0 8px rgba(104, 72, 166, 0.5);
+    transition: box-shadow 0.15s, border-color 0.15s;
+}
+foreignObject.stylebutton > div:has(> svg) svg { width: 70%; height: 70%; }
+foreignObject.stylebutton > div:has(> svg):hover { border-color: var(--nz-blue); box-shadow: 0 0 12px rgba(30, 144, 255, 0.8); }
+body.nz-light :is(.select-dropdown, .selectlight) { color: var(--nz-plum); background-color: rgba(255, 255, 255, 0.85); }
+body.nz-light foreignObject.stylebutton > div:has(> svg) { background: rgba(255, 255, 255, 0.9); }
+
+/* Sélecteur d'emojis du texte (bouton emoji) : ses classes Tailwind n'étaient chargées nulle part (panneau blanc
+   brut) ; verre sombre, grille de 8, survol violet. Les barres flottantes du node s'effacent tant qu'il est ouvert. */
+#smileys { z-index: var(--z-panel) !important; }
+#smileys .smileyContent {
+    position: relative; max-height: 72vh; overflow-y: auto; padding: 18px 14px 14px; border-radius: 20px;
+    background: rgba(10, 16, 30, 0.95); border: 1px solid rgba(184, 154, 242, 0.35); box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+#emojiPicker { display: grid; grid-template-columns: repeat(8, 40px); gap: 4px; padding: 0; background: transparent; border: 0; }
+#emojiPicker .emoji-item {
+    display: grid; place-items: center; width: 40px; height: 40px; font-size: 22px; border-radius: 12px; cursor: pointer;
+    transition: background-color 0.12s, transform 0.12s;
+}
+#emojiPicker .emoji-item:hover { background: rgba(104, 72, 166, 0.45); transform: scale(1.15); }
+body.nz-smileys :is(#gardien-nodebar, #gardien-sizer, #gardien-send) { display: none !important; }
+body.nz-light #smileys .smileyContent { background: rgba(255, 255, 255, 0.96); border-color: rgba(68, 8, 82, 0.18); }
+
+/* --- Mode clair (bouton Dark/Light de Nodz) */
+
+body.nz-light #button-container { box-shadow: 0 8px 24px rgba(68, 8, 82, 0.12); }
+body.nz-light :is(.menuBtn, #soundButton, #exportButton) {
+    border-color: rgba(104, 72, 166, 0.4); background: linear-gradient(135deg, rgba(104, 72, 166, 0.12), rgba(30, 144, 255, 0.08));
+    box-shadow: inset 0 0 8px rgba(30, 144, 255, 0.15);
+}
+body.nz-light :is(.menuBtn, #soundButton, #exportButton):is(:hover, :active) { border-color: transparent; background: var(--nz-gradient); }
+body.nz-light #layerButton.dropdown-button { color: var(--nz-plum); background: rgba(104, 72, 166, 0.1); }
+body.nz-light #semanticsearch { color: #1668c4; background: rgba(255, 255, 255, 0.8); border-color: rgba(68, 8, 82, 0.18); }
+
+@media (max-width: 900px) {
+    #button-container { padding: 0 6px; gap: 0; }
+    .menuBtn, #soundButton, #exportButton { width: 28px; height: 28px; margin: 0 1px; }
+    #semanticsearch { min-width: 110px; }
+}
+/* Téléphone : le dock passe sur deux lignes au lieu de déborder des deux côtés (boutons du bord inaccessibles) ; pas de
+   défilement horizontal, qui rognerait la liste des dimensions ouverte depuis le dock. */
+@media (max-width: 700px) {
+    #button-container, #button-container.show { width: calc(100vw - 16px); height: auto; flex-wrap: wrap; row-gap: 6px; padding: 6px; bottom: 8px; max-width: calc(100vw - 16px); }
+    #semanticsearch { min-width: 0; flex: 1 1 120px; }
+}
+
+/* Indicateurs de coin (nodes hors de l'écran dans chaque direction) : quart de disque de verre au lieu du triangle
+   plat, entrée à ressort, onde lente vers le bord tant qu'il y a des nodes par là, halo au survol, et le nombre
+   sursaute quand il change (corners.js). Mêmes coins, même clic (le node le plus proche). */
+@keyframes corner-wave { from { transform: scale(1); opacity: 0.75; } to { transform: scale(1.9); opacity: 0; } }
+.triangle-container {
+    width: 30px; height: 30px; opacity: 1; scale: 1;
+    transition: opacity 0.35s ease, scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.triangle-container.counter-zero { opacity: 0; scale: 0.3; pointer-events: none; }
+.triangle, .triangle-light, .triangle:hover, .triangle-light:hover {
+    position: relative; width: 46px; height: 46px; border: 0; border-radius: 0 0 100% 0; cursor: pointer;
+    background: radial-gradient(circle at 0 0, rgba(30, 144, 255, 0.55), rgba(104, 72, 166, 0.55) 70%);
+    box-shadow: inset -1px -1px 0 rgba(184, 154, 242, 0.7), 0 0 12px rgba(104, 72, 166, 0.45);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    transform-origin: 0 0; transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s, filter 0.25s;
+}
+.triangle::after, .triangle-light::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; transform-origin: 0 0;
+    border-right: 2px solid rgba(184, 154, 242, 0.8); border-bottom: 2px solid rgba(184, 154, 242, 0.8);
+    animation: corner-wave 2.6s ease-out infinite;
+}
+.triangle:hover, .triangle-light:hover {
+    transform: scale(1.18); filter: brightness(1.2);
+    box-shadow: inset -1px -1px 0 var(--nz-lilac), 0 0 22px rgba(30, 144, 255, 0.75);
+}
+.triangle-light, .triangle-light:hover { background: radial-gradient(circle at 0 0, rgba(165, 83, 185, 0.7), rgba(83, 170, 185, 0.6) 70%); }
+.counter {
+    top: 14px; left: 14px; transform: translate(-50%, -50%);
+    font: 700 13px var(--font-mono); text-shadow: 0 0 6px rgba(5, 12, 23, 0.9); transition: color 0.2s;
+}
+/* le nombre reste droit : il annule la rotation de son coin */
+.top-right .counter { transform: translate(-50%, -50%) rotate(-90deg); }
+.bottom-left .counter { transform: translate(-50%, -50%) rotate(90deg); }
+.bottom-right .counter { transform: translate(-50%, -50%) rotate(180deg); }
+
+/* --- Rappel (calendrier flatpickr) : carte de verre centrée, au lieu d'un panneau blanc collé en haut à gauche */
+.flatpickr-calendar.open {
+    position: fixed !important; inset: 0 !important; margin: auto; height: fit-content; z-index: calc(var(--z-panel) + 6);
+    padding: 8px; box-sizing: content-box; border: 1px solid var(--nz-card-line); border-radius: 16px;
+    background: var(--nz-card); color: var(--nz-card-text); box-shadow: var(--nz-card-shadow);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.flatpickr-calendar.open::before, .flatpickr-calendar.open::after { display: none; }
+.flatpickr-calendar .flatpickr-months .flatpickr-month, .flatpickr-calendar .flatpickr-current-month,
+.flatpickr-calendar .flatpickr-current-month .flatpickr-monthDropdown-months, .flatpickr-calendar .flatpickr-current-month input.cur-year,
+.flatpickr-calendar span.flatpickr-weekday, .flatpickr-calendar .flatpickr-day, .flatpickr-calendar .flatpickr-time input,
+.flatpickr-calendar .flatpickr-time .flatpickr-time-separator {
+    background: transparent; color: var(--nz-card-text); fill: var(--nz-card-text);
+}
+.flatpickr-calendar .flatpickr-current-month, .flatpickr-calendar .flatpickr-current-month .flatpickr-monthDropdown-months, .flatpickr-calendar .flatpickr-current-month input.cur-year { font: 600 15px var(--font-mono); }
+.flatpickr-calendar .flatpickr-current-month .flatpickr-monthDropdown-months option { background: var(--nz-card); }
+.flatpickr-calendar .flatpickr-months .flatpickr-prev-month, .flatpickr-calendar .flatpickr-months .flatpickr-next-month { color: var(--nz-card-title); fill: var(--nz-card-title); }
+.flatpickr-calendar .flatpickr-months .flatpickr-prev-month:hover svg, .flatpickr-calendar .flatpickr-months .flatpickr-next-month:hover svg { fill: var(--nz-blue); }
+.flatpickr-calendar span.flatpickr-weekday { color: var(--nz-card-title); font-size: 11px; opacity: 0.8; }
+.flatpickr-calendar .flatpickr-day { border-radius: 10px; border-color: transparent; }
+.flatpickr-calendar .flatpickr-day:hover, .flatpickr-calendar .flatpickr-day:focus { background: var(--nz-field); border-color: var(--nz-field-line); }
+.flatpickr-calendar .flatpickr-day.today { border-color: var(--nz-card-line); }
+.flatpickr-calendar .flatpickr-day.selected, .flatpickr-calendar .flatpickr-day.selected:hover {
+    background: var(--nz-gradient); border-color: transparent; color: #fff; box-shadow: 0 0 12px rgba(104, 72, 166, 0.55);
+}
+.flatpickr-calendar .flatpickr-day.prevMonthDay, .flatpickr-calendar .flatpickr-day.nextMonthDay { color: var(--nz-muted); opacity: 0.5; }
+.flatpickr-calendar.hasTime .flatpickr-time { border-top: 1px solid var(--nz-field-line); margin-top: 6px; }
+.flatpickr-calendar .flatpickr-time input:hover, .flatpickr-calendar .flatpickr-time input:focus { background: var(--nz-field); border-radius: 8px; }
+.flatpickr-calendar .flatpickr-time .numInputWrapper span.arrowUp::after { border-bottom-color: var(--nz-muted); }
+.flatpickr-calendar .flatpickr-time .numInputWrapper span.arrowDown::after { border-top-color: var(--nz-muted); }
+.flatpickr-calendar .notification {
+    margin: 6px; padding: 6px 14px; border-radius: 999px; background: var(--nz-gradient); color: #fff;
+    font: 700 11px var(--font-mono); letter-spacing: 0.08em; transition: filter 0.2s, box-shadow 0.2s;
+}
+.flatpickr-calendar .notification:hover { filter: brightness(1.15); box-shadow: var(--nz-glow); }
+.flatpickr-calendar .notification.reset { background: linear-gradient(135deg, #b9538b, var(--nz-violet)); }
+
+/* --- Infobulles des boutons du bas (texte SVG) : lisibles sur tous les fonds, halo au lieu du bleu nu */
+.tooltiptext {
+    fill: var(--nz-card-text); font: 600 11px var(--font-mono); letter-spacing: 0.04em;
+    paint-order: stroke; stroke: var(--nz-card); stroke-width: 5px; stroke-linejoin: round;
+}
+
+/* Drapeau de la nouvelle origine (bouton drapeau, interface.js) : verre en 3D comme le cube HYPERSPACE, planté au
+   centre de l'écran (pied du mât au centre), il tourne en ondulant puis s'efface au bout de 3 s. */
+@keyframes of3-life {
+    0% { opacity: 0; transform: translate(-50%, -80%) scale(0.6); }
+    12% { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+    80% { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -100%) scale(0.9); }
+}
+@keyframes of3-spin { from { transform: rotateX(-14deg) rotateY(0deg); } to { transform: rotateX(-14deg) rotateY(360deg); } }
+@keyframes of3-wave { from { transform: rotateY(-22deg); } to { transform: rotateY(22deg); } }
+.origin-flag {
+    position: fixed; left: 50%; top: 50%; z-index: var(--z-overlay); pointer-events: none; perspective: 260px;
+    animation: of3-life 3s ease forwards;
+}
+.origin-flag .of3 { position: relative; display: block; width: 46px; height: 62px; transform-style: preserve-3d; animation: of3-spin 2.6s linear infinite; }
+.origin-flag .pole {
+    position: absolute; left: 0; top: 0; width: 3px; height: 62px; border-radius: 2px;
+    background: linear-gradient(#e0d4ff, var(--nz-blue)); box-shadow: 0 0 8px rgba(30, 144, 255, 0.75);
+}
+.origin-flag .pole + .pole { transform: rotateY(90deg); }
+.origin-flag .sail { position: absolute; left: 2px; top: 2px; width: 40px; height: 26px; transform-origin: left center; transform-style: preserve-3d;
+    animation: of3-wave 0.9s ease-in-out infinite alternate; }
+.origin-flag .sail i {
+    position: absolute; inset: 0; border: 1.5px solid rgba(184, 154, 242, 0.9); border-radius: 2px 7px 7px 2px;
+    background: linear-gradient(135deg, rgba(104, 72, 166, 0.6), rgba(30, 144, 255, 0.35));
+    box-shadow: inset 0 0 12px rgba(30, 144, 255, 0.5), 0 0 12px rgba(104, 72, 166, 0.45); transform: translateZ(2px);
+}
+.origin-flag .sail i + i { transform: translateZ(-2px); }
+.origin-flag small {
+    position: absolute; top: 100%; left: 50%; margin-top: 10px; transform: translateX(-50%); white-space: nowrap;
+    font: 600 11px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--nz-lilac);
+}

@@ -6,22 +6,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, user-scalable=no">
     <link rel="icon" href="{% static 'img/icon.png' %}" type="image/png">
-    <title>Nod-Z</title> 
+    <title>Nodz</title> 
     
     <!-- CSS files -->               
+    <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+    <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
     <link rel="stylesheet" href="{% static 'css/constelcss.css' %}">
     <link rel="stylesheet" href="{% static 'css/interface.css' %}">
     <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+    <link rel="stylesheet" href="{% static 'gardien/gardien.css' %}">
+    <link rel="stylesheet" href="{% static 'css/modern.css' %}">
 
     <!-- JS files -->
+    <!-- three.js des modèles 3D (gardien/model3d.js), importé au premier modèle ; la table précède tout module -->
+    <script type="importmap">{"imports": {"three": "{% static 'vendor/three-0.170.0/three.module.min.js' %}"}}</script>
     <script src="{% static 'js/base.js' %}"></script>
-    <script src="{% static 'js/STLviewer.js' %}"></script>
     <script src="{% static 'js/colorWheel.js' %}"></script>
-    <script src="{% static 'js/customThree.js' %}"></script>
     <script src="{% static 'js/customSVG.js' %}"></script>
     <script src="{% static 'js/customhtml2canvas.js' %}"></script>
     <script src="{% static 'js/calendar.js' %}"></script>
-    <script src="{% static 'vendor/chartjs-4.5.1/chart.umd.min.js' %}"></script>
     <script src="{% static 'vendor/velocity-1.5.2/velocity.min.js' %}"></script>
 
     <script src="{% static 'vendor/jspdf-2.5.1/jspdf.umd.min.js' %}"></script>
@@ -43,14 +46,13 @@
  
       
     <div id="interactive-area">
-        <div id="log" type="hidden" style="display: none;">0</div>
+        <div id="log" type="hidden" style="display: none;" data-resume="{% if resume %}1{% endif %}" data-guest="{% if guest %}1{% endif %}" data-visitor="{% if visitor %}1{% endif %}" data-public="{{ NODZ_PUBLIC_URL }}" data-private="{% if NODZ_PRIVATE %}1{% endif %}" data-auto="{% if NODZ_AUTOLOGIN %}1{% endif %}" data-lang="{{ language }}">0</div>
         <div id="layer" style="display: none;">1</div>
     </div>
  
       <div id="brand-container">
         <img id="logo" style="width:200px" src="{% static 'img/logo.svg' %}" >
     </div>
-    <div id="customCursor"></div>
     <div id="calendarOverlay" class="overlay"></div>
 
   
@@ -63,9 +65,9 @@
         <button class="menuBtn" id="flagButton"></button>          
         <button class="menuBtn" id="originButton"></button>
         <button id="layerButton" class="dropdown-button"><span>&#9662;</span></button>
-        <span id="prevsearch" class="arrow-button prev">&lt;</span>        
+        <button type="button" id="prevsearch" class="arrow-button prev"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>        
         <input id="semanticsearch" type="text" autocomplete="off"/>        
-        <span id="nextsearch" class="arrow-button next">&gt;</span>
+        <button type="button" id="nextsearch" class="arrow-button next"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
         <button class="menuBtn" id="exportButton" class="export"></button>
         <button class="menuBtn" id="shareButton"></button>
         <button class="menuBtn" id="notificationButton" data-count="0"></button>
@@ -78,20 +80,10 @@
     <div class="dropdown" id="layersList">            
         <div class="dropdown-content" id="dropdown-content">
             <!-- Universes will be dynamically added here -->
-            <div class="dropdown-item new" id="create-layer-btn">New dimension</div>
+            <div class="dropdown-item new" id="create-layer-btn" data-i18n="dim.new">Nouvelle dimension</div>
         </div>
     </div>
 
-    <div class="modal" id="edit-modal">
-        <div class="modal-content" id="edit">
-            <div>Dimension Name</div>
-            <div style="display: flex; flex-direction: row;align-items: center;">
-                <input type="text" id="layer-name-input" placeholder="Enter new name" />
-                <span id="delete-layer" class="delete-layer" style="display: none;">
-                    <img src="{% static 'img/delete.svg' %}" width="20" height="20" alt="Delete" class="icon">
-                </span>
-            </div>
-        </div>
     </div>
     
 
@@ -116,8 +108,6 @@
     {% include "templates.html" %}
     {% include "profile.html" %}  
     {% include "smileys.html" %} 
-    {% include "export.html"%} 
-    {% include "admin/users.html"%} 
 
     <script src="{% static 'js/elementsCreation.js' %}"></script>
     <script src="{% static 'js/LSD.js' %}"></script>
@@ -132,6 +122,9 @@
     <script src="{% static 'js/4D.js' %}"></script>
     <script src="{% static 'js/export.js' %}"></script>
     <script src="{% static 'js/admin.js' %}"></script>
+    <!-- Messages de l'interface (toolbox/static/gardien) -->
+    <div id="gardien-toast" aria-live="polite"></div>
+    <script type="module" src="{% static 'gardien/gardien.js' %}"></script>
     
     
 </body>

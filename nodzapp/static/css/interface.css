@@ -141,26 +141,10 @@
    
 }
 
-#originButton::after {
-  background: url('../img/reset.svg')no-repeat center/cover;
-  background-size: 90%;
-}
-
-#linksButton::after {
-  background: url('../img/gradlink.svg')no-repeat center/cover;
-  background-size: 90%;
-}
 
 
-#flagButton::after {
-  background: url('../img/flag.svg')no-repeat center/cover;
-  background-size: 70%;
-}
 
-#fullscreenButton::after {
-  background: url('../img/full-screen.svg')no-repeat center/cover;
-  background-size: 65%;
-}
+
 
 @keyframes pulse {
   0% {
@@ -177,29 +161,9 @@
   }
 }
 
-#shareButton::after {
-  background: url('../img/share.svg')no-repeat center/cover;
-  background-size: 80%;
-}
 
-.export::after {
-  background: url('../img/export.svg')no-repeat center/cover;
-  background-size: 80%;
-}
-.save::after {
-  background: url('../img/save.svg')no-repeat center/cover;
-  background-size: 80%;
-}
 
-#profileButton::after {
-  background: url('../img/profile.svg')no-repeat center/cover;
-  background-size: 80%;
-}
 
-#notificationButton::after {
-  background: url('../img/bell.svg')no-repeat center/cover;
-  background-size: 100%;
-}
 
 #notificationButton[data-count]:not([data-count="0"])::before {
   content: attr(data-count);
@@ -216,46 +180,18 @@
   line-height: 1;
 }
 
-#darkButton::after {
-  background: url('../img/darklight.svg')no-repeat center/cover;
-  background-size: 80%;
-}
 
 #darkButton {
   transition: transform 0.3s ease;
 }
 
-.soundon::after {
-  background: url('../img/soundon.svg')no-repeat center/cover;
-  background-size: 100%;
-}
-.soundoff::after {
-  background: url('../img/nosound.svg')no-repeat center/cover;
-  background-size: 100%;
-}
 
-#templateButton::after {
-  background: url('../img/template.svg')no-repeat center/cover;
-  background-size: 80%;
-}
 
 #quantumButton::after {
   background: url('../img/quantum.svg')no-repeat center/cover;
   background-size: 100%;
 }
 
-#statsButton::after {
-  background: url('../img/stats.svg')no-repeat center/cover;
-  background-size: 80%;
-}
-#statsButton {
-  background-color: #e9ec8b;
-}
-
-#usersButton::after {
-  background: url('../img/users.svg')no-repeat center/cover;
-  background-size: 80%;
-}
 #usersButton {
   background-color: #e9ec8b;
 }
@@ -816,27 +752,6 @@
   overflow: visible;
 }
 
-.filepreview {
-  width:100%;
-  height: 100%;
-  justify-content: center;
-  align-items: center;
-  border: none;
-  background-color: transparent;
-  margin-right: 1px;
-  z-index: -10000; 
-  pointer-events: none;
-}
-
-.filetypeimg {
-  position: relative; 
-  width: 50%;
-  height: 50%;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%); 
-}
-
 .fileinput {
   width: 20px;
   appearance: none;
@@ -909,48 +824,6 @@
   to {
       transform: rotate(360deg);
   }
-}
-
-/* //// File ///// */
-.filenamecontainer { 
-  padding: 20px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  pointer-events: none;
-  max-width: 100%;
-  text-align: center;
-}
-
-.filename{
-  font-size: small;
-  color: ivory;
-  text-align: center;
-}
-.filename-light{
-  font-size: small;
-  color: #102341;
-  text-align: center;
-}
-.filename-content{
-  font-size: small;
-  color: #379be7;
-  text-decoration: underline;
-  text-align: center;
-}
-
-#customCursor {
-  position: absolute;
-  /* top: -10px; /* Adjust as needed */
-  /* left: -10px; Adjust as needed */
-  width: 20px;
-  height: 20px;
-  background-image: url('../img/pen-cursor.svg');
-  background-size: contain;
-  background-repeat: no-repeat;
-  pointer-events: none; /* Allow clicks to pass through */
-  z-index: 99999; /* Ensure customCursor is above other elements */
-  display: none; /* Initially hide the custom cursor */
 }
 
 /*//////////////////////  4D EFFECTS  //////////////////////*/
@@ -1306,71 +1179,3 @@ label {
   background-color: #f8f9fa;
 }
 
-.dropdown-content .edit-icon {
-  cursor: pointer;
-  transform: rotate(90deg);
-  color: #6848A6;
-  font-size: 18px;
-  transition: color 0.3s;
-}
-
-.dropdown-content .edit-icon:hover {
-  color: #3d344f;
-}
-
-#edit-modal {
-  display: none;
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  justify-content: center;
-  align-items: center;
-  z-index: 2;
-}
-
-.modal-content {
-  background-color: #fff;
-  padding: 12px;
-  border-radius: 8px;
-  width: 220px;
-  text-align: center;
-}
-
-#layer-name-input {
-  width: 90%;
-  padding: 10px;
-  margin-bottom: 10px;
-  margin-top: 10px;
-  border-radius: 5px;
-  border: 1px solid #ccc;
-}
-
-#save-layer-name {
-  color: #1f0e23;
-}
-
-#cancel-edit {
-  color: #1f0e23;
-}
-
-.delete-layer {
-  cursor: pointer;
-  margin-left: 7px;
-}
-
-/*//////////////////////  MULTI USERS  //////////////////////*/
-
-.user-cursor {
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-
-.user-tooltip {
-  margin-left: 15px;
-  font-size: smaller;
-}

@@ -1,0 +1,43 @@
+{% load static %}<!DOCTYPE html>
+<html lang="{% if english %}en{% else %}fr{% endif %}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>{{ name|default:"Nodz" }} · Nodz</title>
+    <link rel="icon" href="{% static 'img/icon.png' %}" type="image/png">
+    <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
+    <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+    <link rel="stylesheet" href="{% static 'gardien/public.css' %}">
+</head>
+<body>
+<header class="pb-bar">
+    <a class="pb-mark" href="{% url 'universe' %}">Nodz</a>
+    <div class="pb-title">
+        <h1>{{ name|default:"Nodz" }}</h1>
+        <small>{% if english %}by {{ author }} · read only{% else %}par {{ author }} · lecture seule{% endif %}</small>
+    </div>
+    {% if remix %}
+    <form method="post" action="{% url 'public-remix' token %}">{% csrf_token %}
+        <button type="submit" class="pb-remix" title="{% if english %}Copy this dimension into your own universe, to change it as you like{% else %}Copier cette dimension dans ton univers, pour la modifier à ta guise{% endif %}">{% if english %}Remix{% else %}Remixer{% endif %}</button>
+    </form>
+    {% else %}
+    <a class="pb-remix" href="{% url 'universe' %}">{% if english %}Create your universe{% else %}Crée ton univers{% endif %}</a>
+    {% endif %}
+</header>
+<main class="pb-stage" tabindex="0" aria-label="{% if english %}Dimension: drag to move, wheel or + and - to zoom, 0 to fit{% else %}Dimension : glisser pour se déplacer, molette ou + et - pour zoomer, 0 pour tout voir{% endif %}">
+    <svg class="pb-svg" aria-hidden="true"><g class="pb-world"></g></svg>
+</main>
+<nav class="pb-zoom" aria-label="Zoom">
+    <button type="button" data-zoom="in" aria-label="Zoom +">+</button>
+    <button type="button" data-zoom="out" aria-label="Zoom -">−</button>
+    <button type="button" data-zoom="fit">{% if english %}Fit{% else %}Ajuster{% endif %}</button>
+</nav>
+<details class="pb-text">
+    <summary>{% if english %}Text of the dimension{% else %}Texte de la dimension{% endif %}</summary>
+    <ol class="pb-list"></ol>
+</details>
+{{ data|json_script:"public-data" }}
+<script type="module" src="{% static 'gardien/public.js' %}"></script>
+</body>
+</html>

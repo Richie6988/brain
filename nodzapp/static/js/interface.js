@@ -177,8 +177,19 @@ document.getElementById('linksButton').addEventListener('mouseover', function(ev
 });
 
 
+// Retour à l'origine : dans la dimension du drapeau d'abord (elle se charge), puis à ses coordonnées.
 document.getElementById('originButton').addEventListener('click', function() {
-    dragUniverse(parseFloat(root.getAttribute('x'))-originX*currentZoom,-originY*currentZoom - parseFloat(root.getAttribute('y')));
+    const home = () => dragUniverse(parseFloat(root.getAttribute('x'))-originX*currentZoom,-originY*currentZoom - parseFloat(root.getAttribute('y')));
+    if (originLayer === null || Number(originLayer) === Number(layerNumber) || !layers.some(l => Number(l.id) === Number(originLayer))) {
+        home();
+        return;
+    }
+    load(Number(originLayer));
+    const arrived = setInterval(() => {
+        if (isLoading) return;
+        clearInterval(arrived);
+        home();
+    }, 50);
 });
 document.getElementById('originButton').addEventListener('mouseover', function(event) {
     createTooltip ('originButton','Back to origin');
@@ -196,31 +207,17 @@ document.getElementById('layerButton').addEventListener('mouseover', function(ev
 document.getElementById('flagButton').addEventListener('click', function() {
     originX = parseFloat(root.getAttribute('x'))/currentZoom;
     originY = - parseFloat(root.getAttribute('y'))/currentZoom;
+    originLayer = layerNumber;
 
     placeFlag();
 
+    // Drapeau de verre en 3D (comme le cube HYPERSPACE) planté au centre de l'écran, qui tourne puis s'efface.
     function placeFlag() {
-        // Create a flag element
-        const flagImage = document.createElementNS('http://www.w3.org/2000/svg', 'image');
-
-        // Set the href attribute to point to the image source (e.g., flag icon)
-        flagImage.setAttributeNS(null, 'href', NODZ_BASE + '/static/img/pin.svg');
-        
-        // Set the width and height of the image
-        flagImage.setAttribute('width', '30px');
-        flagImage.setAttribute('height', '30px');
-
-        // Set the x and y coordinates for positioning
-        flagImage.setAttribute('x', window.innerWidth/2 - parseFloat(flagImage.getAttribute('width'))/2);
-        flagImage.setAttribute('y', window.innerHeight/2 - parseFloat(flagImage.getAttribute('height'))/2);
-       
-        // Append the flag to the map
-        svg.appendChild(flagImage);
-  
-        // Optional: Remove the flag after a few seconds
-        setTimeout(() => {
-            flagImage.remove();
-        }, 3000); 
+        const flag = document.createElement('div');
+        flag.className = 'origin-flag';
+        flag.innerHTML = '<span class="of3"><i class="pole"></i><i class="pole"></i><b class="sail"><i></i><i></i></b></span><small>origine</small>';
+        document.body.appendChild(flag);
+        flag.addEventListener('animationend', event => { if (event.target === flag) flag.remove(); });
     }
 
 });
@@ -273,87 +270,11 @@ document.getElementById('templateButton').addEventListener('click', function() {
     });
 });
 
-//////////////////// SHARE/INVITE ////////////////////
+//////////////////// SHARE (salons : toolbox/static/gardien/room.js) ////////////////////
 
 document.getElementById('shareButton').addEventListener('mouseover', function() {
     createTooltip ('shareButton','Share');
 });
-
-document.getElementById('shareButton').addEventListener('click', function() {
-    // var sharedIDs = [('userID',userID)]
-    var sharedIDs = [];
-    const nodeGroups = document.querySelectorAll('.node-group');
-       nodeGroups.forEach(node => {
-        if (node.getAttribute('privacy') !== 2){
-            sharedIDs.push(parseInt(node.id.match(/\d+/)[0], 10));
-        }        
-    }) 
-    generateInvite(sharedIDs);
-});
-
-
-function generateInvite(nodeIds) {
-    fetch(`/generate_invite/${nodeIds.join(',')}/`)
-        .then(response => response.json())
-        .then(data => {
-            if (data.invite_link) {
-                let popup = document.createElement('div');
-                popup.id = 'invitePopup'
-                popup.className = 'popup'; 
-                popup.style.height = 'auto';
-            
-                popup.addEventListener('contextmenu', (event) => {
-                    event.preventDefault();
-                });
-            
-                const message = document.createElement('div');
-                message.className = 'smallmessage';   
-                message.textContent = data.invite_link;
-                popup.appendChild(message);
-                const buttonContainer = document.createElement('div');
-                buttonContainer.className = 'popupbutton-container'; 
-                buttonContainer.style.justifyContent = 'center';
-                const copyButton = document.createElement('span');
-                copyButton.textContent = 'COPY';
-                copyButton.className = 'popupbutton confirm'; 
-                copyButton.style.fontSize = '10px';
-                copyButton.className = 'submit-button'; 
-                copyButton.style.padding = '5px';
-                buttonContainer.appendChild(copyButton);
-                popup.appendChild(buttonContainer)
-                document.body.appendChild(popup);
-                
-                copyButton.addEventListener('mousedown', function() {                                        
-                    console.log(data.invite_link)
-                    const inviteLink = data.invite_link;
-                    // Use the Clipboard API if available for modern browsers
-                    if (navigator.clipboard) {
-                        navigator.clipboard.writeText(inviteLink).then(() => {
-                            message.textContent = "Link copied to clipboard!"; 
-                            setTimeout(closePopup, 1000);
-                        }).catch(err => {
-                            console.error('Failed to copy text: ', err);
-                        });
-                    } 
-                });
-                
-                svg.addEventListener('mousedown', function(event) {
-                    if (popup) {
-                        closePopup();    
-                    }
-                });
-                
-                function closePopup() {
-                    document.body.removeChild(popup);
-                    popup = null;
-                }
-               
-            } else {
-                console.log("Failed to generate invite link.");
-            }
-        });
-}
-
 
 //////////////////// EXPORT ////////////////////
 
@@ -363,36 +284,6 @@ document.getElementById('exportButton').addEventListener('mouseover', function()
     } else {
         createTooltip ('exportButton','Export');
     }    
-});
-
-document.getElementById('exportButton').addEventListener('mousedown', function() {
-    // if(guestUser){
-    //     login();
-    //     document.getElementById('loginButton').click();
-    // } else {
-        const exportation = document.getElementById('export');
-        exportation.style.display = 'flex';
-        exportation.children[0].scrollTop = 0; 
-        exportBtn.textContent = 'Export';
-        nodesToExport = selectedNodes;
-        templatesToExport = selectedTemplates
-
-        if (selectedNodes.length === 0) {
-            exportBtn.disabled = true;
-        }
-        
-        window.addEventListener('click', function(event) {
-            if (event.target === exportation) {
-                exportation.style.display = 'none';
-                if (extract){
-                    document.body.removeChild(extract);
-                    extract = null;
-                }   
-            }
-        });
- 
-    // }   
-      
 });
 
 //////////////////// COOKIES ////////////////////
@@ -428,10 +319,9 @@ document.getElementById('profileButton').addEventListener('mousedown', function(
 
     profile.addEventListener('mousedown', function(e) {
         const feedback = document.getElementById('feedback-input');
-        const plan = document.getElementById('plan');
         const country = document.getElementById('country-select');
 
-        if(feedback.contains(e.target) || plan.contains(e.target)){
+        if(feedback.contains(e.target)){
             return;
         } else if (country &&  country.contains(e.target)){
             return;
@@ -505,6 +395,12 @@ document.getElementById('profileButton').addEventListener('mousedown', function(
 //////////////////// DARK ////////////////////
 
 let dark = true;
+// Les barres d'outils des nodes sont gardées hors de la page (node.tools) : leurs images et leurs listes changent
+// de thème avec le reste (Nodz lit la forme et le verrou d'un node dans le nom de ces images).
+function themed(selector) {
+    const tools = [...document.querySelectorAll('.node-group')].flatMap(n => Object.values(n.tools || {}).flatMap(g => [...g.querySelectorAll(selector)]));
+    return [...new Set([...document.querySelectorAll(selector), ...tools])];
+}
 document.getElementById('darkButton').addEventListener('mouseover', function() {
     if (dark) {
         createTooltip ('darkButton','Dark');
@@ -517,8 +413,9 @@ document.getElementById('darkButton').addEventListener('mousedown', function() {
     this.style.transform = this.style.transform === 'rotate(180deg)' ? 'rotate(0deg)' : 'rotate(180deg)';
     if (dark) {
         dark = false;
-        const dropdowns = document.querySelectorAll('.select-dropdown')
+        const dropdowns = themed('.select-dropdown')
         layer.classList.add('lightmode');
+        document.body.classList.add('nz-light');  // le thème clair se lit sur le body : un body:has() recalculait toute la page à chaque image
         for (let i = 0; i < dropdowns.length; i++) {
             dropdowns[i].className = 'selectlight';       
         }
@@ -529,7 +426,7 @@ document.getElementById('darkButton').addEventListener('mousedown', function() {
             node.classList.add('raylight');
         });
 
-        const colorLogo = document.querySelectorAll('img');
+        const colorLogo = themed('img');
         colorLogo.forEach(color => {
             if (color.getAttribute('src') === NODZ_BASE + '/static/img/colorpicking.svg'){
                 color.setAttribute('src', NODZ_BASE + '/static/img/colorpicking-light.svg');
@@ -583,11 +480,6 @@ document.getElementById('darkButton').addEventListener('mousedown', function() {
             } 
         });
 
-        const names = document.querySelectorAll('.filename');
-        names.forEach(name => {
-            name.setAttribute('class', 'filename-light');
-        });
-
         const triangles = document.querySelectorAll('.triangle');
         triangles.forEach(triangle => {
             triangle.setAttribute('class', 'triangle-light');
@@ -602,8 +494,9 @@ document.getElementById('darkButton').addEventListener('mousedown', function() {
         }
     } else {
         dark = true;
-        const dropdowns = document.querySelectorAll('.selectlight')
+        const dropdowns = themed('.selectlight')
         layer.classList.remove('lightmode');
+        document.body.classList.remove('nz-light');
         for (let i = 0; i < dropdowns.length; i++) {
             dropdowns[i].className = 'select-dropdown';  
         }
@@ -614,7 +507,7 @@ document.getElementById('darkButton').addEventListener('mousedown', function() {
             node.classList.add('raydark');
         });
 
-        const colorLogo = document.querySelectorAll('img');
+        const colorLogo = themed('img');
         colorLogo.forEach(color => {
             if (color.getAttribute('src') === NODZ_BASE + '/static/img/colorpicking-light.svg'){
                 color.setAttribute('src', NODZ_BASE + '/static/img/colorpicking.svg');
@@ -668,11 +561,6 @@ document.getElementById('darkButton').addEventListener('mousedown', function() {
             } 
         });
 
-        const names = document.querySelectorAll('.filename-light');
-        names.forEach(name => {
-            name.setAttribute('class', 'filename');
-        });
-
         const triangles = document.querySelectorAll('.triangle-light');
         triangles.forEach(triangle => {
             triangle.setAttribute('class', 'triangle');
@@ -689,16 +577,7 @@ document.getElementById('darkButton').addEventListener('mousedown', function() {
 
     const canvasNodes = document.querySelectorAll('[id^="canvas-"]');
     canvasNodes.forEach(canvas => {
-        
-        var drawingDataString = canvas.parentElement.parentElement.getAttribute('canvascontent');
-     
-        try {
-            drawingData = drawingDataString ? JSON.parse(drawingDataString) : [];
-        } catch (error) {
-            console.error('Error parsing JSON:', error);
-            drawingData = []; // Default to empty object if parsing fails
-        }
-        redrawCanvas(canvas.getAttribute('id'),0, drawingData);
+        redrawCanvas(canvas, parseSketch(canvas.closest('.node-group').getAttribute('canvascontent')));  // noir et blanc suivent le thème
     });
 });
 
@@ -721,7 +600,11 @@ document.getElementById('soundButton').addEventListener('mousedown', function(ev
     } else {
         document.getElementById('soundButton').className = 'soundon';
         sound = true;
-        audio.play();
+        // Le navigateur peut refuser la lecture (pas de geste reconnu, fichier absent) : le bouton revient à l'arrêt.
+        audio.play().catch(() => {
+            document.getElementById('soundButton').className = 'soundoff';
+            sound = false;
+        });
     }
 });
 
@@ -859,36 +742,7 @@ window.addEventListener('resize', function(event) {
 
 let pendingLogin = false;
 window.addEventListener('load', function() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const token = urlParams.get('token');
-
-    if (token) {
-        fetch(`/api/shared_nodes/?token=${token}`)
-        .then(response => {
-            if (!response.ok) throw new Error('Failed to load nodes');
-            return response.json();
-        })
-        .then(data => {
-            if (data.nodes) {
-                data.nodes.forEach(node => {    
-                    displayNode(node);
-                });
-            } if (data.links) {
-                data.links.forEach(link => {    
-                    displayLink(link);
-                });
-            } if (data.params) {
-                data.params.forEach(param => {    
-                    loadParams(param); // TODO userID of original universe for saving operations
-                });
-            }  
-            guest();  
-            multiUsers();
-        })
-        .catch(error => console.error(error));
-    } else {
-        login();
-    }
+    login();
     console.log('Window has finished loading!');
     // Create the audio element
     const audio = document.createElement('audio');
@@ -907,6 +761,25 @@ window.addEventListener('load', function() {
 });
 
 function login() {
+    // Session already open (account or guest) and reloaded by a language switch (i18n.js leaves a tab flag): the
+    // universe resumes directly, without LOGIN / GUEST; LSD.js loads it when #log says "login". A reload by hand shows
+    // the panel, as before.
+    const log = document.getElementById('log');
+    let resume = false;
+    try {
+        resume = sessionStorage.getItem('nodz-resume') === '1';
+        sessionStorage.removeItem('nodz-resume');
+    } catch (error) { /* storage unavailable: the panel */ }
+    // guest : un invité rechargeant la page retrouve son univers (avant : INVITÉ lui ouvrait un compte neuf, vide)
+    if (log.dataset.resume && (resume || log.dataset.auto || log.dataset.visitor || log.dataset.guest) && !isLoggedIn) {  // auto : Nodz local, sans connexion ; visitor : entré par un salon
+        log.dataset.resume = '';
+        if (log.dataset.guest || log.dataset.visitor) {
+            guestUser = true;
+            document.getElementById('exportButton').className = 'save';
+        }
+        log.innerHTML = 'login';
+        return;
+    }
     let popup = document.createElement('div');
     popup.id = 'loginPopup'
     popup.className = 'popup'; 
@@ -921,7 +794,7 @@ function login() {
 
     const message = document.createElement('div');
     message.className = 'message';   
-    message.textContent = `Welcome to Nod-Z`;
+    message.textContent = nodzT('login.welcome');
     message.style.marginBottom = '30px';
     message.style.color = '#5753b996';
     message.style.textShadow = `
@@ -938,11 +811,15 @@ function login() {
     iframe.style.display = 'none';  
     
     popup.appendChild(message);
+    const pitch = document.createElement('p');  // ce que Nodz permet, en une phrase, avant de choisir
+    pitch.className = 'nz-pitch';
+    pitch.textContent = nodzT('login.pitch');
+    popup.appendChild(pitch);
     const buttonContainer = document.createElement('div');
     buttonContainer.className = 'popupbutton-container'; 
     const loginButton = document.createElement('button');
     loginButton.id = 'loginButton';
-    loginButton.textContent = 'LOGIN';
+    loginButton.textContent = nodzT('login.login');
     loginButton.className = 'submit-button log-button';  
     loginButton.style.padding = '5px';
     
@@ -950,6 +827,7 @@ function login() {
         iframe.style.display = 'block';
         if(popup.contains(message)) {
             message.style.display = 'none';
+            pitch.hidden = true;
             buttonContainer.style.display = 'none';     
         }
         pendingLogin = true;        
@@ -957,19 +835,23 @@ function login() {
     });
     buttonContainer.appendChild(loginButton);
 
-    const guestButton = document.createElement('button');
-    guestButton.textContent = 'GUEST';
-    guestButton.className = 'submit-button log-button secondary'; 
-    guestButton.style.padding = '5px';
+    // Mode privé (NODZ_PRIVATE) : pas de compte invité.
+    if (!log.dataset.private) {
+        const guestButton = document.createElement('button');
+        guestButton.id = 'guestButton';
+        guestButton.textContent = nodzT('login.guest');
+        guestButton.className = 'submit-button log-button secondary'; 
+        guestButton.style.padding = '5px';
 
-    guestButton.addEventListener('click', function() {
+        guestButton.addEventListener('click', function() {
     
-        guest();
-        document.body.removeChild(popup);
-    });
+            guest();
+            document.body.removeChild(popup);
+        });
 
 
-    buttonContainer.appendChild(guestButton);
+        buttonContainer.appendChild(guestButton);
+    }
     popup.appendChild(buttonContainer);
     popup.appendChild(iframe);
     document.body.appendChild(popup);
@@ -1096,35 +978,63 @@ counters.forEach(counter => {
     });
 }); 
 
+const cornerCounters = ['top-left-corner', 'top-right-corner', 'bottom-left-corner', 'bottom-right-corner'];
 function navigationLabels(navigationCounters) {
-    const counters = document.querySelectorAll('.counter');
-    // Loop through each counter
-    counters.forEach(counter => {
-        if (counter.id === 'top-left-corner') {
-            counter.textContent = navigationCounters[0];
-        } else if (counter.id === 'top-right-corner') {
-            counter.textContent = navigationCounters[1];
-        } else if (counter.id === 'bottom-left-corner') {
-            counter.textContent = navigationCounters[2];
-        } else {
-            counter.textContent = navigationCounters[3];
-        }
-        const triangleContainer = counter.parentElement;
-        // Check if counter value is 0
-        if (counter.textContent.trim() === '0') {
-            // Add class to make counter transparent
-            counter.classList.add('counter-zero');
-            triangleContainer.classList.add('counter-zero');
-        } 
-        else {
-            counter.classList.remove('counter-zero');
-            triangleContainer.classList.remove('counter-zero');
+    // Each corner is rewritten only when its count changes (every pan or zoom frame calls this)
+    cornerCounters.forEach((id, i) => {
+        const counter = document.getElementById(id);
+        if (!counter) return;
+        const text = String(navigationCounters[i]);
+        if (counter.textContent !== text) counter.textContent = text;
+        const zero = text === '0';
+        if (counter.classList.contains('counter-zero') !== zero) {
+            // Class to make counter transparent
+            counter.classList.toggle('counter-zero', zero);
+            counter.parentElement.classList.toggle('counter-zero', zero);
         }
     });
 }
 
 
 //////////////////// COLORWHEEL ////////////////////
+
+// Couleur CSS (hsl de la roue) en #rrggbb, la seule forme que l'attribut color de <font> comprend partout.
+const colorProbe = document.createElement('canvas').getContext('2d');
+function hexColor(css) {
+    colorProbe.fillStyle = css;
+    return colorProbe.fillStyle;
+}
+
+// Couleur choisie sans texte sélectionné : le texte tapé ensuite la prend, dans un <font> posé au curseur et où le
+// curseur reste. Elle s'oublie si le texte perd le focus ou si une autre couleur la remplace.
+function pendingColor(input, color) {
+    input.nzPendingColor?.();
+    const stop = () => {
+        input.removeEventListener('beforeinput', type);
+        input.removeEventListener('blur', stop);
+        input.nzPendingColor = null;
+    };
+    function type(event) {
+        const selection = window.getSelection();
+        if (event.inputType !== 'insertText' || !event.data || !selection.rangeCount) return;
+        event.preventDefault();
+        stop();
+        const range = selection.getRangeAt(0);
+        range.deleteContents();
+        const font = document.createElement('font');
+        font.setAttribute('color', color);
+        const text = font.appendChild(document.createTextNode(event.data));
+        range.insertNode(font);
+        range.setStart(text, text.length);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        input.dispatchEvent(new Event('input', { bubbles: true }));  // Nodz redimensionne et sauvegarde
+    }
+    input.addEventListener('beforeinput', type);
+    input.addEventListener('blur', stop);
+    input.nzPendingColor = stop;
+}
 
 const picker = new ColorWheel(function (eventState) {
     // Callback function to handle color changes
@@ -1156,24 +1066,29 @@ const picker = new ColorWheel(function (eventState) {
             });            
 
         }  else if (colorContext === 'text' && eventState === 0) {
-            const savedSelection = saveSelection();
             const input = currentNode.children[0].children[0];
-  
-            document.execCommand('foreColor', false, selectedColorCSS);
+            const textColor = hexColor(selectedColorCSS);  // <font color> ne lit pas hsl() : en hexadécimal
+            const selection = window.getSelection();
+            const range = selection.rangeCount && input.contains(selection.anchorNode) ? selection.getRangeAt(0).cloneRange() : null;
+            // Rien de sélectionné (node vide, simple curseur) : aucune espace insérée pour porter la couleur, elle
+            // attend le texte tapé ensuite (pendingColor).
+            const waiting = !range || range.collapsed;
+            if (!waiting) document.execCommand('foreColor', false, textColor);
             colorWheelfo.setAttribute('visibility', 'hidden');
             
             setTimeout(function() {            
                 input.focus(); 
-                restoreSelection(savedSelection);
+                if (range) {
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                }
+                if (waiting) pendingColor(input, textColor);
             }, 200); 
             setTimeout(save(currentNode),1000);        
 
         }  else if (colorContext === 'sketch') {
-            const canvas = currentNode.children[0].children[3];
-            var ctx = canvas.getContext('2d');
             colorWheelfo.setAttribute('visibility', 'hidden');
-            ctx.strokeStyle = selectedColorCSS;     
-            setTimeout(save(currentNode),1000);                           
+            sketchColor(currentNode.children[0].children[3], selectedColorCSS);  // les prochains traits (canvas.js)
         }      
     } 
 },
@@ -1204,6 +1119,7 @@ const fp = flatpickr(calendarOverlay, {
     enableTime: true,
     dateFormat: "d-m-Y H:i",
     time_24hr: true,
+    disableMobile: true,  // le sélecteur natif des mobiles ignore le format et le calendrier de Nodz
 });
 
 function formatDate(date) {
@@ -1213,21 +1129,6 @@ function formatDate(date) {
     const hours = String(date.getHours()).padStart(2, '0'); 
     const minutes = String(date.getMinutes()).padStart(2, '0');
     return `${day}-${month}-${year} ${hours}:${minutes}`; 
-}
-
-//////////////////// FILE NAME TRUNCATION ////////////////////
-
-function truncateMiddleText(original, element, maxLength) {
-    let text = original.trim();     
-    let startLength = Math.ceil(maxLength / 2) - 2;
-    let endLength = Math.floor(maxLength / 2) - 1;
-    let start = text.slice(0, Math.ceil(maxLength / 2) - 2); // First part
-    let end = text.slice(-Math.floor(maxLength / 2) + 2); // Last part
-    if (startLength + endLength >= text.length) {
-        element.innerText = text; 
-    } else {
-        element.innerText = start + "..." + end; // Insert middle ellipsis
-    }       
 }
 
 //////////////////// NOTIFICATION ////////////////////
@@ -1266,7 +1167,7 @@ notification.addEventListener('click', function () {
             focusNode(document.getElementById(notificationsDate[notificationIndex][2]),true)
             CurrentNode(document.getElementById(notificationsDate[notificationIndex][2]));
             currentNode.children[1].setAttribute('class', 'selectednode');
-            currentNode.children[7].children[6].children[0].click()
+            currentNode.tools.type.children[6].children[0].click()
         } else {
             layerNumber = notificationsDate[notificationIndex][1];
             seeNotification = true;
@@ -1392,16 +1293,6 @@ document.getElementById('layersList').addEventListener('mousedown', function(eve
     event.preventDefault();
 });
 
-document.getElementById('edit-modal').addEventListener('mousedown', function(event) {
-    if(event.target !== document.getElementById('layer-name-input')) {
-        event.preventDefault();
-    }    
-});
-
 document.getElementById('layersList').addEventListener('contextmenu', function(event) {
-    event.preventDefault();
-});
-
-document.getElementById('edit-modal').addEventListener('contextmenu', function(event) {
     event.preventDefault();
 });
