@@ -72,7 +72,8 @@ function nodeGestion (node, view, categories) {
         setDisplay(node, 'none'); 
         categoryCounts[category]++;    
     } else {
-        setDisplay(node, 'block');        
+        setDisplay(node, 'block');
+        remeasure(node);  // dimensionné pendant qu'il était caché : sa hauteur de texte relue (userInteractions.js)
     }
 }
 

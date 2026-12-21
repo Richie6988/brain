@@ -1,5 +1,11 @@
 # Changelog
 
+## Rectangles de texte : la bonne taille au chargement
+
+- Un rectangle de texte hors de l'écran (caché par le dispatcher) pouvait être redimensionné, par exemple à l'arrivée
+  d'une police : la hauteur de son texte se lisait alors 0 et il devenait une fine barre, jusqu'au survol. Il garde
+  désormais sa hauteur et la relit quand il réapparaît, avec les autres nodes du même passage (une seule mise en page).
+
 ## Import : plusieurs dimensions et leurs portails
 
 - Un CSV ou un JSON au format de Nodz peut porter une colonne `dimension` :

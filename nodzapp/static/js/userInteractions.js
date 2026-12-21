@@ -431,6 +431,16 @@ document.fonts?.addEventListener('loadingdone', () => {
 // settleSquares lit ensuite toutes les hauteurs d'un coup (une seule mise en page) et redonne à chacun sa taille.
 const measuredText = new Map();
 const unsettled = new Map();  // node → [w, h] de son dernier nodeSizing pendant le chargement
+const unmeasured = new Set();  // nodes dimensionnés pendant qu'ils étaient cachés
+
+// Un node redevenu visible (dispatcher, dragUniverse.js) : s'il a été dimensionné caché, sa hauteur de texte est relue,
+// avec celles des autres nodes qui réapparaissent au même passage (une seule mise en page).
+function remeasure(node) {
+    if (!unmeasured.delete(node)) return;
+    if (!unsettled.size) queueMicrotask(settleSquares);
+    const box = node.children[0];
+    unsettled.set(node, [parseFloat(box.getAttribute('width')), parseFloat(box.getAttribute('height'))]);
+}
 function settleSquares() {
     const list = [...unsettled].filter(([node]) => node.isConnected);
     unsettled.clear();
@@ -468,7 +478,12 @@ function nodeSizing(nodeGroup,w,h) {
     foreignObject.setAttribute('height',h);  
 
     let input = nodeGroup.children[0].children[0];
-    const textHeight = measuredText.has(nodeGroup) ? measuredText.get(nodeGroup) : isLoading ? 0 : input.scrollHeight;
+    // Caché hors de l'écran (dispatcher), un texte se lit 0 : le rectangle garde sa hauteur et se remesure quand le node
+    // réapparaît (remeasure).
+    const hidden = !isLoading && !measuredText.has(nodeGroup) && nodeGroup.style.display === 'none';
+    if (hidden) unmeasured.add(nodeGroup);
+    const textHeight = measuredText.has(nodeGroup) ? measuredText.get(nodeGroup) : isLoading ? 0
+        : hidden ? Math.max(0, (parseFloat(nodeGroup.children[2].getAttribute('height')) || 30) - 30) : input.scrollHeight;
   
     input.style.width = '100%';
 
